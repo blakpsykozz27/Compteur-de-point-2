@@ -392,6 +392,7 @@ function deckMenu(){
   openModal(`<h3>Options du deck</h3>
     <h2 style="margin-top:6px">Format</h2>
     <div class="dk-fmts">${Object.entries(G.formats).map(([k,v])=>`<button class="fmt ${cur.format===k?'on':''}" data-fm="${k}"><b>${esc(v.label)}</b><small>${esc(v.desc)}</small></button>`).join('')}</div>
+    <button class="btn ghost" id="dCover">🖼 Choisir l'image du deck</button>
     <button class="btn ghost" id="dTxt">📤 Exporter la liste</button>
     <button class="btn ghost" id="dImp">📥 Importer une liste (remplace le deck)</button>
     <button class="btn ghost" id="dDup">⧉ Dupliquer le deck</button>
@@ -399,6 +400,7 @@ function deckMenu(){
     <button class="btn ghost" id="dClose">Fermer</button>`);
   document.querySelectorAll('#modal [data-fm]').forEach(b=>b.onclick=()=>{cur.format=b.dataset.fm;fixDeck(cur);touch();closeModal();res.key='';renderEdit()});
   $('#dTxt').onclick=()=>deckIO.exportModal('Exporter la liste',G.exportText?G.exportText(cur,ctx()):deckText(),G.exportHelp||'');
+  $('#dCover').onclick=()=>deckShared.coverPicker([...Object.values(cur.slots).flat(),...Object.values(cur.zones).flatMap(z=>Object.keys(z))].map(card),cur.cover,u=>{cur.cover=u;touch()});
   $('#dImp').onclick=()=>importInto(cur,false);
   $('#dDup').onclick=()=>{const d=JSON.parse(JSON.stringify(cur));d.id=Date.now().toString(36);d.name+=' (copie)';st().decks.unshift(d);saveDecks();closeModal();openDeck(d.id)};
   $('#dDel').onclick=()=>{

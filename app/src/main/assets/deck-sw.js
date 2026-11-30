@@ -291,6 +291,11 @@ function injectCss(){
 .dk-fmts{display:flex;flex-direction:column;gap:8px}
 .dk-fmts .fmt{width:100%}
 .dk-fmt{padding:5px 10px;border-radius:20px;background:#272114;color:var(--gold);font-weight:800;font-size:13px;border:1.5px solid var(--gold)}
+.dk-covers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:58vh;overflow:auto;padding:2px}
+.dk-covers button{position:relative;border-radius:10px;overflow:hidden;aspect-ratio:5/7;background:var(--panel2);border:3px solid transparent;padding:0}
+.dk-covers button.on{border-color:var(--gold)}
+.dk-covers img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.dk-covers span{position:absolute;left:0;right:0;bottom:0;padding:10px 4px 3px;background:linear-gradient(transparent,rgba(0,0,0,.85));color:#fff;font-size:10.5px;font-weight:700;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dk-cols{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0 2px}
 .dk-cols span{display:inline-flex;align-items:center;gap:4px;padding:2px 7px 2px 3px;border-radius:12px;background:rgba(255,255,255,.07);font-size:11.5px;font-weight:700;color:#d8d8e0}
 .dk-cols i{width:12px;height:12px;border-radius:50%;display:inline-block;box-shadow:0 0 0 1px rgba(255,255,255,.45)}
@@ -313,7 +318,7 @@ function renderList(){
     <button class="histbtn" id="swdRot" style="margin-top:12px">🔄 Rotation Premier<small>${rot.length?rot.join(', ')+' hors format':'aucune'}</small></button>
     <button class="histbtn" id="swdImp">📥 Importer une liste<small>SWUDB, Melee…</small></button>
     <h2>Mes decks</h2>
-    ${decks.length?decks.map(d=>{const L=byUid[d.leader],pb=hasData?problems(d):[];
+    ${decks.length?decks.map(d=>{const L=byUid[d.cover]||byUid[d.leader],pb=hasData?problems(d):[];
       const asp=[...new Set([d.leader,d.leader2,d.base].map(u=>byUid[u]).filter(Boolean).flatMap(c=>c.a))];
       const cols=SWD_ASPECTS.filter(([k])=>asp.includes(k)).map(([k,c])=>[SWD_ASPECT_FR[k],c]);
       return `<button class="swd-deck" data-d="${d.id}">${L?`<img src="${esc(L.im)}" alt="">`:'<img alt="">'}<span><b>${esc(d.name)}</b>${colorChips(cols)}
@@ -488,6 +493,7 @@ function deckMenu(){
     <h2 style="margin-top:6px">Format</h2>
     <div class="dk-fmts">${Object.entries(SWD_FORMATS).map(([k,v])=>`<button class="fmt ${cur.format===k?'on':''}" data-fm="${k}"><b>${v.label}</b><small>${v.desc}</small></button>`).join('')}</div>
     <button class="btn ghost" id="dRot">🔄 Rotation Premier</button>
+    <button class="btn ghost" id="dCover">🖼 Choisir l'image du deck</button>
     <button class="btn ghost" id="dTxt">📤 Exporter la liste</button>
     <button class="btn ghost" id="dImp">📥 Importer une liste (remplace le deck)</button>
     <button class="btn ghost" id="dDup">⧉ Dupliquer le deck</button>
@@ -496,6 +502,7 @@ function deckMenu(){
   document.querySelectorAll('#modal [data-fm]').forEach(b=>b.onclick=()=>{cur.format=b.dataset.fm;if(FM().leaders<2)cur.leader2=null;touch();closeModal();renderEdit()});
   $('#dRot').onclick=rotationModal;
   $('#dTxt').onclick=()=>deckIO.exportModal('Exporter la liste',exportText(cur),'Noms anglais, avec les sections Leader / Base / Deck : à coller dans « Importer » sur SWUDB ou Melee.');
+  $('#dCover').onclick=()=>coverPicker([cur.leader,cur.leader2,cur.base,...Object.keys(cur.main),...Object.keys(cur.side)].map(u=>byUid[u]),cur.cover,u=>{cur.cover=u;touch()});
   $('#dImp').onclick=()=>importInto(cur,false);
   $('#dDup').onclick=()=>{const d=JSON.parse(JSON.stringify(cur));d.id=Date.now().toString(36);d.name+=' (copie)';decks.unshift(d);saveDecks();closeModal();openDeck(d.id)};
   $('#dDel').onclick=()=>{
@@ -517,6 +524,17 @@ window.swdBack=function(){
 };
 /* Pastilles « couleurs du deck » : liste de [libellé, couleur] */
 function colorChips(list){return list&&list.length?`<span class="dk-cols">${list.map(([l,c])=>`<span><i style="background:${c}"></i>${esc(l)}</span>`).join('')}</span>`:''}
-window.deckShared={injectCss,bindPeek,pickFormat,colorChips};
+/* Choix de l'image du deck parmi ses cartes */
+function coverPicker(cards,current,onPick){
+  const seen=new Set(),list=cards.filter(c=>c&&c.im&&!seen.has(c.u)&&seen.add(c.u));
+  openModal(`<h3>🖼 Image du deck</h3><p class="m">Touche la carte à afficher dans la liste de tes decks.</p>
+    ${list.length?`<div class="dk-covers">${list.map(c=>`<button class="${c.u===current?'on':''}" data-cv="${c.u}"><img src="${esc(c.im)}" alt="" loading="lazy"><span>${esc(c.n)}</span></button>`).join('')}</div>`:'<div class="empty">Ajoute d\'abord des cartes au deck.</div>'}
+    ${current?'<button class="btn ghost" id="cvAuto">Image automatique</button>':''}
+    <button class="btn ghost" id="cvNo">Fermer</button>`);
+  document.querySelectorAll('#modal [data-cv]').forEach(b=>b.onclick=()=>{closeModal();onPick(b.dataset.cv);toast('⭐ Image du deck choisie',1500)});
+  const a=$('#cvAuto');if(a)a.onclick=()=>{closeModal();onPick(null);toast('Image du deck automatique',1500)};
+  $('#cvNo').onclick=closeModal;
+}
+window.deckShared={injectCss,bindPeek,pickFormat,colorChips,coverPicker};
 window.swdTest={trim,legal:(c,f)=>legal(c,f),get cards(){return cards},setCards(c){cards=c;index()},problems};
 })();
