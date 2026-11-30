@@ -386,7 +386,11 @@ D.register({
       const j=await get('https://api.riftcodex.com/cards?size=100&page='+page);
       pages=j.pages||1;prog(page,pages);
       (j.items||[]).forEach(c=>{const m=c.metadata||{};if(m.alternate_art||m.overnumbered||m.signature)return;
-        const t=rbTrim(c);if(t.sup==='Token'||/token/i.test(t.t))return;if(!out[t.key])out[t.key]=t});
+        const t=rbTrim(c);if(t.sup==='Token'||/token/i.test(t.t))return;
+        /* une même carte réimprimée (« Vi - Destructive » OGN-36, « Vi, Destructive » VEN-167…) n'en fait qu'une,
+           et garde tous ses codes pour l'import */
+        const k=norm(m.clean_name||c.name).replace(/[^a-z0-9]+/g,' ').trim()||t.key,code=t.set+'-'+String(t.num).replace(/^0+(?=\d)/,'');
+        if(!out[k]){t.key=k;t.codes=[code];out[k]=t}else if(!out[k].codes.includes(code))out[k].codes.push(code)});
       page++;
     }while(page<=pages);
     return Object.values(out);
@@ -397,9 +401,17 @@ D.register({
     {k:'bf',label:'Champ de bataille',n:3,unique:true,accepts:c=>c.t==='Battlefield'}
   ],
   slotsCountCopies:true,
+  /* liste sans rubrique « Champion » : on prend une unité champion de la Légende parmi le deck */
+  afterImport(d,ctx){
+    if(d.slots.champ.length)return;
+    const L=rbLegend(ctx);if(!L)return;
+    const u=Object.keys(d.zones.main).find(u=>{const c=ctx.card(u);return c&&c.t==='Unit'&&c.sup==='Champion'&&c.tags.some(t=>L.tags.includes(t))});
+    if(!u)return;
+    d.slots.champ.push(u);if(--d.zones.main[u]<=0)delete d.zones.main[u];
+  },
   importHelp:'Piltover Archive, RiftDecks, Riftbound.gg : Exporter → Copier en texte.',
   importExample:'Legend:\n1 Jinx, Loose Cannon\nChampion:\n1 Jinx, Rebel\nMainDeck:\n3 Get Excited!\nBattlefields:\n1 Zaun Warrens\nRunes:\n6 Fury Rune',
-  importKeys:c=>[c.set&&c.num!=null&&c.set+'-'+String(c.num).replace(/^0+(?=\d)/,''),c.n+' '+c.s,c.n].filter(Boolean),
+  importKeys:c=>[...(c.codes||[c.set&&c.num!=null&&c.set+'-'+String(c.num).replace(/^0+(?=\d)/,'')]),c.n+' '+c.s,c.n].filter(Boolean),
   exportHelp:'Format Piltover Archive (sections Legend / Champion / MainDeck / Battlefields / Runes).',
   exportText(deck,ctx){
     const nm=c=>c.s?c.n+', '+c.s:c.n,l=(n,c)=>`${n} ${nm(c)}`,z=k=>Object.entries(deck.zones[k]||{}).map(([u,n])=>ctx.card(u)&&l(n,ctx.card(u))).filter(Boolean).join('\n');

@@ -174,6 +174,7 @@ function importInto(d,isNew){
       d.slots={};G.slots.forEach(x=>d.slots[x.k]=[]);d.zones={main:{},side:{}};(G.extraZones||[]).forEach(z=>d.zones[z.k]={});
       const added=[],missing=[];
       entries.forEach((e,i)=>{const c=found[i];if(!c){missing.push(e);return}remember(c);place(d,c,e.qty,e.section);added.push(e.qty)});
+      if(G.afterImport)try{G.afterImport(d,ctx())}catch(e){}
       if(isNew)st().decks.unshift(d);
       d.updated=Date.now();saveDecks();cur=prev;closeModal();
       if(isNew)openDeck(d.id);else{cur=d;res.key='';renderEdit()}
