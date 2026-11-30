@@ -126,7 +126,7 @@ function renderList(){
     <button class="histbtn" id="dkImp" style="margin-top:12px">📥 Importer une liste<small>Moxfield, onepiece.gg…</small></button>
     <h2>Mes decks</h2>
     ${s.decks.length?s.decks.map(d=>{const first=Object.values(d.slots||{}).flat().map(card).find(Boolean),pb=has?problems(d):[];
-      return `<button class="swd-deck" data-d="${d.id}">${first?imgTag(first):'<img alt="">'}<span><b>${esc(d.name)}</b>
+      return `<button class="swd-deck" data-d="${d.id}">${first?imgTag(first):'<img alt="">'}<span><b>${esc(d.name)}</b>${deckShared.colorChips(deckColors(d))}
       <small>${esc(G.formats[d.format].label)} · ${sum(d.zones.main)} cartes${sum(d.zones.side)?` + ${sum(d.zones.side)} en réserve`:''}</small><br>
       <small class="${pb.length?'swd-ko':'swd-ok'}">${pb.length?'⚠️ '+pb.length+' point'+(pb.length>1?'s':'')+' à corriger':'✓ Deck valide'}</small></span></button>`}).join('')
       :'<div class="empty">Aucun deck pour l\'instant.</div>'}`;
@@ -199,6 +199,23 @@ const fmt=()=>G.formats[cur.format];
 function copiesOf(c){let n=0;const k=keyOf(c);Object.values(cur.zones).forEach(z=>{for(const u in z){const v=card(u);if(v&&keyOf(v)===k)n+=z[u]}});
   Object.values(cur.slots).forEach(a=>a.forEach(u=>{const v=card(u);if(v&&keyOf(v)===k&&G.slotsCountCopies)n++}));return n}
 const ctx=()=>({card,sum,keyOf,fmt:fmt(),slots:k=>(cur.slots[k]||[]).map(card).filter(Boolean),zone:k=>cur.zones[k]||{},copiesOf});
+/* Couleurs d'un deck : celles de ses cartes « chef » (commandant, leader, Légende…),
+   sinon les couleurs les plus présentes dans le deck */
+function deckColors(d){
+  const prev=cur;cur=fixDeck(d);
+  try{
+    const c=ctx();let keys;
+    if(G.deckColors)keys=G.deckColors(d,c);
+    else{
+      const lead=Object.values(d.slots).flat().map(card).filter(Boolean).flatMap(x=>x.cols||[]);
+      if(lead.length)keys=[...new Set(lead)];
+      else{const cnt={};Object.entries(d.zones.main).forEach(([u,n])=>{const x=card(u);if(x)(x.cols||[]).forEach(k=>cnt[k]=(cnt[k]||0)+n)});
+        keys=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])}
+    }
+    if(G.deckLabels)return G.deckLabels(d,c);
+    return (keys||[]).map(k=>(G.colors||[]).find(x=>x[0]===k)).filter(Boolean).map(([k,col,l])=>[l,col]);
+  }finally{cur=prev}
+}
 function problems(d){const prev=cur;cur=fixDeck(d);try{return G.rules(d,ctx())}finally{cur=prev}}
 
 function renderEdit(){

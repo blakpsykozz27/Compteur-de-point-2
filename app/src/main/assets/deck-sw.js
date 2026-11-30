@@ -291,6 +291,9 @@ function injectCss(){
 .dk-fmts{display:flex;flex-direction:column;gap:8px}
 .dk-fmts .fmt{width:100%}
 .dk-fmt{padding:5px 10px;border-radius:20px;background:#272114;color:var(--gold);font-weight:800;font-size:13px;border:1.5px solid var(--gold)}
+.dk-cols{display:flex;flex-wrap:wrap;gap:4px;margin:3px 0 2px}
+.dk-cols span{display:inline-flex;align-items:center;gap:4px;padding:2px 7px 2px 3px;border-radius:12px;background:rgba(255,255,255,.07);font-size:11.5px;font-weight:700;color:#d8d8e0}
+.dk-cols i{width:12px;height:12px;border-radius:50%;display:inline-block;box-shadow:0 0 0 1px rgba(255,255,255,.45)}
 textarea.field{min-height:200px;font-family:monospace;font-size:13px}
 `;
   document.head.appendChild(css);
@@ -311,7 +314,9 @@ function renderList(){
     <button class="histbtn" id="swdImp">📥 Importer une liste<small>SWUDB, Melee…</small></button>
     <h2>Mes decks</h2>
     ${decks.length?decks.map(d=>{const L=byUid[d.leader],pb=hasData?problems(d):[];
-      return `<button class="swd-deck" data-d="${d.id}">${L?`<img src="${esc(L.im)}" alt="">`:'<img alt="">'}<span><b>${esc(d.name)}</b>
+      const asp=[...new Set([d.leader,d.leader2,d.base].map(u=>byUid[u]).filter(Boolean).flatMap(c=>c.a))];
+      const cols=SWD_ASPECTS.filter(([k])=>asp.includes(k)).map(([k,c])=>[SWD_ASPECT_FR[k],c]);
+      return `<button class="swd-deck" data-d="${d.id}">${L?`<img src="${esc(L.im)}" alt="">`:'<img alt="">'}<span><b>${esc(d.name)}</b>${colorChips(cols)}
       <small>${FM(d).label} · ${sum(d.main)} cartes${sum(d.side)?` + ${sum(d.side)} en réserve`:''}</small><br>
       <small class="${pb.length?'swd-ko':'swd-ok'}">${pb.length?'⚠️ '+pb.length+' point'+(pb.length>1?'s':'')+' à corriger':'✓ Deck valide'}</small></span></button>`}).join('')
       :'<div class="empty">Aucun deck pour l\'instant.</div>'}`;
@@ -510,6 +515,8 @@ window.swdBack=function(){
   if(current==='swdList'){show(swdBack);return true}
   return false;
 };
-window.deckShared={injectCss,bindPeek,pickFormat};
+/* Pastilles « couleurs du deck » : liste de [libellé, couleur] */
+function colorChips(list){return list&&list.length?`<span class="dk-cols">${list.map(([l,c])=>`<span><i style="background:${c}"></i>${esc(l)}</span>`).join('')}</span>`:''}
+window.deckShared={injectCss,bindPeek,pickFormat,colorChips};
 window.swdTest={trim,legal:(c,f)=>legal(c,f),get cards(){return cards},setCards(c){cards=c;index()},problems};
 })();

@@ -54,6 +54,11 @@ D.register({
   costMax:7,
   groups:MTG_TYPES.map(([k,l])=>[k,l+'s',c=>c.t===k]),
   zoneFor:()=> 'main',
+  deckColors(deck,ctx){
+    let k=MTG_FMT[deck.format].cmd&&ctx.slots('cmd').length?mtgIdentity(ctx):[...new Set(Object.keys(deck.zones.main).map(ctx.card).filter(Boolean).flatMap(c=>c.cols))];
+    k=['W','U','B','R','G','C'].filter(x=>k.includes(x));
+    return k.length>1?k.filter(x=>x!=='C'):k;
+  },
   async search(F,deck,ctx,sk,next){
     const fm=MTG_FMT[deck.format];
     if(!next){
@@ -204,6 +209,13 @@ D.register({
   colors:[['1','#d6402e','Rouge'],['2','#e9c440','Jaune'],['3','#3d7fd6','Bleu']],
   costMax:4,
   hideInAll:c=>c.t==='Hero',
+  deckLabels(deck,ctx){
+    const h=ctx.slots('hero')[0],out=[];
+    if(h)[...FAB_CLASSES,...FAB_TALENTS].filter(w=>has(h.ty,w)&&w!=='Generic').forEach(w=>out.push([w,'#8a8a96']));
+    const cnt={};Object.entries(deck.zones.main).forEach(([u,n])=>{const c=ctx.card(u);if(c&&c.cols[0])cnt[c.cols[0]]=(cnt[c.cols[0]]||0)+n});
+    ['1','2','3'].filter(k=>cnt[k]).forEach(k=>out.push([`${FAB_PITCH[k][1]} ${cnt[k]}`,FAB_PITCH[k][0]]));
+    return out;
+  },
   filterExtra:(c,deck,ctx,sk)=>sk?true:fabAllowed(c,ctx.slots('hero')[0]),
   extraZones:[{k:'arena',label:'Armes et équipements'}],
   groups:[['Attack','Attaques',c=>c.t==='Attack'],['Action','Actions',c=>c.t==='Action'],['Instant','Instantanés',c=>c.t==='Instant'],['DefRe','Réactions',c=>c.t==='DefRe'||c.t==='AtkRe']],
@@ -299,6 +311,7 @@ D.register({
   colors:LOR_INKS,costMax:8,
   groups:[['Character','Personnages',c=>c.t==='Character'],['Action','Actions',c=>c.t==='Action'],['Item','Objets',c=>c.t==='Item'],['Location','Lieux',c=>c.t==='Location']],
   zoneFor:()=> 'main',maxCopies:()=>4,
+  deckColors:(deck,ctx)=>lorInks(deck,ctx),
   issues(c,deck,ctx){
     const o=[];if(!c.leg[LOR_FMT[deck.format].lg])o.push(['Hors format']);
     const ink=lorInks(deck,ctx);if(ink.length>=2&&c.cols.some(x=>!ink.includes(x)))o.push(['3e encre']);
@@ -365,6 +378,7 @@ D.register({
   types:[['all','Tout'],['Unit','Unités'],['Spell','Sorts'],['Gear','Équipements'],['Rune','Runes'],['Legend','Légendes'],['Battlefield','Champs de bataille']],
   colors:RB_DOM,costMax:7,
   hideInAll:c=>c.t==='Legend'||c.t==='Battlefield',
+  deckColors:(deck,ctx)=>{const L=rbLegend(ctx);return L?L.cols:[]},
   filterExtra:(c,deck,ctx,sk)=>sk&&sk.k!=='champ'?true:rbDomOk(c,rbLegend(ctx)),
   extraZones:[{k:'runes',label:'Runes'}],
   groups:[['Unit','Unités',c=>c.t==='Unit'],['Spell','Sorts',c=>c.t==='Spell'],['Gear','Équipements',c=>c.t==='Gear']],
@@ -427,6 +441,7 @@ D.register({
   types:[['all','Tout'],['Leader','Leaders'],['Character','Personnages'],['Event','Événements'],['Stage','Lieux']],
   colors:OP_COL,costMax:8,
   hideInAll:c=>c.t==='Leader',
+  deckColors:(deck,ctx)=>{const L=opLeader(ctx);return L?L.cols:[]},
   filterExtra:(c,deck,ctx,sk)=>sk?true:opColOk(c,opLeader(ctx)),
   groups:[['Character','Personnages',c=>c.t==='Character'],['Event','Événements',c=>c.t==='Event'],['Stage','Lieux',c=>c.t==='Stage']],
   zoneFor:c=>c.t==='Leader'?null:'main',maxCopies:()=>4,

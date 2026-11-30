@@ -157,7 +157,8 @@ function renderList(){
     <button class="histbtn" id="cpdImp" style="margin-top:12px">📥 Importer une liste<small>Deck Builder officiel…</small></button>
     <h2>Mes decks</h2>
     ${decks.length?decks.map(d=>{const L=d.legends.map(u=>byUid[u]).filter(Boolean),pb=has?problems(d):[];
-      return `<button class="swd-deck" data-d="${d.id}">${L[0]?imgTag(L[0]):'<img alt="">'}<span><b>${esc(d.name)}</b>
+      const bud=ramBudget(d),cols=CPD_COLORS.filter(([k])=>bud[k]).map(([k,c,fr])=>[`${fr} ${bud[k]}`,c]);
+      return `<button class="swd-deck" data-d="${d.id}">${L[0]?imgTag(L[0]):'<img alt="">'}<span><b>${esc(d.name)}</b>${deckShared.colorChips(cols)}
       <small>${CPD_FORMATS[d.format].label} · ${sum(d.main)} cartes${sum(d.side)?` + ${sum(d.side)} en réserve`:''}</small><br>
       <small class="${pb.length?'swd-ko':'swd-ok'}">${pb.length?'⚠️ '+pb.length+' point'+(pb.length>1?'s':'')+' à corriger':'✓ Deck valide'}</small></span></button>`}).join('')
       :'<div class="empty">Aucun deck pour l\'instant.</div>'}`;
