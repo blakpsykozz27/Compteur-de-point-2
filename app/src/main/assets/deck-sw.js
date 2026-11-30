@@ -237,7 +237,8 @@ function injectCss(){
   const css=document.createElement('style');css.textContent=`
 .swd-bar{height:8px;border-radius:6px;background:var(--panel2);overflow:hidden;margin-top:8px}.swd-bar i{display:block;height:100%;background:var(--gold);transition:width .2s}
 .swd-deck{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border-radius:14px;background:var(--panel);margin-bottom:8px;text-align:left}
-.swd-deck img{width:74px;height:53px;object-fit:cover;border-radius:8px;flex:none;background:var(--panel2)}
+.swd-deck img{width:70px;height:98px;object-fit:cover;object-position:top;border-radius:7px;flex:none;background:var(--panel2);box-shadow:0 3px 10px rgba(0,0,0,.4)}
+.swd-deck img.hz{width:98px;height:70px}
 .swd-deck b{display:block;font-size:16px}.swd-deck small{color:var(--muted);font-size:12.5px}
 .swd-ok{color:#7ee08f}.swd-ko{color:#ffb15c}
 .swd-name{flex:1;padding:9px 12px;font-weight:800;font-size:17px}
@@ -321,7 +322,7 @@ function renderList(){
     ${decks.length?decks.map(d=>{const L=byUid[d.cover]||byUid[d.leader],pb=hasData?problems(d):[];
       const asp=[...new Set([d.leader,d.leader2,d.base].map(u=>byUid[u]).filter(Boolean).flatMap(c=>c.a))];
       const cols=SWD_ASPECTS.filter(([k])=>asp.includes(k)).map(([k,c])=>[SWD_ASPECT_FR[k],c]);
-      return `<button class="swd-deck" data-d="${d.id}">${L?`<img src="${esc(L.im)}" alt="">`:'<img alt="">'}<span><b>${esc(d.name)}</b>${colorChips(cols)}
+      return `<button class="swd-deck" data-d="${d.id}">${L?`<img src="${esc(L.im)}" alt=""${L.hz?' class="hz"':''}>`:'<img alt="">'}<span><b>${esc(d.name)}</b>${colorChips(cols)}
       <small>${FM(d).label} · ${sum(d.main)} cartes${sum(d.side)?` + ${sum(d.side)} en réserve`:''}</small><br>
       <small class="${pb.length?'swd-ko':'swd-ok'}">${pb.length?'⚠️ '+pb.length+' point'+(pb.length>1?'s':'')+' à corriger':'✓ Deck valide'}</small></span></button>`}).join('')
       :'<div class="empty">Aucun deck pour l\'instant.</div>'}`;
