@@ -152,7 +152,20 @@ function ensureScreens(){
   <div class="swd-tabs"><button data-tab="deck">Mon deck</button><button data-tab="add">+ Ajouter des cartes</button></div>
   <div class="scroll" style="padding-top:8px" id="swdBody"></div>
 </section>`;
-  document.body.insertAdjacentHTML('beforeend',html+'<div id="swdPeek"></div>');
+  document.body.insertAdjacentHTML('beforeend',html);
+  injectCss();
+  $('#swdListBack').onclick=()=>show(swdBack);
+  $('#swdEditBack').onclick=()=>{cur=null;show('swdList')};
+  $('#swdNew').onclick=()=>{if(!cards.length){toast('Télécharge d\'abord les cartes.',2500);return}newDeck()};
+  $('#swdName').oninput=e=>{cur.name=e.target.value;touch()};
+  $('#swdMore').onclick=deckMenu;
+  document.querySelectorAll('#swdEdit .swd-tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;shown=60;renderEdit()});
+}
+/* Styles et fenêtre de zoom communs aux constructeurs de deck */
+let cssDone=false;
+function injectCss(){
+  if(cssDone)return;cssDone=true;
+  document.body.insertAdjacentHTML('beforeend','<div id="swdPeek"></div>');
   const css=document.createElement('style');css.textContent=`
 .swd-bar{height:8px;border-radius:6px;background:var(--panel2);overflow:hidden;margin-top:8px}.swd-bar i{display:block;height:100%;background:var(--gold);transition:width .2s}
 .swd-deck{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border-radius:14px;background:var(--panel);margin-bottom:8px;text-align:left}
@@ -210,12 +223,6 @@ function ensureScreens(){
 textarea.field{min-height:200px;font-family:monospace;font-size:13px}
 `;
   document.head.appendChild(css);
-  $('#swdListBack').onclick=()=>show(swdBack);
-  $('#swdEditBack').onclick=()=>{cur=null;show('swdList')};
-  $('#swdNew').onclick=()=>{if(!cards.length){toast('Télécharge d\'abord les cartes.',2500);return}newDeck()};
-  $('#swdName').oninput=e=>{cur.name=e.target.value;touch()};
-  $('#swdMore').onclick=deckMenu;
-  document.querySelectorAll('.swd-tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;shown=60;renderEdit()});
 }
 
 /* Liste des decks */
@@ -278,7 +285,7 @@ function renderEdit(){
   if(L)bindPeek($('#slotL'),()=>byUid[cur.leader]);if(B)bindPeek($('#slotB'),()=>byUid[cur.base]);
   $('#slotL').onclick=()=>{tab='add';fType='Leader';shown=60;renderEdit()};
   $('#slotB').onclick=()=>{tab='add';fType='Base';shown=60;renderEdit()};
-  document.querySelectorAll('.swd-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  document.querySelectorAll('#swdEdit .swd-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
   if(tab==='add')renderSearch();else renderDeck(pb);
 }
 function cardRow(c,mode){
@@ -426,5 +433,6 @@ window.swdBack=function(){
   if(current==='swdList'){show(swdBack);return true}
   return false;
 };
+window.deckShared={injectCss,bindPeek};
 window.swdTest={trim,legal:(c,f)=>legal(c,f),get cards(){return cards},setCards(c){cards=c;index()},problems};
 })();

@@ -245,6 +245,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:1.4px;color:var(--mute
     <p class="sub">Choisis ton jeu de cartes</p>
     <div id="resumeSlot"></div>
     <button class="histbtn" id="swdBtn">🃏 Decks Star Wars<small>test</small></button>
+    <button class="histbtn" id="cpdBtn">🃏 Decks Cyberpunk<small>test</small></button>
     <button class="histbtn" id="histBtn">📜 Historique des parties<small id="histCount"></small></button>
     <button class="histbtn" id="rulesBtn">📖 Règles des jeux<small>Les règles essentielles</small></button>
     <div class="tcgs" id="tcgs"></div>
@@ -584,6 +585,7 @@ function show(id){
   if(id==='setupRb')renderRbSetup();
   if(id.startsWith('setup'))renderMatchBoxes();
   if(window.swdOnShow)swdOnShow(id);
+  if(window.cpdOnShow)cpdOnShow(id);
   keepAwake(id==='game');
 }
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
@@ -608,6 +610,7 @@ function renderHome(){
 }
 $('#histBtn').onclick=()=>show('history');
 $('#swdBtn').onclick=()=>swdOpen('home');
+$('#cpdBtn').onclick=()=>cpdOpen('home');
 /* ---------- Règles ---------- */
 let rulesTcg='magic';
 function rulesHtml(id){
@@ -1403,6 +1406,7 @@ function resetModal(){
 /* Bouton retour Android */
 window.handleBack=function(){
   if(!modalOv.classList.contains('show')&&window.swdBack&&swdBack())return true;
+  if(!modalOv.classList.contains('show')&&window.cpdBack&&cpdBack())return true;
   if(modalOv.classList.contains('show')){closeModal();return true}
   if(sheetOv.classList.contains('show')){sheetOv.classList.remove('show');return true}
   if(current==='game'){sheetOv.classList.add('show');return true}
@@ -1413,5 +1417,6 @@ window.handleBack=function(){
 renderHome();
 </script>
 <script src="deck-sw.js"></script>
+<script src="deck-cp.js"></script>
 </body>
 </html>

@@ -30,7 +30,7 @@ public class MainActivity extends Activity {
     /* Téléchargements demandés par la page (base de cartes Star Wars Unlimited) */
     private final ConcurrentHashMap<Integer, String> fetchResults = new ConcurrentHashMap<>();
     private final AtomicInteger fetchSeq = new AtomicInteger();
-    private static final String[] FETCH_ALLOWED = {"https://admin.starwarsunlimited.com/api/"};
+    private static final String[] FETCH_ALLOWED = {"https://admin.starwarsunlimited.com/api/", "https://api.netdeck.gg/api/cards/cyberpunk"};
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
