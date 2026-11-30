@@ -12,6 +12,13 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
+
 /**
  * Affiche l'application (app/src/main/assets/index.html) en plein écran.
  * Toute l'interface est en HTML/CSS/JS : pour la modifier, édite index.html.
@@ -20,6 +27,10 @@ public class MainActivity extends Activity {
 
     private WebView webView;
     private Updater updater;
+    /* Téléchargements demandés par la page (base de cartes Star Wars Unlimited) */
+    private final ConcurrentHashMap<Integer, String> fetchResults = new ConcurrentHashMap<>();
+    private final AtomicInteger fetchSeq = new AtomicInteger();
+    private static final String[] FETCH_ALLOWED = {"https://admin.starwarsunlimited.com/api/"};
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -57,6 +68,17 @@ public class MainActivity extends Activity {
                 try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
                 catch (Exception e) { return ""; }
             }
+            /** Lance un téléchargement en arrière-plan et renvoie son numéro. */
+            @JavascriptInterface public int fetchStart(String url) {
+                int id = fetchSeq.incrementAndGet();
+                boolean ok = false;
+                for (String p : FETCH_ALLOWED) if (url != null && url.startsWith(p)) ok = true;
+                if (!ok) { fetchResults.put(id, "ERR:adresse non autorisée"); return id; }
+                new Thread(() -> fetchResults.put(id, download(url))).start();
+                return id;
+            }
+            /** Résultat du téléchargement : null tant qu'il n'est pas fini, "ERR:..." en cas d'échec. */
+            @JavascriptInterface public String fetchResult(int id) { return fetchResults.remove(id); }
         }, "AndroidApp");
         webView.loadUrl("file:///android_asset/index.html");
         setContentView(webView);
@@ -65,6 +87,30 @@ public class MainActivity extends Activity {
         updater.check(false);
     }
 
+
+    private static String download(String url) {
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(url).openConnection();
+            c.setConnectTimeout(20000);
+            c.setReadTimeout(90000);
+            c.setRequestProperty("Accept", "application/json");
+            c.setRequestProperty("User-Agent", "CompteurDePoint-Android");
+            int code = c.getResponseCode();
+            if (code != 200) return "ERR:HTTP " + code;
+            InputStream in = c.getInputStream();
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[16384];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            in.close();
+            return out.toString("UTF-8");
+        } catch (Exception e) {
+            return "ERR:" + e.getMessage();
+        } finally {
+            if (c != null) c.disconnect();
+        }
+    }
 
     private void hideSystemBars() {
         webView.setSystemUiVisibility(

@@ -1,0 +1,402 @@
+/* ============================================================
+   Constructeur de deck — Star Wars: Unlimited (version test)
+   Cartes : base officielle starwarsunlimited.com (en français)
+   ============================================================ */
+"use strict";
+(function(){
+
+const SWD_API='https://admin.starwarsunlimited.com/api/card-list?locale=fr&filters[variantOf][id][$null]=true&pagination[pageSize]=100&pagination[page]=';
+/* Rotation Premier : un groupe de 3 extensions sort chaque année en mars.
+   La liste reste modifiable dans l'appli (écran « Rotation »). */
+const SWD_ROTATIONS=[
+  {date:'2026-03-13',label:'Mars 2026',sets:['SOR','SHD','TWI']},
+  {date:'2027-03-01',label:'Mars 2027',sets:['JTL','LOF','SEC']}
+];
+const SWD_RULES={main:50,side:10,copies:3};
+const SWD_TYPES=[['all','Tout'],['Leader','Leaders'],['Base','Bases'],['Unit','Unités'],['Upgrade','Améliorations'],['Event','Événements']];
+const SWD_ASPECTS=[['Vigilance','#4073d4'],['Command','#3c9a4f'],['Aggression','#d03b3b'],['Cunning','#e0b93a'],['Heroism','#e9e9ee'],['Villainy','#1b1b1f']];
+const SWD_ASPECT_FR={Vigilance:'Vigilance',Command:'Commandement',Aggression:'Agressivité',Cunning:'Ruse',Heroism:'Héroïsme',Villainy:'Infamie'};
+
+let cards=[],byUid={},byKey={},sets=[];
+let decks=load('cdp_sw_decks',[]);
+let cur=null,tab='deck',q='',fType='all',fAspect=null,fCost=null,shown=60,swdBack='home';
+
+/* ---------- Données ---------- */
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const keyOf=c=>norm(c.n)+'|'+norm(c.s);
+function img(a,size){
+  const d=a&&a.data&&a.data.attributes;if(!d)return '';
+  const f=d.formats||{};return (f[size]&&f[size].url)||(f.card&&f.card.url)||d.url||'';
+}
+/* Garde uniquement ce dont le constructeur a besoin */
+function trim(it){
+  const a=it.attributes||it,rel=(k)=>(a[k]&&a[k].data)||null;
+  const asp=(rel('aspects')||[]).map(x=>x.attributes.englishName);
+  (rel('aspectDuplicates')||[]).forEach(x=>asp.push(x.attributes.englishName));
+  const t=rel('type'),x=rel('expansion'),r=rel('rarity');
+  return {u:String(a.cardUid||a.cardId||it.id),n:a.title||'',s:a.subtitle||'',c:a.cost,p:a.power,h:a.hp,
+    t:t?t.attributes.value:'',tn:t?t.attributes.name:'',a:asp,
+    tr:(rel('traits')||[]).map(v=>v.attributes.name),ar:(rel('arenas')||[]).map(v=>v.attributes.name),
+    x:x?x.attributes.code:'',xn:x?x.attributes.name:'',xs:x?x.attributes.sortValue:0,num:a.cardNumber,
+    r:r?r.attributes.character:'',uq:!!a.unique,
+    txt:[a.text,a.deployBox,a.epicAction].filter(Boolean).join('\n'),
+    im:img(a.artFront,'xsmall'),ib:img(a.artBack,'xsmall'),big:img(a.artFront,'card'),hz:!!a.artFrontHorizontal};
+}
+function index(){
+  byUid={};byKey={};const xs={};
+  cards.forEach(c=>{byUid[c.u]=c;(byKey[keyOf(c)]=byKey[keyOf(c)]||[]).push(c);xs[c.x]=xs[c.x]||{code:c.x,name:c.xn,sort:c.xs}});
+  sets=Object.values(xs).sort((a,b)=>a.sort-b.sort);
+}
+function loadCache(){
+  try{const raw=localStorage.getItem('cdp_sw_cards');if(raw){const o=JSON.parse(raw);cards=o.cards||[];index();return o.date}}catch(e){}
+  return null;
+}
+function saveCache(){try{localStorage.setItem('cdp_sw_cards',JSON.stringify({date:Date.now(),cards}))}catch(e){toast('Mémoire pleine : impossible de garder les cartes hors connexion.',3500)}}
+
+/* Téléchargement par la partie Android (le site bloque les appels directs depuis une page) */
+function getJson(url){
+  return new Promise((res,rej)=>{
+    if(window.AndroidApp&&AndroidApp.fetchStart){
+      const id=AndroidApp.fetchStart(url);
+      const poll=()=>{const r=AndroidApp.fetchResult(id);
+        if(r==null)return setTimeout(poll,150);
+        if(r.startsWith('ERR:'))return rej(new Error(r.slice(4)));
+        try{res(JSON.parse(r))}catch(e){rej(e)}};
+      poll();
+    }else fetch(url).then(r=>r.json()).then(res,rej);
+  });
+}
+window.swdGetJson=getJson; /* remplaçable pour les tests */
+let downloading=false;
+async function download(){
+  if(downloading)return;downloading=true;
+  const bar=document.getElementById('swdProg');
+  try{
+    let page=1,pages=1;const out=[];
+    do{
+      const j=await window.swdGetJson(SWD_API+page);
+      pages=(j.meta&&j.meta.pagination&&j.meta.pagination.pageCount)||1;
+      (j.data||[]).forEach(it=>{const c=trim(it);if(c.t&&!/token/i.test(c.t))out.push(c)});
+      if(bar)bar.innerHTML=`<div class="swd-bar"><i style="width:${Math.round(page/pages*100)}%"></i></div><p class="note">Téléchargement des cartes… ${page}/${pages}</p>`;
+      page++;
+    }while(page<=pages);
+    cards=out;index();saveCache();toast(`✅ ${cards.length} cartes téléchargées`,2200);
+  }catch(e){
+    toast('Téléchargement impossible<br><small style="color:var(--muted);font-weight:600">Vérifie ta connexion internet.</small>',3500);
+  }
+  downloading=false;renderList();
+}
+
+/* ---------- Rotation ---------- */
+function rotated(){
+  const ov=load('cdp_sw_rotation',null);if(ov)return ov;
+  const today=new Date().toISOString().slice(0,10),r=[];
+  SWD_ROTATIONS.forEach(x=>{if(today>=x.date)r.push(...x.sets)});
+  return r;
+}
+/* Légal en Premier si au moins une impression de la carte est dans une extension non sortie de rotation */
+function legal(c,format){
+  if(format!=='premier')return true;
+  const rot=rotated();
+  return (byKey[keyOf(c)]||[c]).some(v=>!rot.includes(v.x));
+}
+
+/* ---------- Decks ---------- */
+const saveDecks=()=>store('cdp_sw_decks',decks);
+const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
+function newDeck(){
+  const d={id:Date.now().toString(36),name:'Nouveau deck',format:'premier',leader:null,base:null,main:{},side:{},updated:Date.now()};
+  decks.unshift(d);saveDecks();openDeck(d.id);
+}
+function copiesOf(c){
+  let n=0;const k=keyOf(c);
+  for(const part of [cur.main,cur.side])for(const u in part){const v=byUid[u];if(v&&keyOf(v)===k)n+=part[u]}
+  return n;
+}
+function problems(d){
+  const p=[];
+  if(!d.leader)p.push('Choisis 1 leader');
+  if(!d.base)p.push('Choisis 1 base');
+  const m=sum(d.main),s=sum(d.side);
+  if(m<SWD_RULES.main)p.push(`Deck principal : ${m}/${SWD_RULES.main} cartes minimum`);
+  if(s>SWD_RULES.side)p.push(`Réserve : ${s}/${SWD_RULES.side} cartes maximum`);
+  const counts={};
+  for(const part of [d.main,d.side])for(const u in part){const c=byUid[u];if(c){const k=keyOf(c);counts[k]=(counts[k]||0)+part[u]}}
+  Object.entries(counts).forEach(([k,n])=>{if(n>SWD_RULES.copies){const c=byKey[k][0];p.push(`${c.n} : ${n} exemplaires (max ${SWD_RULES.copies})`)}});
+  const ill=new Set();
+  [d.leader,d.base,...Object.keys(d.main),...Object.keys(d.side)].forEach(u=>{const c=byUid[u];if(c&&!legal(c,d.format))ill.add(c.n)});
+  if(ill.size)p.push(`Hors rotation (Premier) : ${[...ill].join(', ')}`);
+  return p;
+}
+/* Pénalité d'aspect : +2 ressources par aspect non couvert par le leader et la base */
+function penalty(c){
+  if(!cur||c.t==='Leader'||c.t==='Base')return 0;
+  const have={};[cur.leader,cur.base].forEach(u=>{const v=byUid[u];if(v)v.a.forEach(a=>have[a]=(have[a]||0)+1)});
+  const need={};c.a.forEach(a=>need[a]=(need[a]||0)+1);
+  let miss=0;for(const a in need)miss+=Math.max(0,need[a]-(have[a]||0));
+  return miss*2;
+}
+
+/* ---------- Écrans ---------- */
+function ensureScreens(){
+  if(document.getElementById('swdList'))return;
+  const html=`
+<section class="screen" id="swdList">
+  <div class="top"><button class="back" id="swdListBack">‹</button><b style="font-size:18px">Decks Star Wars <small style="color:var(--gold)">TEST</small></b></div>
+  <div class="scroll" style="padding-top:4px" id="swdListBody"></div>
+  <button class="cta" id="swdNew">+ Nouveau deck</button>
+</section>
+<section class="screen" id="swdEdit">
+  <div class="top"><button class="back" id="swdEditBack">‹</button><input class="field swd-name" id="swdName" maxlength="40"><button class="back" id="swdMore" aria-label="Options">⋯</button></div>
+  <div class="swd-head" id="swdHead"></div>
+  <div class="swd-tabs"><button data-tab="deck">Mon deck</button><button data-tab="add">+ Ajouter des cartes</button></div>
+  <div class="scroll" style="padding-top:8px" id="swdBody"></div>
+</section>`;
+  document.body.insertAdjacentHTML('beforeend',html);
+  const css=document.createElement('style');css.textContent=`
+.swd-bar{height:8px;border-radius:6px;background:var(--panel2);overflow:hidden;margin-top:8px}.swd-bar i{display:block;height:100%;background:var(--gold);transition:width .2s}
+.swd-deck{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border-radius:14px;background:var(--panel);margin-bottom:8px;text-align:left}
+.swd-deck img{width:74px;height:53px;object-fit:cover;border-radius:8px;flex:none;background:var(--panel2)}
+.swd-deck b{display:block;font-size:16px}.swd-deck small{color:var(--muted);font-size:12.5px}
+.swd-ok{color:#7ee08f}.swd-ko{color:#ffb15c}
+.swd-name{flex:1;padding:9px 12px;font-weight:800;font-size:17px}
+.swd-head{padding:6px 14px 0}
+.swd-lb{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.swd-slot{position:relative;border-radius:12px;overflow:hidden;background:var(--panel);aspect-ratio:7/5;display:grid;place-items:center;color:var(--muted);font-weight:700;font-size:13px;text-align:center;padding:4px}
+.swd-slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.swd-slot span{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 4px;background:linear-gradient(transparent,rgba(0,0,0,.85));color:#fff;font-size:11.5px;text-align:left}
+.swd-stat{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.swd-stat span{padding:5px 10px;border-radius:20px;background:var(--panel);font-weight:800;font-size:13px}
+.swd-stat .g{color:#7ee08f}.swd-stat .w{color:#ffb15c}
+.swd-tabs{display:flex;gap:8px;padding:10px 14px 0}
+.swd-tabs button{flex:1;padding:11px;border-radius:12px;background:var(--panel);font-weight:800;font-size:14px;border:2px solid transparent}
+.swd-tabs button.on{border-color:var(--gold);color:var(--gold);background:#272114}
+.swd-search{position:sticky;top:-8px;z-index:2;background:var(--bg);padding:6px 0 8px}
+.swd-chips{display:flex;gap:6px;overflow-x:auto;padding:6px 0;scrollbar-width:none}.swd-chips::-webkit-scrollbar{display:none}
+.swd-chips button{flex:none;padding:7px 11px;border-radius:20px;background:var(--panel);font-weight:700;font-size:13px;border:2px solid transparent}
+.swd-chips button.on{border-color:var(--gold);color:var(--gold)}
+.swd-adot{width:16px;height:16px;border-radius:50%;display:inline-block;box-shadow:0 0 0 1.5px rgba(255,255,255,.5);vertical-align:-3px}
+.swd-row{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;background:var(--panel);margin-bottom:6px}
+.swd-row.ill{outline:2px solid #c9434a}
+.swd-row img{width:50px;height:50px;object-fit:cover;object-position:top;border-radius:8px;flex:none;background:var(--panel2)}
+.swd-row .i{flex:1;min-width:0}
+.swd-row .i b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.swd-row .i small{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.swd-cost{width:28px;height:28px;border-radius:50%;background:#e8b84a;color:#1b1407;font-weight:900;display:grid;place-items:center;flex:none;font-size:14px}
+.swd-tag{font-size:10.5px;font-weight:800;padding:2px 6px;border-radius:8px;margin-left:4px;vertical-align:1px}
+.swd-tag.rot{background:#c9434a;color:#fff}.swd-tag.pen{background:#3a2f12;color:#f3d27e}
+.swd-pm{display:flex;align-items:center;gap:4px;flex:none}
+.swd-pm button{width:36px;height:36px;border-radius:10px;background:#2b2f3b;font-size:20px;font-weight:900}
+.swd-pm b{min-width:18px;text-align:center;font-size:16px}
+.swd-pick{padding:9px 12px;border-radius:10px;background:var(--gold);color:#1b1407;font-weight:800;font-size:13px;flex:none}
+.swd-pick.on{background:#2e9150;color:#fff}
+.swd-grp{font-size:12px;font-weight:800;color:var(--gold);letter-spacing:1px;text-transform:uppercase;margin:14px 0 6px;display:flex;justify-content:space-between}
+.swd-curve{display:flex;align-items:flex-end;gap:5px;height:90px;padding:8px;border-radius:12px;background:var(--panel)}
+.swd-curve div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;font-weight:700;color:var(--muted)}
+.swd-curve i{display:block;width:100%;background:var(--gold);border-radius:4px 4px 0 0;min-height:2px}
+.swd-prob{padding:10px 12px;border-radius:12px;background:#2a1d10;color:#ffcf8a;font-size:13px;margin-top:8px}
+.swd-prob div{margin:2px 0}
+.swd-big{width:100%;border-radius:14px;display:block;margin:6px 0}
+.swd-txt{white-space:pre-line;font-size:14px;color:#d8d8e0;background:var(--panel2);padding:10px;border-radius:12px}
+.swd-set{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;background:var(--panel2);margin-top:6px;width:100%;text-align:left}
+.swd-set span{flex:1;font-weight:700}.swd-set small{color:var(--muted)}
+textarea.field{min-height:200px;font-family:monospace;font-size:13px}
+`;
+  document.head.appendChild(css);
+  $('#swdListBack').onclick=()=>show(swdBack);
+  $('#swdEditBack').onclick=()=>{cur=null;show('swdList')};
+  $('#swdNew').onclick=()=>{if(!cards.length){toast('Télécharge d\'abord les cartes.',2500);return}newDeck()};
+  $('#swdName').oninput=e=>{cur.name=e.target.value;touch()};
+  $('#swdMore').onclick=deckMenu;
+  document.querySelectorAll('.swd-tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;shown=60;renderEdit()});
+}
+
+/* Liste des decks */
+function renderList(){
+  if(current!=='swdList')return;
+  const date=load('cdp_sw_cards_date',null);
+  const rot=rotated(),hasData=cards.length>0;
+  $('#swdListBody').innerHTML=`
+    <p class="note" style="margin-top:0">Version de test : cartes en français depuis le site officiel Star Wars: Unlimited.</p>
+    <div class="toggle" style="display:block"><b>${hasData?`📦 ${cards.length} cartes disponibles hors connexion`:'📦 Aucune carte téléchargée'}</b>
+      <p class="note" style="margin:4px 0 0">${hasData?'Mets à jour après la sortie d\'une nouvelle extension.':'Environ 30 à 50 Mo à télécharger une seule fois : de préférence en Wi-Fi.'}</p>
+      <div id="swdProg"></div>
+      <button class="btn ${hasData?'ghost':''}" id="swdDl">${hasData?'↻ Mettre à jour les cartes':'⬇ Télécharger les cartes'}</button></div>
+    <button class="histbtn" id="swdRot" style="margin-top:12px">🔄 Rotation Premier<small>${rot.length?rot.join(', ')+' hors format':'aucune'}</small></button>
+    <h2>Mes decks</h2>
+    ${decks.length?decks.map(d=>{const L=byUid[d.leader],pb=hasData?problems(d):[];
+      return `<button class="swd-deck" data-d="${d.id}">${L?`<img src="${esc(L.im)}" alt="">`:'<img alt="">'}<span><b>${esc(d.name)}</b>
+      <small>${d.format==='premier'?'Premier':'Eternal'} · ${sum(d.main)} cartes${sum(d.side)?` + ${sum(d.side)} en réserve`:''}</small><br>
+      <small class="${pb.length?'swd-ko':'swd-ok'}">${pb.length?'⚠️ '+pb.length+' point'+(pb.length>1?'s':'')+' à corriger':'✓ Deck valide'}</small></span></button>`}).join('')
+      :'<div class="empty">Aucun deck pour l\'instant.</div>'}`;
+  $('#swdDl').onclick=download;
+  $('#swdRot').onclick=rotationModal;
+  document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>openDeck(b.dataset.d));
+  if(downloading)$('#swdProg').innerHTML='<p class="note">Téléchargement en cours…</p>';
+}
+
+function rotationModal(){
+  if(!sets.length){toast('Télécharge d\'abord les cartes.',2500);return}
+  const draw=()=>{
+    const rot=rotated(),custom=!!load('cdp_sw_rotation',null);
+    openModal(`<h3>🔄 Rotation Premier</h3><p class="m">En Premier, 6 extensions au maximum sont autorisées : chaque année en mars, les 3 plus anciennes sortent du format. Une carte réimprimée dans une extension encore autorisée reste jouable. En Eternal, tout est autorisé.</p>
+      <p class="note" style="margin-top:0">${SWD_ROTATIONS.map(r=>`${r.label} : ${r.sets.join(', ')}`).join('<br>')}</p>
+      ${sets.map(x=>`<button class="swd-set" data-x="${esc(x.code)}"><span>${esc(x.name)} <small>${esc(x.code)}</small></span><b class="${rot.includes(x.code)?'swd-ko':'swd-ok'}">${rot.includes(x.code)?'Hors format':'Premier ✓'}</b></button>`).join('')}
+      <p class="note">Touche une extension pour changer son statut.</p>
+      ${custom?'<button class="btn ghost" id="rotAuto">Revenir au calendrier officiel</button>':''}
+      <button class="btn" id="rotOk">Terminé</button>`);
+    document.querySelectorAll('#modal [data-x]').forEach(b=>b.onclick=()=>{
+      const r=rotated().slice(),x=b.dataset.x,i=r.indexOf(x);if(i>=0)r.splice(i,1);else r.push(x);
+      store('cdp_sw_rotation',r);draw();
+    });
+    const a=$('#rotAuto');if(a)a.onclick=()=>{store('cdp_sw_rotation',null);draw()};
+    $('#rotOk').onclick=()=>{closeModal();if(current==='swdList')renderList();else renderEdit()};
+  };
+  draw();
+}
+
+/* Édition d'un deck */
+function openDeck(id){cur=decks.find(d=>d.id===id);if(!cur)return;tab=(cur.leader&&cur.base)?'deck':'add';
+  if(!cur.leader)fType='Leader';else if(!cur.base)fType='Base';
+  show('swdEdit');$('#swdName').value=cur.name;renderEdit()}
+function touch(){cur.updated=Date.now();saveDecks()}
+function renderEdit(){
+  if(!cur)return;
+  const L=byUid[cur.leader],B=byUid[cur.base],m=sum(cur.main),s=sum(cur.side),pb=problems(cur);
+  $('#swdHead').innerHTML=`<div class="swd-lb">
+      <button class="swd-slot" id="slotL">${L?`<img src="${esc(L.im)}" alt=""><span>${esc(L.n)}</span>`:'+ Leader'}</button>
+      <button class="swd-slot" id="slotB">${B?`<img src="${esc(B.im)}" alt=""><span>${esc(B.n)}</span>`:'+ Base'}</button></div>
+    <div class="swd-stat"><span class="${m>=SWD_RULES.main?'g':'w'}">🂠 ${m}/${SWD_RULES.main}</span><span class="${s<=SWD_RULES.side?'':'w'}">Réserve ${s}/${SWD_RULES.side}</span>
+      <span>${cur.format==='premier'?'Premier':'Eternal'}</span><span class="${pb.length?'w':'g'}">${pb.length?'⚠️ '+pb.length:'✓ Valide'}</span></div>`;
+  $('#slotL').onclick=()=>{tab='add';fType='Leader';shown=60;renderEdit()};
+  $('#slotB').onclick=()=>{tab='add';fType='Base';shown=60;renderEdit()};
+  document.querySelectorAll('.swd-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  if(tab==='add')renderSearch();else renderDeck(pb);
+}
+function cardRow(c,mode){
+  const ill=!legal(c,cur.format),pen=penalty(c);
+  const tags=(ill?'<span class="swd-tag rot">Hors rotation</span>':'')+(pen?`<span class="swd-tag pen">+${pen}</span>`:'');
+  const meta=[c.tn,c.a.map(a=>`<i class="swd-adot" style="background:${(SWD_ASPECTS.find(x=>x[0]===a)||[0,'#777'])[1]}"></i>`).join(''),
+    c.p!=null&&c.h!=null&&c.t!=='Base'?`${c.p}/${c.h}`:(c.h!=null&&c.t==='Base'?`${c.h} PV`:''),`${c.x} ${c.num}`].filter(Boolean).join(' · ');
+  let right='';
+  if(c.t==='Leader'||c.t==='Base'){
+    const on=(c.t==='Leader'?cur.leader:cur.base)===c.u;
+    right=`<button class="swd-pick ${on?'on':''}" data-pick="${c.u}">${on?'✓ Choisi':'Choisir'}</button>`;
+  }else{
+    const part=mode==='side'?cur.side:cur.main,n=part[c.u]||0;
+    right=`<div class="swd-pm"><button data-m="${c.u}" data-p="${mode}" data-d="-1">−</button><b>${n}</b><button data-m="${c.u}" data-p="${mode}" data-d="1">+</button></div>`;
+  }
+  return `<div class="swd-row ${ill?'ill':''}">${c.c!=null&&c.t!=='Base'?`<span class="swd-cost">${c.c}</span>`:''}<img src="${esc(c.im)}" alt="" data-zoom="${c.u}" loading="lazy">
+    <span class="i" data-zoom="${c.u}"><b>${esc(c.n)}${c.s?` <small style="display:inline;color:var(--muted)">${esc(c.s)}</small>`:''}${tags}</b><small>${meta}</small></span>${right}</div>`;
+}
+function bindRows(){
+  document.querySelectorAll('#swdBody [data-pick]').forEach(b=>b.onclick=()=>{
+    const c=byUid[b.dataset.pick];if(c.t==='Leader')cur.leader=c.u;else cur.base=c.u;
+    touch();vibrate(8);
+    if(c.t==='Leader'&&!cur.base){fType='Base';shown=60}else if(c.t==='Base'&&fType==='Base'){fType='all'}
+    renderEdit();
+  });
+  document.querySelectorAll('#swdBody [data-m]').forEach(b=>b.onclick=()=>{
+    const c=byUid[b.dataset.m],part=b.dataset.p==='side'?cur.side:cur.main,d=+b.dataset.d,n=(part[c.u]||0)+d;
+    if(d>0&&copiesOf(c)>=SWD_RULES.copies){toast(`${SWD_RULES.copies} exemplaires maximum par carte`,1800);return}
+    if(n<=0)delete part[c.u];else part[c.u]=n;
+    touch();vibrate(6);
+    const y=$('#swdBody').scrollTop;renderEdit();$('#swdBody').scrollTop=y;
+  });
+  document.querySelectorAll('#swdBody [data-zoom]').forEach(e=>e.onclick=()=>zoom(byUid[e.dataset.zoom]));
+}
+function renderSearch(){
+  const nq=norm(q);
+  let list=cards.filter(c=>(fType==='all'||c.t===fType)&&(!fAspect||c.a.includes(fAspect))&&(fCost==null||(fCost>=7?c.c>=7:c.c===fCost))&&(c.t!=='Leader'&&c.t!=='Base'||fType!=='all'||nq));
+  if(nq)list=list.filter(c=>norm(c.n+' '+c.s+' '+c.tr.join(' ')+' '+c.txt).includes(nq));
+  /* Une seule ligne par carte (les réimpressions sont regroupées), impression la plus récente */
+  const seen={};list=list.filter(c=>{const k=keyOf(c);if(seen[k]&&seen[k].xs>=c.xs)return false;seen[k]=c;return true}).filter(c=>seen[keyOf(c)]===c);
+  list.sort((a,b)=>(a.c??0)-(b.c??0)||a.n.localeCompare(b.n));
+  const total=list.length;list=list.slice(0,shown);
+  $('#swdBody').innerHTML=`<div class="swd-search"><input class="field" id="swdQ" placeholder="🔎 Nom, trait ou texte…" value="${esc(q)}">
+    <div class="swd-chips">${SWD_TYPES.map(([k,l])=>`<button class="${fType===k?'on':''}" data-ft="${k}">${l}</button>`).join('')}</div>
+    <div class="swd-chips">${SWD_ASPECTS.map(([k,col])=>`<button class="${fAspect===k?'on':''}" data-fa="${k}"><i class="swd-adot" style="background:${col}"></i> ${SWD_ASPECT_FR[k]}</button>`).join('')}</div>
+    <div class="swd-chips">${[0,1,2,3,4,5,6,7].map(n=>`<button class="${fCost===n?'on':''}" data-fc="${n}">${n===7?'7+':n}</button>`).join('')}<span class="note" style="margin:0 0 0 auto;align-self:center;flex:none">${total} carte${total>1?'s':''}</span></div></div>
+    ${list.length?list.map(c=>cardRow(c,'main')).join(''):'<div class="empty">Aucune carte trouvée.</div>'}
+    ${total>shown?'<button class="btn ghost" id="swdMoreRes">Afficher plus</button>':''}`;
+  const inp=$('#swdQ');let t;inp.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{q=inp.value;shown=60;renderSearch();const n=$('#swdQ');n.focus();n.setSelectionRange(n.value.length,n.value.length)},250)};
+  document.querySelectorAll('[data-ft]').forEach(b=>b.onclick=()=>{fType=b.dataset.ft;shown=60;renderSearch()});
+  document.querySelectorAll('[data-fa]').forEach(b=>b.onclick=()=>{fAspect=fAspect===b.dataset.fa?null:b.dataset.fa;shown=60;renderSearch()});
+  document.querySelectorAll('[data-fc]').forEach(b=>b.onclick=()=>{const n=+b.dataset.fc;fCost=fCost===n?null:n;shown=60;renderSearch()});
+  const mr=$('#swdMoreRes');if(mr)mr.onclick=()=>{shown+=60;renderSearch()};
+  bindRows();
+}
+function renderDeck(pb){
+  const groups=[['Unit','Unités'],['Upgrade','Améliorations'],['Event','Événements']];
+  const ids=Object.keys(cur.main).map(u=>byUid[u]).filter(Boolean);
+  const curve=[0,1,2,3,4,5,6,7].map(n=>ids.filter(c=>n===7?c.c>=7:c.c===n).reduce((a,c)=>a+cur.main[c.u],0)),mx=Math.max(1,...curve);
+  const sideIds=Object.keys(cur.side).map(u=>byUid[u]).filter(Boolean);
+  $('#swdBody').innerHTML=`
+    ${pb.length?`<div class="swd-prob">${pb.map(x=>`<div>⚠️ ${esc(x)}</div>`).join('')}</div>`:'<div class="swd-prob" style="background:#12301b;color:#9ef0ae">✓ Deck valide pour le format '+(cur.format==='premier'?'Premier':'Eternal')+'</div>'}
+    ${ids.length?`<div class="swd-grp"><span>Courbe de coût</span></div>
+    <div class="swd-curve">${curve.map((v,i)=>`<div>${v||''}<i style="height:${v/mx*70}%"></i>${i===7?'7+':i}</div>`).join('')}</div>`:''}
+    ${groups.map(([k,l])=>{const g=ids.filter(c=>c.t===k).sort((a,b)=>(a.c??0)-(b.c??0)||a.n.localeCompare(b.n));
+      return g.length?`<div class="swd-grp"><span>${l}</span><span>${g.reduce((a,c)=>a+cur.main[c.u],0)}</span></div>${g.map(c=>cardRow(c,'main')).join('')}`:''}).join('')}
+    ${!ids.length?'<div class="empty">Ton deck est vide.<br>Touche « + Ajouter des cartes ».</div>':''}
+    ${sideIds.length?`<div class="swd-grp"><span>Réserve</span><span>${sum(cur.side)}</span></div>${sideIds.map(c=>cardRow(c,'side')).join('')}`:''}`;
+  bindRows();
+}
+function zoom(c){
+  if(!c)return;
+  const inDeck=cur&&c.t!=='Leader'&&c.t!=='Base';
+  openModal(`<h3>${esc(c.n)}</h3><p class="m">${esc(c.s||'')} · ${esc(c.xn)} (${esc(c.x)} ${c.num})${!legal(c,cur?cur.format:'premier')?' · <b style="color:#ff8a8a">Hors rotation Premier</b>':''}</p>
+    <img class="swd-big" src="${esc(c.big||c.im)}" alt="">${c.ib?`<img class="swd-big" src="${esc(c.ib)}" alt="">`:''}
+    ${c.txt?`<div class="swd-txt">${esc(c.txt)}</div>`:''}
+    ${inDeck?`<div class="calcbtns"><button class="btn ghost" id="zSide">Réserve : ${cur.side[c.u]||0} (+1)</button><button class="btn" id="zMain">Deck : ${cur.main[c.u]||0} (+1)</button></div>`:''}
+    <button class="btn ghost" id="zClose">Fermer</button>`);
+  const add=part=>{if(copiesOf(c)>=SWD_RULES.copies){toast(`${SWD_RULES.copies} exemplaires maximum par carte`,1800);return}part[c.u]=(part[c.u]||0)+1;touch();vibrate(6);zoom(c);renderEdit()};
+  if(inDeck){$('#zSide').onclick=()=>add(cur.side);$('#zMain').onclick=()=>add(cur.main)}
+  $('#zClose').onclick=closeModal;
+}
+function deckText(){
+  const line=(n,c)=>`${n} ${c.n}${c.s?' - '+c.s:''} (${c.x} ${c.num})`,L=byUid[cur.leader],B=byUid[cur.base];
+  let t=`${cur.name}\nFormat : ${cur.format==='premier'?'Premier':'Eternal'}\n\nLeader\n${L?line(1,L):'-'}\n\nBase\n${B?line(1,B):'-'}\n\nDeck (${sum(cur.main)})\n`;
+  t+=Object.entries(cur.main).map(([u,n])=>byUid[u]&&line(n,byUid[u])).filter(Boolean).join('\n');
+  if(sum(cur.side))t+=`\n\nRéserve (${sum(cur.side)})\n`+Object.entries(cur.side).map(([u,n])=>byUid[u]&&line(n,byUid[u])).filter(Boolean).join('\n');
+  return t;
+}
+function deckMenu(){
+  openModal(`<h3>Options du deck</h3>
+    <h2 style="margin-top:6px">Format</h2>
+    <div class="formats"><button class="fmt ${cur.format==='premier'?'on':''}" data-fm="premier"><b>Premier</b><small>Avec rotation</small></button><button class="fmt ${cur.format==='eternal'?'on':''}" data-fm="eternal"><b>Eternal</b><small>Toutes les cartes</small></button></div>
+    <button class="btn ghost" id="dRot">🔄 Rotation Premier</button>
+    <button class="btn ghost" id="dTxt">📋 Liste en texte (copier / partager)</button>
+    <button class="btn ghost" id="dDup">⧉ Dupliquer le deck</button>
+    <button class="btn red" id="dDel">🗑 Supprimer le deck</button>
+    <button class="btn ghost" id="dClose">Fermer</button>`);
+  document.querySelectorAll('#modal [data-fm]').forEach(b=>b.onclick=()=>{cur.format=b.dataset.fm;touch();closeModal();renderEdit()});
+  $('#dRot').onclick=rotationModal;
+  $('#dTxt').onclick=()=>{
+    const t=deckText();
+    openModal(`<h3>📋 Liste du deck</h3><textarea class="field" id="dT" readonly>${esc(t)}</textarea>
+      <button class="btn" id="dCopy">Copier</button><button class="btn ghost" id="dTClose">Fermer</button>`);
+    $('#dCopy').onclick=()=>{const ta=$('#dT');ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+      try{navigator.clipboard&&navigator.clipboard.writeText(t);ok=true}catch(e){}
+      toast(ok?'Liste copiée':'Sélectionne le texte pour le copier',1800)};
+    $('#dTClose').onclick=closeModal;
+  };
+  $('#dDup').onclick=()=>{const d=JSON.parse(JSON.stringify(cur));d.id=Date.now().toString(36);d.name+=' (copie)';decks.unshift(d);saveDecks();closeModal();openDeck(d.id)};
+  $('#dDel').onclick=()=>{
+    openModal(`<h3>Supprimer « ${esc(cur.name)} » ?</h3><p class="m">Ce deck sera effacé définitivement.</p>
+      <button class="btn red" id="dYes">Supprimer</button><button class="btn ghost" id="dNo">Annuler</button>`);
+    $('#dYes').onclick=()=>{decks=decks.filter(d=>d!==cur);saveDecks();cur=null;closeModal();show('swdList')};
+    $('#dNo').onclick=closeModal;
+  };
+  $('#dClose').onclick=closeModal;
+}
+
+/* ---------- Branchement dans l'appli ---------- */
+window.swdOpen=function(from){ensureScreens();swdBack=from||'home';if(!cards.length)loadCache();show('swdList')};
+window.swdOnShow=function(id){if(id==='swdList')renderList()};
+window.swdBack=function(){
+  if(current==='swdEdit'){cur=null;show('swdList');return true}
+  if(current==='swdList'){show(swdBack);return true}
+  return false;
+};
+window.swdTest={trim,legal:(c,f)=>legal(c,f),get cards(){return cards},setCards(c){cards=c;index()},problems};
+})();

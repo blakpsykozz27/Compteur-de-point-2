@@ -244,6 +244,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:1.4px;color:var(--mute
     <h1>Compteur de Points</h1>
     <p class="sub">Choisis ton jeu de cartes</p>
     <div id="resumeSlot"></div>
+    <button class="histbtn" id="swdBtn">🃏 Decks Star Wars<small>test</small></button>
     <button class="histbtn" id="histBtn">📜 Historique des parties<small id="histCount"></small></button>
     <button class="histbtn" id="rulesBtn">📖 Règles des jeux<small>Les règles essentielles</small></button>
     <div class="tcgs" id="tcgs"></div>
@@ -368,6 +369,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:1.4px;color:var(--mute
 <section class="screen" id="setupSw">
   <div class="top"><button class="back" data-go="home">‹</button><b style="font-size:18px">Star Wars — Nouvelle partie</b></div>
   <div class="scroll" style="padding-top:4px">
+    <button class="histbtn" onclick="swdOpen('setupSw')" style="margin-top:8px">🃏 Mes decks Star Wars<small>test</small></button>
     <h2>Joueurs et points de vie</h2>
     <div id="swNames"></div>
     <p class="note">30 PV par défaut : modifie la valeur si ta base en a un autre nombre.</p>
@@ -581,6 +583,7 @@ function show(id){
   if(id==='setupSw')renderSwSetup();
   if(id==='setupRb')renderRbSetup();
   if(id.startsWith('setup'))renderMatchBoxes();
+  if(window.swdOnShow)swdOnShow(id);
   keepAwake(id==='game');
 }
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
@@ -604,6 +607,7 @@ function renderHome(){
   const nh=load('cdp_history',[]).length;$('#histCount').textContent=nh?nh+' partie'+(nh>1?'s':''):'';
 }
 $('#histBtn').onclick=()=>show('history');
+$('#swdBtn').onclick=()=>swdOpen('home');
 /* ---------- Règles ---------- */
 let rulesTcg='magic';
 function rulesHtml(id){
@@ -1398,6 +1402,7 @@ function resetModal(){
 
 /* Bouton retour Android */
 window.handleBack=function(){
+  if(!modalOv.classList.contains('show')&&window.swdBack&&swdBack())return true;
   if(modalOv.classList.contains('show')){closeModal();return true}
   if(sheetOv.classList.contains('show')){sheetOv.classList.remove('show');return true}
   if(current==='game'){sheetOv.classList.add('show');return true}
@@ -1407,5 +1412,6 @@ window.handleBack=function(){
 
 renderHome();
 </script>
+<script src="deck-sw.js"></script>
 </body>
 </html>
