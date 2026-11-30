@@ -152,7 +152,7 @@ function ensureScreens(){
   <div class="swd-tabs"><button data-tab="deck">Mon deck</button><button data-tab="add">+ Ajouter des cartes</button></div>
   <div class="scroll" style="padding-top:8px" id="swdBody"></div>
 </section>`;
-  document.body.insertAdjacentHTML('beforeend',html);
+  document.body.insertAdjacentHTML('beforeend',html+'<div id="swdPeek"></div>');
   const css=document.createElement('style');css.textContent=`
 .swd-bar{height:8px;border-radius:6px;background:var(--panel2);overflow:hidden;margin-top:8px}.swd-bar i{display:block;height:100%;background:var(--gold);transition:width .2s}
 .swd-deck{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border-radius:14px;background:var(--panel);margin-bottom:8px;text-align:left}
@@ -200,6 +200,13 @@ function ensureScreens(){
 .swd-txt{white-space:pre-line;font-size:14px;color:#d8d8e0;background:var(--panel2);padding:10px;border-radius:12px}
 .swd-set{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;background:var(--panel2);margin-top:6px;width:100%;text-align:left}
 .swd-set span{flex:1;font-weight:700}.swd-set small{color:var(--muted)}
+#swdPeek{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.82);display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;pointer-events:none}
+#swdPeek.show{display:flex;animation:swdpk .12s ease-out}
+@keyframes swdpk{from{opacity:0;transform:scale(.94)}}
+#swdPeek img{max-width:94vw;max-height:78vh;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.7)}
+#swdPeek img.two{max-height:42vh}
+#swdPeek b{color:#fff;font-size:15px;text-align:center}
+.swd-row img,.swd-slot img,.swd-big{-webkit-touch-callout:none;-webkit-user-drag:none}
 textarea.field{min-height:200px;font-family:monospace;font-size:13px}
 `;
   document.head.appendChild(css);
@@ -268,6 +275,7 @@ function renderEdit(){
       <button class="swd-slot" id="slotB">${B?`<img src="${esc(B.im)}" alt=""><span>${esc(B.n)}</span>`:'+ Base'}</button></div>
     <div class="swd-stat"><span class="${m>=SWD_RULES.main?'g':'w'}">🂠 ${m}/${SWD_RULES.main}</span><span class="${s<=SWD_RULES.side?'':'w'}">Réserve ${s}/${SWD_RULES.side}</span>
       <span>${cur.format==='premier'?'Premier':'Eternal'}</span><span class="${pb.length?'w':'g'}">${pb.length?'⚠️ '+pb.length:'✓ Valide'}</span></div>`;
+  if(L)bindPeek($('#slotL'),()=>byUid[cur.leader]);if(B)bindPeek($('#slotB'),()=>byUid[cur.base]);
   $('#slotL').onclick=()=>{tab='add';fType='Leader';shown=60;renderEdit()};
   $('#slotB').onclick=()=>{tab='add';fType='Base';shown=60;renderEdit()};
   document.querySelectorAll('.swd-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
@@ -289,7 +297,27 @@ function cardRow(c,mode){
   return `<div class="swd-row ${ill?'ill':''}">${c.c!=null&&c.t!=='Base'?`<span class="swd-cost">${c.c}</span>`:''}<img src="${esc(c.im)}" alt="" data-zoom="${c.u}" loading="lazy">
     <span class="i" data-zoom="${c.u}"><b>${esc(c.n)}${c.s?` <small style="display:inline;color:var(--muted)">${esc(c.s)}</small>`:''}${tags}</b><small>${meta}</small></span>${right}</div>`;
 }
+/* Appui long sur une carte : elle s'affiche en grand tant que le doigt reste posé */
+let peekOn=false,peekAt=0;
+function peekShow(c){
+  const pk=$('#swdPeek');if(!pk||!c)return;
+  const two=!!c.ib;
+  pk.innerHTML=`<img class="${two?'two':''}" src="${esc(c.big||c.im)}" alt="">${two?`<img class="two" src="${esc(c.ib)}" alt="">`:''}<b>${esc(c.n)}${c.s?' · '+esc(c.s):''}</b>`;
+  pk.classList.add('show');peekOn=true;vibrate(15);
+}
+function peekHide(){const pk=$('#swdPeek');if(pk)pk.classList.remove('show');if(peekOn)peekAt=Date.now();peekOn=false}
+function bindPeek(el,getCard){
+  let t=null,x0=0,y0=0;
+  const cancel=()=>{clearTimeout(t);t=null};
+  el.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;cancel();t=setTimeout(()=>{t=null;peekShow(getCard())},380)});
+  el.addEventListener('pointermove',e=>{if(t&&Math.hypot(e.clientX-x0,e.clientY-y0)>10)cancel()});
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,()=>{cancel();if(peekOn)peekHide()}));
+  el.addEventListener('contextmenu',e=>e.preventDefault());
+  /* Le relâchement après un zoom ne doit pas ouvrir la fiche */
+  el.addEventListener('click',e=>{if(Date.now()-peekAt<300){e.stopImmediatePropagation();e.preventDefault()}},true);
+}
 function bindRows(){
+  document.querySelectorAll('#swdBody [data-zoom]').forEach(e=>bindPeek(e,()=>byUid[e.dataset.zoom]));
   document.querySelectorAll('#swdBody [data-pick]').forEach(b=>b.onclick=()=>{
     const c=byUid[b.dataset.pick];if(c.t==='Leader')cur.leader=c.u;else cur.base=c.u;
     touch();vibrate(8);
