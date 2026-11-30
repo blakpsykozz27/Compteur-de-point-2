@@ -24,6 +24,7 @@ function stateFor(g){
   const s=S[g.id]={cards:[],by:{},cache:load('cdp_dk_cache_'+g.id,{}),decks:load('cdp_dk_decks_'+g.id,[]),date:null,downloading:false};
   if(g.mode==='download'){
     try{const raw=localStorage.getItem('cdp_dk_cards_'+g.id);if(raw){const o=JSON.parse(raw);s.cards=o.cards||[];s.date=o.date}}catch(e){}
+    if(g.localize)g.localize(s.cards);
     s.cards.forEach(c=>s.by[c.u]=c);
   }
   return s;
@@ -45,6 +46,7 @@ async function download(silent){
   prog(0,0);
   try{
     const list=await G.download(prog);
+    if(G.localize)G.localize(list);
     s.cards=list;s.by={};list.forEach(c=>s.by[c.u]=c);s.date=Date.now();
     try{localStorage.setItem('cdp_dk_cards_'+G.id,JSON.stringify({date:s.date,cards:list}))}
     catch(e){toast('Mémoire pleine : les cartes ne resteront pas hors connexion.',3500)}
@@ -128,7 +130,7 @@ function renderList(){
       <small class="${pb.length?'swd-ko':'swd-ok'}">${pb.length?'⚠️ '+pb.length+' point'+(pb.length>1?'s':'')+' à corriger':'✓ Deck valide'}</small></span></button>`}).join('')
       :'<div class="empty">Aucun deck pour l\'instant.</div>'}`;
   const dl=$('#dkDl');if(dl)dl.onclick=()=>download(false);
-  document.querySelectorAll('#dkListBody [data-lg]').forEach(b=>b.onclick=()=>{G.setLang(b.dataset.lg);res.key='';renderList()});
+  document.querySelectorAll('#dkListBody [data-lg]').forEach(b=>b.onclick=()=>{G.setLang(b.dataset.lg);if(G.localize)G.localize(st().cards);res.key='';renderList()});
   document.querySelectorAll('#dkListBody [data-d]').forEach(b=>b.onclick=()=>openDeck(b.dataset.d));
 }
 const imgTag=(c,extra='')=>`<img src="${esc(c.im||'')}" alt="" loading="lazy" ${extra}>`;

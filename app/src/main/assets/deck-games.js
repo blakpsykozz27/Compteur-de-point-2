@@ -110,6 +110,7 @@ const FAB_FMT={
   cc:{label:'Classic Constructed',desc:'Héros adulte · 60+ · 3 ex.',min:60,pool:80,copies:3,young:false,lg:'cc'},
   ll:{label:'Living Legend',desc:'Héros adulte · 60+ · 3 ex.',min:60,pool:80,copies:3,young:false,lg:'ll'}
 };
+let fabLang=load('cdp_fab_lang','fr');
 const FAB_PITCH={'1':['#d6402e','Rouge'],'2':['#e9c440','Jaune'],'3':['#3d7fd6','Bleu']};
 const fabKind=c=>has(c.ty,'Hero')?'Hero':has(c.ty,'Weapon')?'Weapon':has(c.ty,'Equipment')?'Equipment':'Deck';
 function fabTrim(c){
@@ -117,7 +118,7 @@ function fabTrim(c){
   const ty=c.types||[];
   const t=has(ty,'Hero')?'Hero':has(ty,'Weapon')?'Weapon':has(ty,'Equipment')?'Equipment':has(ty,'Attack')&&has(ty,'Action')?'Attack':has(ty,'Action')?'Action':has(ty,'Instant')?'Instant':has(ty,'Defense Reaction')||(has(ty,'Defense')&&has(ty,'Reaction'))?'DefRe':has(ty,'Attack Reaction')||(has(ty,'Attack')&&has(ty,'Reaction'))?'AtkRe':'Other';
   const pw=c.power!==''?c.power:null,df=c.defense!==''?c.defense:null;
-  return {u:c.unique_id,n:c.name,s:'',ty,t,tn:c.type_text,cols:c.pitch?[c.pitch]:[],c:c.cost===''?null:c.cost,
+  return {u:c.unique_id,n:c.name,nEn:c.name,tnEn:c.type_text,txtEn:c.functional_text_plain||'',imEn:pr.image_url||'',s:'',ty,t,tn:c.type_text,cols:c.pitch?[c.pitch]:[],c:c.cost===''?null:c.cost,
     stats:[pw!=null?'⚔'+pw:'',df!=null?'🛡'+df:'',c.health?'❤'+c.health:''].filter(Boolean).join(' '),
     txt:c.functional_text_plain||'',im:pr.image_url||'',set:pr.set_id||'',num:pr.id||'',key:norm(c.name)+'|'+c.pitch,
     young:has(ty,'Young'),
@@ -131,14 +132,29 @@ function fabAllowed(c,hero){
 }
 D.register({
   id:'fab',title:'Flesh and Blood',sym:'⚔',grad:['#3b0d0d','#a3262a'],mode:'download',
-  note:'Version de test : cartes depuis la base libre the-fab-cube (en anglais).',size:'Environ 4 Mo à télécharger une seule fois.',
+  note:'Version de test : cartes depuis la base libre the-fab-cube, en français quand la traduction existe.',size:'Environ 4 à 8 Mo à télécharger une seule fois.',
   formats:FAB_FMT,defaultFormat:'blitz',
+  langs:[['fr','Français','Cartes traduites'],['en','English','Texte officiel']],
+  lang:()=>fabLang,setLang:l=>{fabLang=l;store('cdp_fab_lang',l)},
   async download(prog){
-    prog(0,1);
+    prog(0,2);
     const j=await get('https://raw.githubusercontent.com/the-fab-cube/flesh-and-blood-cards/develop/json/english/card.json');
-    prog(1,1);
-    return (Array.isArray(j)?j:[]).filter(c=>!has(c.types,'Token')&&!has(c.types,'Mentor')||has(c.types,'Hero')).map(fabTrim);
+    prog(1,2);
+    const list=(Array.isArray(j)?j:[]).filter(c=>!has(c.types,'Token')&&!has(c.types,'Mentor')||has(c.types,'Hero')).map(fabTrim);
+    /* Traductions françaises : mêmes identifiants que les cartes anglaises */
+    try{
+      const fr=await get('https://raw.githubusercontent.com/the-fab-cube/flesh-and-blood-cards/develop/json/french/card.json'),by={};
+      list.forEach(c=>by[c.u]=c);
+      (Array.isArray(fr)?fr:[]).forEach(f=>{const c=by[f.unique_id];if(!c)return;
+        const pr=(f.printings||[]).find(p=>p.image_url)||{};
+        c.nFr=f.name;c.tnFr=f.type_text;c.txtFr=f.functional_text_plain||'';c.imFr=pr.image_url||''});
+    }catch(e){}
+    prog(2,2);
+    return list;
   },
+  localize(list){list.forEach(c=>{const f=fabLang==='fr';
+    c.n=(f&&c.nFr)||c.nEn||c.n;c.tn=(f&&c.tnFr)||c.tnEn||c.tn;c.txt=(f&&c.txtFr)||c.txtEn||c.txt;c.im=(f&&c.imFr)||c.imEn||c.im;
+    c.search=[c.nEn,c.nFr,c.tnEn,c.tnFr].filter(Boolean).join(' ')})},
   slots:[{k:'hero',label:'Héros',n:1,accepts:(c,deck)=>c.t==='Hero'&&c.young===FAB_FMT[deck.format].young}],
   types:[['all','Tout'],['Hero','Héros'],['Weapon','Armes'],['Equipment','Équipements'],['Attack','Attaques'],['Action','Actions'],['Instant','Instantanés'],['DefRe','Réactions déf.'],['AtkRe','Réactions att.']],
   colors:[['1','#d6402e','Rouge'],['2','#e9c440','Jaune'],['3','#3d7fd6','Bleu']],
