@@ -205,6 +205,15 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:1.4px;color:var(--mute
 .lprev{display:grid;gap:3px;width:62px;height:104px;padding:3px;border-radius:9px;background:#0e0f13}
 .lprev span{border-radius:5px;display:grid;place-items:center}
 .lprev b{font-size:14px;font-weight:900;color:#fff;display:block}
+.matchbox .formats{grid-template-columns:repeat(3,1fr)}
+#hud{position:absolute;left:50%;top:calc(50% + 38px);transform:translateX(-50%);z-index:5;display:none;gap:6px;align-items:center;padding:5px 12px;border-radius:20px;background:#0e0f13;border:2px solid var(--gold);color:var(--text);font-weight:800;font-size:14px;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.55);font-variant-numeric:tabular-nums}
+#hud.show{display:flex}
+#hud .sep{opacity:.4}
+#hud.over{border-color:#ff5a5a;color:#ff8a8a;animation:lowtxt 1s ease-in-out infinite}
+#hud .paused{opacity:.55}
+.badge.wins{background:#f3d27e;color:#2a1d04}
+.tbig{font-size:64px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;padding:8px 0;letter-spacing:-1px}
+.tbig.over{color:#ff6b6b}
 @media (orientation:landscape){
   .scroll{padding:16px 24px 100px}
   .tcgs{grid-template-columns:repeat(3,1fr)}
@@ -273,6 +282,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:1.4px;color:var(--mute
     <h2>Joueurs</h2>
     <p class="note" style="margin-top:0">Touche un avatar pour le changer.</p>
     <div id="names"></div>
+    <div class="matchbox"></div>
     <h2>Début de partie</h2>
     <button class="toggle" id="randToggle" style="width:100%;text-align:left"><span><b>Tirer au sort qui commence</b><br><small style="color:var(--muted)">Au lancement de la partie</small></span><span class="sw" id="randSw"></span></button>
   </div>
@@ -288,6 +298,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:1.4px;color:var(--mute
     <h2>Joueurs et points de vie</h2>
     <div id="fabNames"></div>
     <p class="note">La vie dépend de ton héros : modifie-la si elle est différente de la valeur du format.</p>
+    <div class="matchbox"></div>
     <h2>Début de partie</h2>
     <button class="toggle" id="fabRandToggle" style="width:100%;text-align:left"><span><b>Tirer au sort qui commence</b><br><small style="color:var(--muted)">Au lancement de la partie</small></span><span class="sw" id="fabRandSw"></span></button>
   </div>
@@ -304,6 +315,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:1.4px;color:var(--mute
     <h2>Joueurs</h2>
     <div id="lorNames"></div>
     <p class="note">Chaque joueur part de 0 lore. Le premier à 20 lore gagne.</p>
+    <div class="matchbox"></div>
     <h2>Début de partie</h2>
     <button class="toggle" id="lorRandToggle" style="width:100%;text-align:left"><span><b>Tirer au sort qui commence</b><br><small style="color:var(--muted)">Au lancement de la partie</small></span><span class="sw" id="lorRandSw"></span></button>
   </div>
@@ -317,6 +329,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:1.4px;color:var(--mute
     <h2>Joueurs et points de départ</h2>
     <div id="narNames"></div>
     <p class="note">Chaque joueur a un compteur de points qui part de 0 (modifiable ici) et un compteur de chakra qui part de 0 (maximum 100). Les points de mission se comptent avec 📜 dans le menu de partie.</p>
+    <div class="matchbox"></div>
     <h2>Début de partie</h2>
     <button class="toggle" id="narRandToggle" style="width:100%;text-align:left"><span><b>Tirer au sort qui commence</b><br><small style="color:var(--muted)">Au lancement de la partie</small></span><span class="sw" id="narRandSw"></span></button>
   </div>
@@ -334,6 +347,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:1.4px;color:var(--mute
     <h2>Duellistes</h2>
     <div id="ygoNames"></div>
     <p class="note" id="ygoNote"></p>
+    <div class="matchbox"></div>
     <h2>Début du duel</h2>
     <button class="toggle" id="ygoRandToggle" style="width:100%;text-align:left"><span><b>Tirer au sort qui commence</b><br><small style="color:var(--muted)">Au lancement du duel</small></span><span class="sw" id="ygoRandSw"></span></button>
   </div>
@@ -347,6 +361,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:1.4px;color:var(--mute
     <h2>Joueurs et points de vie</h2>
     <div id="swNames"></div>
     <p class="note">30 PV par défaut : modifie la valeur si ta base en a un autre nombre.</p>
+    <div class="matchbox"></div>
     <h2>Début de partie</h2>
     <button class="toggle" id="swRandToggle" style="width:100%;text-align:left"><span><b>Tirer au sort qui commence</b><br><small style="color:var(--muted)">Au lancement de la partie</small></span><span class="sw" id="swRandSw"></span></button>
   </div>
@@ -367,6 +382,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:1.4px;color:var(--mute
     <h2>Joueurs</h2>
     <div id="rbNames"></div>
     <p class="note" id="rbNote"></p>
+    <div class="matchbox"></div>
     <h2>Début de partie</h2>
     <button class="toggle" id="rbRandToggle" style="width:100%;text-align:left"><span><b>Tirer au sort qui commence</b><br><small style="color:var(--muted)">Au lancement de la partie</small></span><span class="sw" id="rbRandSw"></span></button>
   </div>
@@ -377,6 +393,7 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:1.4px;color:var(--mute
 <section class="screen" id="game">
   <div id="board"></div>
   <button id="menuBtn" aria-label="Menu">☰</button>
+  <button id="hud"></button>
 </section>
 
 <!-- Menu de partie -->
@@ -523,6 +540,23 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 /* ---------- Navigation ---------- */
 let current='home';
+/* ---------- Type de match (commun à tous les jeux) ---------- */
+const MATCH_TYPES={
+  simple:{label:'Partie simple',desc:'Une partie'},
+  bo1:{label:'Match BO1',desc:'1 manche gagnante'},
+  bo3:{label:'Match BO3',desc:'2 manches gagnantes'}
+};
+let matchType=load('cdp_match','simple');if(!MATCH_TYPES[matchType])matchType='simple';
+function renderMatchBoxes(){
+  document.querySelectorAll('.matchbox').forEach(box=>{
+    box.innerHTML=`<h2>Type de match</h2><div class="formats">${Object.entries(MATCH_TYPES).map(([k,v])=>`<button class="fmt ${k===matchType?'on':''}" data-mt="${k}"><b>${v.label}</b><small>${v.desc}</small></button>`).join('')}</div>`;
+  });
+  document.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{matchType=b.dataset.mt;store('cdp_match',matchType);renderMatchBoxes()});
+}
+function initMatch(){game.match={type:matchType,round:1,wins:game.players.map(()=>0)}}
+const isBo3=()=>game&&game.match&&game.match.type==='bo3';
+function matchLabel(g){const m=g.match;if(!m||m.type==='simple')return '';return m.type==='bo1'?' · BO1':` · BO3 (${m.wins.join('-')})`}
+
 function show(id){
   document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active',s.id===id));
   current=id;
@@ -536,6 +570,7 @@ function show(id){
   if(id==='setupYgo')renderYgoSetup();
   if(id==='setupSw')renderSwSetup();
   if(id==='setupRb')renderRbSetup();
+  if(id.startsWith('setup'))renderMatchBoxes();
   keepAwake(id==='game');
 }
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
@@ -611,7 +646,7 @@ function setFormat(f){
 function renderSetup(){
   const F=FORMATS[setup.format];
   $('#formats').innerHTML=Object.entries(FORMATS).map(([k,v])=>`<button class="fmt ${k===setup.format?'on':''}" data-f="${k}"><b>${v.label}</b><small>${v.desc}</small></button>`).join('');
-  document.querySelectorAll('.fmt').forEach(b=>b.onclick=()=>setFormat(b.dataset.f));
+  document.querySelectorAll('#formats .fmt').forEach(b=>b.onclick=()=>setFormat(b.dataset.f));
 
   let c='';for(let n=2;n<=5;n++)c+=`<button class="chip ${n===setup.count?'on':''}" data-n="${n}" ${n<F.min||n>F.max?'disabled':''}>${n}</button>`;
   $('#counts').innerHTML=c;
@@ -650,7 +685,7 @@ $('#startBtn').onclick=()=>{
       const life=isArch&&i===0?setup.archLife:setup.life;
       return {name:(setup.names[i]||'').trim()||`Joueur ${i+1}`,named:!!(setup.names[i]||'').trim(),avatar:setup.avatars[i],life,start:life,city:false};
     })};
-  saveGame();startBoard();
+  initMatch();saveGame();startBoard();
   if(setup.random)setTimeout(pickFirst,450);
 };
 
@@ -678,7 +713,7 @@ $('#fabStartBtn').onclick=()=>{
   game={tcg:'fab',format:fabSetup.format,
     players:[0,1].map(i=>{const life=fabSetup.lives[i]||FAB_FORMATS[fabSetup.format].life;
       return {name:(fabSetup.names[i]||'').trim()||`Joueur ${i+1}`,named:!!(fabSetup.names[i]||'').trim(),avatar:fabSetup.avatars[i],life,start:life,might:0,agility:0}})};
-  saveGame();startBoard();
+  initMatch();saveGame();startBoard();
   if(fabSetup.random)setTimeout(pickFirst,450);
 };
 
@@ -704,7 +739,7 @@ $('#lorRandToggle').onclick=()=>{lorSetup.random=!lorSetup.random;saveLorSetup()
 $('#lorStartBtn').onclick=()=>{
   game={tcg:'lorcana',
     players:Array.from({length:lorSetup.count},(_,i)=>({name:(lorSetup.names[i]||'').trim()||`Joueur ${i+1}`,named:!!(lorSetup.names[i]||'').trim(),avatar:lorSetup.avatars[i],life:0,start:0}))};
-  saveGame();startBoard();
+  initMatch();saveGame();startBoard();
   if(lorSetup.random)setTimeout(pickFirst,450);
 };
 
@@ -726,7 +761,7 @@ function renderNarSetup(){
 $('#narRandToggle').onclick=()=>{narSetup.random=!narSetup.random;saveNarSetup();$('#narRandSw').classList.toggle('on',narSetup.random)};
 $('#narStartBtn').onclick=()=>{
   game={tcg:'naruto',players:[0,1].map(i=>{const life=narSetup.lives[i]??NARUTO_LIFE;return {name:(narSetup.names[i]||'').trim()||`Joueur ${i+1}`,named:!!(narSetup.names[i]||'').trim(),avatar:narSetup.avatars[i],life,start:life,chakra:0,missions:0}})};
-  saveGame();startBoard();
+  initMatch();saveGame();startBoard();
   if(narSetup.random)setTimeout(pickFirst,450);
 };
 
@@ -757,7 +792,7 @@ $('#ygoStartBtn').onclick=()=>{
     ?[0,1].map(t=>({name:`${nm(t*2)} & ${nm(t*2+1)}`,named:ok(t*2)&&ok(t*2+1),avatar:ygoSetup.avatars[t*2],life,start:life}))
     :[0,1].map(i=>({name:nm(i),named:ok(i),avatar:ygoSetup.avatars[i],life,start:life}));
   game={tcg:'ygo',format:ygoSetup.format,mode:ygoSetup.mode,players};
-  saveGame();startBoard();
+  initMatch();saveGame();startBoard();
   if(ygoSetup.random)setTimeout(pickFirst,450);
 };
 
@@ -775,7 +810,7 @@ function renderSwSetup(){
 $('#swRandToggle').onclick=()=>{swSetup.random=!swSetup.random;saveSwSetup();$('#swRandSw').classList.toggle('on',swSetup.random)};
 $('#swStartBtn').onclick=()=>{
   game={tcg:'sw',players:[0,1].map(i=>{const life=swSetup.lives[i]||SW_LIFE;return {name:(swSetup.names[i]||'').trim()||`Joueur ${i+1}`,named:!!(swSetup.names[i]||'').trim(),avatar:swSetup.avatars[i],life,start:life}})};
-  saveGame();startBoard();
+  initMatch();saveGame();startBoard();
   if(swSetup.random)setTimeout(pickFirst,450);
 };
 
@@ -812,7 +847,7 @@ $('#rbStartBtn').onclick=()=>{
     ?[0,1].map(t=>({name:`${nm(t*2)} & ${nm(t*2+1)}`,named:ok(t*2)&&ok(t*2+1),avatar:rbSetup.avatars[t*2],life:0,start:0}))
     :Array.from({length:rbPlayers()},(_,i)=>({name:nm(i),named:ok(i),avatar:rbSetup.avatars[i],life:0,start:0}));
   game={tcg:'riftbound',format:rbSetup.format,goal:F.goal,players};
-  saveGame();startBoard();
+  initMatch();saveGame();startBoard();
   if(rbSetup.random)setTimeout(pickFirst,450);
 };
 
@@ -834,7 +869,7 @@ function saveGame(){store('cdp_game',game)}
 function startBoard(){
   if(!game.tcg)game.tcg='magic';
   if(game.tcg==='naruto')game.players.forEach(p=>{if(p.chakra==null){p.chakra=p.life||0;p.life=p.start=NARUTO_LIFE}});
-  show('game');renderBoard();renderMenu();
+  show('game');renderBoard();renderMenu();renderHud();
 }
 
 function renderBoard(){
@@ -959,6 +994,7 @@ function updateBadges(){
     if(p.might>0)h+=`<span class="badge might">💪 Puissance ×${p.might}</span>`;
     if(p.agility>0)h+=`<span class="badge agi">🏃 Agilité ×${p.agility}</span>`;
     if(game.tcg==='naruto'){const m=p.missions||0;h+=`<span class="badge mis">📜 ${m} pt${m>1?'s':''} de mission</span>`}
+    if(isBo3())h+=`<span class="badge wins">🏅 ${game.match.wins[i]} manche${game.match.wins[i]>1?'s':''}</span>`;
     $('#badges'+i).innerHTML=h;
   });
 }
@@ -992,7 +1028,7 @@ function openModal(html){$('#modal').innerHTML=html;modalOv.classList.add('show'
 
 const ACTIONS={
   monarch:['👑','Monarque'],city:['🏛️','Bénédiction de la cité'],tokens:['💪','Jetons'],mission:['📜','Points de mission'],
-  win:['🏆','Victoire'],layout:['🪑','Disposition'],rules:['📖','Règles'],log:['📋','Journal'],d20:['🎲','Dé 20'],d6:['🎲','Dé 6'],calc:['🧮','Calculatrice'],coin:['🪙','Pile ou face'],first:['🎯','Qui commence ?'],reset:['↺','Recommencer']
+  win:['🏆','Victoire'],timer:['⏱️','Minuterie'],layout:['🪑','Disposition'],rules:['📖','Règles'],log:['📋','Journal'],d20:['🎲','Dé 20'],d6:['🎲','Dé 6'],calc:['🧮','Calculatrice'],coin:['🪙','Pile ou face'],first:['🎯','Qui commence ?'],reset:['↺','Recommencer']
 };
 const MENUS={
   magic:['monarch','city','log','d20','coin','first','win','rules','reset'],
@@ -1006,6 +1042,7 @@ const MENUS={
 function renderMenu(){
   const list=MENUS[game.tcg].slice();
   if(!list.includes('calc'))list.unshift('calc');
+  list.splice(1,0,'timer');
   if(LAYOUT_CHOICES[game.players.length])list.splice(list.indexOf('reset'),0,'layout');
   $('#menuGrid').innerHTML=list.map(a=>`<button class="act" data-a="${a}"><i>${ACTIONS[a][0]}</i>${ACTIONS[a][1]}</button>`).join('');
   bindActions();
@@ -1013,7 +1050,7 @@ function renderMenu(){
 function bindActions(){
   document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{
     sheetOv.classList.remove('show');
-    ({win:winModal,log:logModal,monarch:monarchModal,city:cityModal,tokens:tokensModal,rules:rulesModal,layout:()=>layoutModal(game.players.length,renderBoard),mission:missionModal,d20:()=>diceModal(20),d6:()=>diceModal(6),calc:calcModal,coin:coinModal,
+    ({win:winModal,log:logModal,monarch:monarchModal,city:cityModal,tokens:tokensModal,rules:rulesModal,timer:timerModal,layout:()=>layoutModal(game.players.length,renderBoard),mission:missionModal,d20:()=>diceModal(20),d6:()=>diceModal(6),calc:calcModal,coin:coinModal,
       first:()=>setTimeout(pickFirst,150),reset:resetModal,
       edit:()=>show(SETUP_SCREEN[game.tcg]),home:()=>show('home')})[b.dataset.a]();
   });
@@ -1101,22 +1138,22 @@ function logModal(){
 /* ---------- Historique des victoires ---------- */
 const allNamed=()=>game.players.every(p=>p.named);
 function checkWinner(k){
-  if(!game||game.recorded||game.askedWin||!allNamed()||game.players.length<2)return;
+  if(!game||game.recorded||game.askedWin||(!allNamed()&&!isBo3())||game.players.length<2)return;
   let w=-1;
   if(goalOf(game)){w=game.players.findIndex(p=>p.life>=goalOf(game))}
   else if(k==='life'&&game.tcg!=='naruto'){const alive=game.players.map((p,i)=>p.life>0?i:-1).filter(i=>i>=0);if(alive.length===1)w=alive[0]}
   if(w<0)return;
   game.askedWin=true;saveGame();
   setTimeout(()=>{
-    openModal(`<h3>🏆 ${esc(game.players[w].name)} a gagné ?</h3><p class="m">La victoire sera ajoutée à l'historique.</p>
-      <button class="btn" id="wYes">Enregistrer la victoire</button><button class="btn ghost" id="wNo">Pas encore</button>`);
+    openModal(`<h3>🏆 ${esc(game.players[w].name)} a gagné ${isBo3()?'la manche':''} ?</h3><p class="m">${isBo3()?'La manche lui sera attribuée.':'La victoire sera ajoutée à l\'historique.'}</p>
+      <button class="btn" id="wYes">${isBo3()?'Valider la manche':'Enregistrer la victoire'}</button><button class="btn ghost" id="wNo">Pas encore</button>`);
     $('#wYes').onclick=()=>{closeModal();recordWin(w)};$('#wNo').onclick=closeModal;
   },900);
 }
 function winModal(){
   if(game.recorded){toast('Cette partie est déjà enregistrée.<br><small style="color:var(--muted);font-weight:600">Recommence une partie pour en enregistrer une autre.</small>',3000);return}
-  if(!allNamed()){toast('Partie non enregistrée<br><small style="color:var(--muted);font-weight:600">Entre le nom de tous les joueurs (« Modifier ») pour garder l\'historique.</small>',3500);return}
-  openModal(`<h3>🏆 Qui a gagné ?</h3><p class="m">La victoire sera ajoutée à l'historique.</p>
+  if(!allNamed()&&!isBo3()){toast('Partie non enregistrée<br><small style="color:var(--muted);font-weight:600">Entre le nom de tous les joueurs (« Modifier ») pour garder l\'historique.</small>',3500);return}
+  openModal(`<h3>🏆 Qui a gagné ${isBo3()?`la manche ${game.match.round}`:''} ?</h3><p class="m">${isBo3()?'Le premier à 2 manches remporte le match.':'La victoire sera ajoutée à l\'historique.'}</p>
     <div class="plist">${playerButtons(()=>false,'')}</div>
     <button class="btn ghost" id="wCancel">Annuler</button>`);
   document.querySelectorAll('#modal .pbtn').forEach(b=>b.onclick=()=>{closeModal();recordWin(+b.dataset.i)});
@@ -1131,12 +1168,23 @@ function scoreText(p){
 }
 function recordWin(w){
   if(game.recorded)return;
+  if(isBo3()){
+    const m=game.match;m.wins[w]++;game.askedWin=true;saveGame();updateBadges();renderHud();vibrate(80);
+    if(m.wins[w]<2){
+      openModal(`<h3>🏅 Manche ${m.round} pour ${esc(game.players[w].name)}</h3><p class="m">Score du match : ${game.players.map((p,i)=>`${esc(p.name)} ${m.wins[i]}`).join(' · ')}</p>
+        <button class="btn" id="nxOk">Lancer la manche ${m.round+1}</button><button class="btn ghost" id="nxNo">Plus tard</button>`);
+      $('#nxOk').onclick=()=>{closeModal();nextRound()};$('#nxNo').onclick=closeModal;
+      return;
+    }
+    toast(`🏆 ${esc(game.players[w].name)} remporte le match ${m.wins.join('-')} !`,3500);
+    if(!allNamed()){game.recorded=true;saveGame();return}
+  }
   const h=load('cdp_history',[]);
-  h.unshift({date:Date.now(),label:gameLabel(game),winner:game.players[w].name,
+  h.unshift({date:Date.now(),label:gameLabel(game)+matchLabel(game),winner:game.players[w].name,
     players:game.players.map(p=>({name:p.name,score:scoreText(p)}))});
   store('cdp_history',h.slice(0,300));
   game.recorded=true;game.askedWin=true;saveGame();
-  vibrate(80);toast(`🏆 Victoire de ${esc(game.players[w].name)} enregistrée`,2600);
+  if(!isBo3()){vibrate(80);toast(`🏆 Victoire de ${esc(game.players[w].name)} enregistrée`,2600)}
 }
 function renderHistory(){
   const h=load('cdp_history',[]);
@@ -1207,6 +1255,61 @@ function coinModal(){
   };
   $('#reflip').onclick=flip;$('#cClose').onclick=closeModal;flip();
 }
+/* ---------- Minuterie ---------- */
+let timer=Object.assign({dur:50*60,left:null,end:null,running:false,done:false},load('cdp_timer',{}));
+function saveTimer(){store('cdp_timer',timer)}
+function timeLeft(){return timer.running?Math.max(0,Math.round((timer.end-Date.now())/1000)):timer.left}
+function fmtTime(t){t=Math.max(0,t|0);const h=Math.floor(t/3600),m=Math.floor(t%3600/60),sec=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(sec).padStart(2,'0')}
+function timerStart(){const l=timer.left==null?timer.dur:timer.left;if(l<=0)return;timer.end=Date.now()+l*1000;timer.running=true;timer.done=false;saveTimer();renderHud()}
+function timerPause(){timer.left=timeLeft();timer.running=false;saveTimer();renderHud()}
+function timerReset(){timer.left=null;timer.running=false;timer.done=false;saveTimer();renderHud()}
+setInterval(()=>{
+  if(!timer.running)return;
+  const l=timeLeft();
+  if(l<=0){timer.running=false;timer.left=0;timer.done=true;saveTimer();
+    try{navigator.vibrate&&navigator.vibrate([400,200,400,200,700])}catch(e){}
+    toast('⏰ Temps écoulé !',4000);}
+  if(current==='game')renderHud();
+  const tb=document.getElementById('tbig');if(tb){tb.textContent=fmtTime(l);tb.classList.toggle('over',l<=0)}
+},500);
+function renderHud(){
+  const h=$('#hud');if(!h||!game)return;
+  const parts=[];
+  if(isBo3())parts.push(`🏅 Manche ${game.match.round}`);
+  const active=timer.running||(timer.left!=null)||timer.done;
+  if(active){const l=timeLeft();parts.push(`<span class="${timer.running?'':'paused'}">⏱️ ${fmtTime(l)}</span>`)}
+  h.innerHTML=parts.join('<span class="sep">·</span>');
+  h.classList.toggle('show',parts.length>0);
+  h.classList.toggle('over',active&&timeLeft()<=0);
+}
+$('#hud').onclick=()=>timerModal();
+function timerModal(){
+  const draw=()=>{
+    const l=timer.running||timer.left!=null?timeLeft():timer.dur,setable=!timer.running&&timer.left==null;
+    openModal(`<h3>⏱️ Minuterie</h3><p class="m">Temps de la partie ou de la ronde. Elle continue même si tu fermes cette fenêtre.</p>
+      <div class="tbig ${l<=0?'over':''}" id="tbig">${fmtTime(l)}</div>
+      ${setable?`<div class="chips" style="justify-content:center">${[10,25,30,40,50,60].map(m=>`<button class="chip ${timer.dur===m*60?'on':''}" data-m="${m}">${m}</button>`).join('')}<input class="field" id="tCustom" type="number" inputmode="numeric" min="1" max="600" placeholder="min" style="width:78px;text-align:center"></div><p class="note" style="text-align:center">Durée en minutes</p>`:''}
+      <div class="calcbtns">${timer.running?'<button class="btn ghost" id="tPause">⏸ Pause</button>':`<button class="btn green" id="tGo">▶ ${timer.left!=null&&timer.left>0?'Reprendre':'Démarrer'}</button>`}
+        ${(timer.left!=null||timer.running)?'<button class="btn red" id="tReset">↺ Arrêter</button>':''}</div>
+      <button class="btn ghost" id="tClose">Fermer</button>`);
+    document.querySelectorAll('#modal [data-m]').forEach(b=>b.onclick=()=>{timer.dur=+b.dataset.m*60;saveTimer();draw()});
+    const c=$('#tCustom');if(c)c.oninput=()=>{const v=parseInt(c.value,10);if(v>0&&v<=600){timer.dur=v*60;saveTimer();$('#tbig').textContent=fmtTime(timer.dur);document.querySelectorAll('#modal [data-m]').forEach(b=>b.classList.remove('on'))}};
+    const go=$('#tGo');if(go)go.onclick=()=>{if(timer.left===0)timer.left=null;timerStart();draw()};
+    const pa=$('#tPause');if(pa)pa.onclick=()=>{timerPause();draw()};
+    const rs=$('#tReset');if(rs)rs.onclick=()=>{timerReset();draw()};
+    $('#tClose').onclick=closeModal;
+  };
+  draw();
+}
+
+function resetBoardState(){
+  game.players.forEach(p=>{p.life=p.start;p.city=false;if(game.tcg==='fab'){p.might=0;p.agility=0}if(game.tcg==='naruto'){p.chakra=0;p.missions=0}});game.monarch=null;game.recorded=false;game.askedWin=false;game.log=[];
+}
+function nextRound(){
+  resetBoardState();game.match.round++;saveGame();renderBoard();renderHud();
+  toast(`Manche ${game.match.round}`,1600);
+  if(randomFirstOn())setTimeout(pickFirst,600);
+}
 function resetModal(){
   const msg={magic:'Les points de vie reviennent à leur valeur de départ. Monarque, bénédiction et journal sont effacés.',
     fab:'Les points de vie reviennent à leur valeur de départ. Les jetons Puissance et Agilité sont retirés.',
@@ -1216,9 +1319,9 @@ function resetModal(){
     sw:'Les points de vie reviennent à leur valeur de départ.',
     riftbound:'Les points de chaque joueur reviennent à 0 et le journal est effacé.'}[game.tcg];
   openModal(`<h3>Recommencer ?</h3><p class="m">${msg}</p>
-    <button class="btn" id="rOk">Recommencer la partie</button><button class="btn ghost" id="rNo">Annuler</button>`);
+    <button class="btn" id="rOk">${isBo3()?'Recommencer tout le match':'Recommencer la partie'}</button><button class="btn ghost" id="rNo">Annuler</button>`);
   $('#rOk').onclick=()=>{
-    game.players.forEach(p=>{p.life=p.start;p.city=false;if(game.tcg==='fab'){p.might=0;p.agility=0}if(game.tcg==='naruto'){p.chakra=0;p.missions=0}});game.monarch=null;game.recorded=false;game.askedWin=false;game.log=[];saveGame();closeModal();renderBoard();
+    resetBoardState();initMatch();saveGame();closeModal();renderBoard();renderHud();
     if(randomFirstOn())setTimeout(pickFirst,350);
   };
   $('#rNo').onclick=closeModal;
