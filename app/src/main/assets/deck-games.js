@@ -514,11 +514,11 @@ D.register({
   issues(c,deck,ctx){return opColOk(c,opLeader(ctx))?[]:[['Couleur']]},
   headExtra(deck,ctx){const L=opLeader(ctx);return L?`<div class="dk-zone">${L.cols.map(k=>{const x=OP_COL.find(y=>y[0]===k)||[k,'#777',k];return `<span class="dk-chip" style="background:${x[1]};color:#fff">${x[2]}</span>`}).join('')}<span class="dk-chip" style="background:#e8b84a">DON!! ×10</span></div>`:''},
   deckInfo(deck,ctx){const m=Object.keys(deck.zones.main).map(ctx.card).filter(Boolean);return 'Contre +1000/+2000 : '+m.filter(c=>/\+\d/.test(c.stats)).reduce((a,c)=>a+deck.zones.main[c.u],0)},
-  zoneStats(deck,ctx){const m=ctx.sum(deck.zones.main);return [[`🂠 ${m}/50`,m===50]]},
+  zoneStats(deck,ctx){const m=ctx.sum(deck.zones.main);return [[`🂠 ${m}/50 + Leader`,m===50]]},
   rules(deck,ctx){
     const p=[],L=opLeader(ctx),m=ctx.sum(deck.zones.main);
     if(!L)p.push('Choisis ton Leader');
-    if(m!==50)p.push(`Deck : ${m}/50 cartes exactement`);
+    if(m!==50)p.push(`Deck : ${m}/50 cartes (sans compter le Leader) — ${m>50?'en retirer '+(m-50):'en ajouter '+(50-m)}`);
     const all=Object.keys(deck.zones.main).map(ctx.card).filter(Boolean);
     all.forEach(c=>{const n=deck.zones.main[c.u]+(deck.zones.side[c.u]||0);if(n>4)p.push(`${c.n} (${c.num}) : ${n} exemplaires (max 4)`)});
     if(L){const bad=all.filter(c=>!opColOk(c,L)).map(c=>c.n);if(bad.length)p.push(`Pas aux couleurs du Leader : ${uniq(bad).join(', ')}`)}

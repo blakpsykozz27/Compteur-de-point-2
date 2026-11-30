@@ -83,6 +83,11 @@ function ensure(){
 .dk-slots{display:grid;gap:6px}
 .dk-slots .swd-slot{aspect-ratio:auto;height:92px}
 .dk-slots .swd-slot img{object-position:top}
+.dk-slots.row .swd-slot{height:auto;min-height:84px;display:flex;align-items:center;gap:12px;text-align:left;padding:8px;place-items:initial}
+.dk-slots.row .swd-slot img{position:static;width:58px;height:81px;flex:none;border-radius:6px;object-fit:cover;object-position:top}
+.dk-slots.row .swd-slot span{position:static;padding:0;background:none;font-size:15px;display:flex;flex-direction:column;gap:2px}
+.dk-slots.row .swd-slot small{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.dk-slots.row .swd-slot.empty{justify-content:center;min-height:56px}
 .dk-zone{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .dk-chip{padding:4px 9px;border-radius:20px;font-weight:800;font-size:12.5px;color:#111}
 .swd-tag.bad{background:#c9434a;color:#fff}.swd-tag.soft{background:#2a2410;color:#f3d27e}
@@ -230,11 +235,11 @@ function problems(d){const prev=cur;cur=fixDeck(d);try{return G.rules(d,ctx())}f
 function renderEdit(){
   if(!cur)return;
   const pb=problems(cur),f=fmt(),sl=activeSlots();
-  const head=sl.map(x=>{const a=cur.slots[x.k];const cells=[];for(let i=0;i<x.n;i++){const c=card(a[i]);
-    cells.push(`<button class="swd-slot" data-sk="${x.k}" data-si="${i}">${c?`${imgTag(c)}<span>${esc(c.n)}</span>`:'+ '+esc(x.label)}</button>`)}return cells.join('')}).join('');
   const nSlots=sl.reduce((a,x)=>a+x.n,0);
+  const head=sl.map(x=>{const a=cur.slots[x.k];const cells=[];for(let i=0;i<x.n;i++){const c=card(a[i]);
+    cells.push(`<button class="swd-slot${c?'':' empty'}" data-sk="${x.k}" data-si="${i}">${c?`${imgTag(c)}<span>${nSlots<=2?`<small>${esc(x.label)}</small>`:''}${esc(c.n)}</span>`:'+ '+esc(x.label)}</button>`)}return cells.join('')}).join('');
   const zones=G.zoneStats?G.zoneStats(cur,ctx()):[];
-  $('#dkHead').innerHTML=(nSlots?`<div class="dk-slots" style="grid-template-columns:repeat(${Math.min(nSlots,4)},1fr)">${head}</div>`:'')+
+  $('#dkHead').innerHTML=(nSlots?`<div class="dk-slots${nSlots<=2?' row':''}" style="grid-template-columns:repeat(${Math.min(nSlots,4)},1fr)">${head}</div>`:'')+
     (G.headExtra?G.headExtra(cur,ctx()):'')+
     `<div class="swd-stat">${zones.map(([t,ok])=>`<span class="${ok?'g':'w'}">${t}</span>`).join('')}${Object.keys(G.formats).length>1?`<button class="dk-fmt" id="dkFmt">${esc(f.label)} ▾</button>`:`<span>${esc(f.label)}</span>`}<span class="${pb.length?'w':'g'}">${pb.length?'⚠️ '+pb.length:'✓ Valide'}</span></div>`;
   const fb=$('#dkFmt');if(fb)fb.onclick=()=>deckShared.pickFormat(G.formats,cur.format,k=>{cur.format=k;fixDeck(cur);touch();res.key='';renderEdit()});
