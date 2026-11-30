@@ -32,7 +32,7 @@ public class MainActivity extends Activity {
     private final AtomicInteger fetchSeq = new AtomicInteger();
     private static final String[] FETCH_ALLOWED = {"https://admin.starwarsunlimited.com/api/", "https://api.netdeck.gg/api/cards/cyberpunk",
             "https://api.scryfall.com/", "https://raw.githubusercontent.com/the-fab-cube/", "https://api.lorcast.com/",
-            "https://api.riftcodex.com/", "https://optcgapi.com/api/", "https://lorcanajson.org/files/"};
+            "https://api.riftcodex.com/", "https://optcgapi.com/api/", "https://lorcanajson.org/files/", "https://en.onepiece-cardgame.com/"};
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -105,8 +105,9 @@ public class MainActivity extends Activity {
             c = (HttpURLConnection) new URL(url).openConnection();
             c.setConnectTimeout(20000);
             c.setReadTimeout(90000);
-            c.setRequestProperty("Accept", "application/json");
-            c.setRequestProperty("User-Agent", "CompteurDePoint-Android");
+            boolean page = url.startsWith("https://en.onepiece-cardgame.com/");
+            c.setRequestProperty("Accept", page ? "text/html,*/*" : "application/json");
+            c.setRequestProperty("User-Agent", page ? "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36" : "CompteurDePoint-Android");
             if (body != null) {
                 c.setRequestMethod("POST");
                 c.setDoOutput(true);

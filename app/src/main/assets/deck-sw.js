@@ -75,7 +75,12 @@ function getJson(url){
     }else fetch(url).then(r=>r.json()).then(res,rej);
   });
 }
-window.swdGetJson=getJson; /* remplaçable pour les tests */
+window.swdGetJson=getJson;
+window.swdGetText=function(url){return new Promise((res,rej)=>{
+  if(window.AndroidApp&&AndroidApp.fetchStart){const id=AndroidApp.fetchStart(url);
+    const poll=()=>{const r=AndroidApp.fetchResult(id);if(r==null)return setTimeout(poll,150);
+      if(r.startsWith('ERR:'))return rej(new Error(r.slice(4)));res(r)};poll();}
+  else fetch(url).then(r=>r.text()).then(res,rej);});}; /* remplaçable pour les tests */
 /* Envoi POST (JSON) par la partie Android */
 window.swdPostJson=function(url,body){
   return new Promise((res,rej)=>{

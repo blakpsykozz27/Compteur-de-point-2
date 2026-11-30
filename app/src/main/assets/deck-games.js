@@ -448,12 +448,46 @@ function opTrim(c){
     txt:c.card_text||'',im:c.card_image||'',set:c.set_id||'',num:c.card_set_id,key:c.card_set_id,search:(c.sub_types||'')+' '+(c.attribute||'')};
 }
 const opLeader=ctx=>ctx.slots('leader')[0];
+/* Site officiel : liste des extensions puis une page par extension */
+async function opOfficial(prog){
+  const base='https://en.onepiece-cardgame.com/cardlist/',P=new DOMParser();
+  const home=P.parseFromString(await window.swdGetText(base),'text/html');
+  const series=[...new Set([...home.querySelectorAll('select[name="series"] option,#series option')].map(o=>o.value).filter(v=>/^\d+$/.test(v)))];
+  if(!series.length)throw new Error('extensions introuvables');
+  const out={};
+  for(let i=0;i<series.length;i++){
+    prog(i,series.length);
+    let doc;try{doc=P.parseFromString(await window.swdGetText(base+'?series='+series[i]),'text/html')}catch(e){continue}
+    doc.querySelectorAll('dl.modalCol').forEach(dl=>{const t=opOfficialCard(dl,base);
+      if(t&&(!out[t.u]||(out[t.u].alt&&!t.alt)))out[t.u]=t});
+  }
+  prog(series.length,series.length);
+  return Object.values(out);
+}
+function opOfficialCard(dl,base){
+  const raw=(dl.id||'').trim();if(!raw)return null;
+  const code=raw.replace(/_[a-z]+\d*$/i,''),alt=code!==raw;
+  const info=[...dl.querySelectorAll('.infoCol span')].map(s=>s.textContent.trim());
+  const field=cls=>{const e=dl.querySelector('.'+cls);if(!e)return '';const c=e.cloneNode(true);c.querySelectorAll('h3').forEach(h=>h.remove());return c.textContent.replace(/\s+/g,' ').trim()};
+  const TY={LEADER:'Leader',CHARACTER:'Character',EVENT:'Event',STAGE:'Stage'};
+  const ty=TY[(info[2]||'').toUpperCase()]||'';if(!ty)return null;
+  const img=dl.querySelector('.frontCol img')||dl.querySelector('img');
+  let im=img?(img.getAttribute('data-src')||img.getAttribute('src')||''):'';
+  if(!im||/dummy/.test(im))im='../images/cardlist/card/'+raw+'.png';
+  try{im=new URL(im,base).href}catch(e){}
+  const n=v=>/\d/.test(v)?v:'',L=ty==='Leader',cl=field('cost'),pw=field('power'),ct=field('counter'),feat=field('feature'),trig=field('trigger');
+  return {u:code,n:((dl.querySelector('.cardName')||{}).textContent||code).trim(),s:'',t:ty,tn:ty+(feat?' — '+feat:''),
+    cols:field('color').split(/[\/\s]+/).filter(Boolean),c:!L&&n(cl)?+cl:null,
+    stats:[n(pw)?'⚔'+pw:'',n(ct)?'+'+ct:'',L&&n(cl)?'❤'+cl:''].filter(Boolean).join(' '),
+    txt:field('text')+(n(trig)||trig.length>2?'\n[Trigger] '+trig:''),im,set:code.split('-')[0],num:code,key:code,alt,search:feat+' '+field('attribute')};
+}
 const opColOk=(c,L)=>!L||c.cols.some(x=>L.cols.includes(x));
 D.register({
   id:'op',title:'One Piece',sym:'☠',grad:['#3a0d0d','#d4402f'],mode:'download',
-  note:'Version de test : cartes depuis OPTCG API (version anglaise du jeu).',size:'Environ 6 Mo à télécharger une seule fois.',
+  note:'Version de test : cartes depuis le site officiel (version anglaise), toutes les extensions.',size:'Une soixantaine de pages à charger une seule fois (Wi-Fi conseillé).',
   formats:{standard:{label:'Standard',desc:'1 Leader · 50 cartes · 4 ex.'}},
   async download(prog){
+    try{const l=await opOfficial(prog);if(l.length>300)return l}catch(e){}
     const urls=['allSetCards','allSTCards','allPromoCards'],out={};
     for(let i=0;i<urls.length;i++){
       prog(i,urls.length);

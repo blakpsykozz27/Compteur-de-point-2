@@ -36,7 +36,7 @@ function parse(text){
 function item(qty,rest,section){
   let name=rest.trim(),code='',pitch='',set='',num='';
   /* Codes de cartes : OP01-016, ST21-017, EB01-007, P-001, SOR_005, SOR 005, LOF-123 */
-  let c=name.match(/\b((?:OP|ST|EB|PRB|P)\d{0,2}-\d{3}[A-Z]?)\b/i);
+  let c=name.match(/\b((?:OP|ST|EB|PRB|P)\d{0,2}-\d{3})(?![0-9])(?:_[a-z]+\d*)?/i);
   if(c){code=c[1].toUpperCase();name=name.replace(c[0],'').trim()}
   /* Magic / Cockatrice : « Name (SET) 123 *F* » */
   const ms=name.match(/\s+\(([A-Z0-9]{2,6})\)\s*([A-Za-z0-9★\-]+)?(\s+\*[A-Z]+\*)*\s*$/);
