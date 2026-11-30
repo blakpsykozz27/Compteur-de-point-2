@@ -399,7 +399,7 @@ D.register({
   slotsCountCopies:true,
   importHelp:'Piltover Archive, RiftDecks, Riftbound.gg : Exporter → Copier en texte.',
   importExample:'Legend:\n1 Jinx, Loose Cannon\nChampion:\n1 Jinx, Rebel\nMainDeck:\n3 Get Excited!\nBattlefields:\n1 Zaun Warrens\nRunes:\n6 Fury Rune',
-  importKeys:c=>[c.n+' '+c.s,c.n],
+  importKeys:c=>[c.set&&c.num!=null&&c.set+'-'+String(c.num).replace(/^0+(?=\d)/,''),c.n+' '+c.s,c.n].filter(Boolean),
   exportHelp:'Format Piltover Archive (sections Legend / Champion / MainDeck / Battlefields / Runes).',
   exportText(deck,ctx){
     const nm=c=>c.s?c.n+', '+c.s:c.n,l=(n,c)=>`${n} ${nm(c)}`,z=k=>Object.entries(deck.zones[k]||{}).map(([u,n])=>ctx.card(u)&&l(n,ctx.card(u))).filter(Boolean).join('\n');

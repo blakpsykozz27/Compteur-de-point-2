@@ -41,6 +41,9 @@ function item(qty,rest,section){
   /* Magic / Cockatrice : « Name (SET) 123 *F* » */
   const ms=name.match(/\s+\(([A-Z0-9]{2,6})\)\s*([A-Za-z0-9★\-]+)?(\s+\*[A-Z]+\*)*\s*$/);
   if(ms){set=ms[1].toUpperCase();num=ms[2]||'';name=name.slice(0,ms.index).trim()}
+  /* Riftbound (Piltover Archive…) : « Jhin - Virtuoso (UNL-181) » */
+  const pc=!set&&!code&&name.match(/\s*\(([A-Z]{2,5})-(\d{1,4}[a-z*]?)\)\s*$/i);
+  if(pc){set=pc[1].toUpperCase();num=pc[2];name=name.slice(0,pc.index).trim()}
   /* Star Wars : « SOR_005 » ou « | SOR | 005 » */
   const sw=(rest.match(/\b([A-Z]{3})[_ ](\d{3})\b/));if(!set&&sw&&!code){set=sw[1];num=sw[2];name=name.replace(sw[0],'').trim()}
   /* Flesh and Blood : « Name (red) » ou « Name (1) » */
@@ -60,7 +63,7 @@ function index(cards,keys){
   return m;
 }
 function find(idx,e,extraKeys){
-  const tries=[...(extraKeys?extraKeys(e):[]),e.code,e.pitch&&e.name+' '+e.pitch,e.name,e.name.replace(/\s*[-–,:]\s*/,' '),e.name.split(/\s+[-–]\s+|,\s+/)[0]];
+  const tries=[...(extraKeys?extraKeys(e):[]),e.code,e.set&&e.num&&e.set+'-'+e.num.replace(/^0+(?=\d)/,''),e.pitch&&e.name+' '+e.pitch,e.name,e.name.replace(/\s*[-–,:]\s*/,' '),e.name.split(/\s+[-–]\s+|,\s+/)[0]];
   for(const t of tries){if(!t)continue;const k=norm(t);if(idx.amb&&idx.amb.has(k))continue;const c=idx.get(k);if(c)return c}
   return null;
 }
