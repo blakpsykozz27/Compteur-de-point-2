@@ -43,11 +43,11 @@ function view(c){
   return {n,s,txt:(lang==='fr'&&c.frTxt)||c.txt,im,big:im,ib:''};
 }
 function index(){byUid={};cards.forEach(c=>byUid[c.u]=c)}
-function loadCache(){
-  try{const raw=localStorage.getItem('cdp_cp_cards');if(raw){const o=JSON.parse(raw);cards=o.cards||[];index();return o.date}}catch(e){}
+async function loadCache(){
+  const o=await cardDB.get('cdp_cp_cards');if(o){cards=o.cards||[];index();return o.date}
   return null;
 }
-function saveCache(){try{localStorage.setItem('cdp_cp_cards',JSON.stringify({date:Date.now(),cards}))}catch(e){toast('Mémoire pleine : impossible de garder les cartes hors connexion.',3500)}}
+async function saveCache(){if(!await cardDB.set('cdp_cp_cards',{date:Date.now(),cards}))toast('Mémoire pleine : impossible de garder les cartes hors connexion.',3500)}
 let downloading=false;
 async function download(silent){
   if(downloading)return;downloading=true;
@@ -340,9 +340,9 @@ function deckMenu(){
 }
 
 /* ---------- Branchement ---------- */
-window.cpdOpen=function(from){
+window.cpdOpen=async function(from){
   ensureScreens();cpdBack=from||'home';
-  const date=cards.length?Date.now():loadCache();
+  const date=cards.length?Date.now():await loadCache();
   show('cpdList');
   /* Les liens des images expirent : on rafraîchit les cartes en arrière-plan quand on est connecté */
   if(date&&Date.now()-date>3*3600*1000)download(true);

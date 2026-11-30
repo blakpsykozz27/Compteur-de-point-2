@@ -286,9 +286,13 @@ D.register({
     const list=Object.values(out);
     try{
       const fr=await get('https://lorcanajson.org/files/current/fr/allCards.json');
-      const arr=Array.isArray(fr)?fr:(fr.cards||[]),by={};
-      list.forEach(c=>by[c.sc+'-'+c.num]=c);
-      arr.forEach(f=>{const c=by[String(f.setCode)+'-'+String(f.number)];if(!c||!f.name)return;
+      const arr=Array.isArray(fr)?fr:(fr.cards||[]),by={},byKey={};
+      list.forEach(c=>{by[c.sc+'-'+c.num]=c;byKey[c.key]=c});
+      /* 2e méthode : la version anglaise du même fichier donne le nom anglais de chaque identifiant */
+      const enName={};
+      try{const en=await get('https://lorcanajson.org/files/current/en/allCards.json');
+        (Array.isArray(en)?en:(en.cards||[])).forEach(e=>{if(e.id!=null)enName[e.id]=norm(e.name)+'|'+norm(e.version||'')})}catch(e){}
+      arr.forEach(f=>{const c=by[String(f.setCode)+'-'+String(f.number)]||(f.id!=null&&byKey[enName[f.id]]);if(!c||!f.name)return;
         c.nFr=f.name;c.sFr=f.version||'';c.txtFr=f.fullText||f.fullTextSections&&f.fullTextSections.join('\n')||'';
         c.imFr=f.images&&(f.images.full||f.images.thumbnail)||''});
     }catch(e){}

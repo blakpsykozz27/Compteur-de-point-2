@@ -56,11 +56,11 @@ function index(){
   cards.forEach(c=>{byUid[c.u]=c;(byKey[keyOf(c)]=byKey[keyOf(c)]||[]).push(c);xs[c.x]=xs[c.x]||{code:c.x,name:c.xn,sort:c.xs}});
   sets=Object.values(xs).sort((a,b)=>a.sort-b.sort);
 }
-function loadCache(){
-  try{const raw=localStorage.getItem('cdp_sw_cards');if(raw){const o=JSON.parse(raw);cards=o.cards||[];index();return o.date}}catch(e){}
+async function loadCache(){
+  const o=await cardDB.get('cdp_sw_cards');if(o){cards=o.cards||[];index();return o.date}
   return null;
 }
-function saveCache(){try{localStorage.setItem('cdp_sw_cards',JSON.stringify({date:Date.now(),cards}))}catch(e){toast('Mémoire pleine : impossible de garder les cartes hors connexion.',3500)}}
+async function saveCache(){if(!await cardDB.set('cdp_sw_cards',{date:Date.now(),cards}))toast('Mémoire pleine : impossible de garder les cartes hors connexion.',3500)}
 
 /* Téléchargement par la partie Android (le site bloque les appels directs depuis une page) */
 function getJson(url){
@@ -508,7 +508,7 @@ function deckMenu(){
 }
 
 /* ---------- Branchement dans l'appli ---------- */
-window.swdOpen=function(from){ensureScreens();swdBack=from||'home';if(!cards.length)loadCache();show('swdList')};
+window.swdOpen=async function(from){ensureScreens();swdBack=from||'home';if(!cards.length)await loadCache();show('swdList')};
 window.swdOnShow=function(id){if(id==='swdList')renderList()};
 window.swdBack=function(){
   if(current==='swdEdit'){cur=null;show('swdList');return true}

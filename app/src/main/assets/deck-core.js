@@ -22,12 +22,15 @@ const keyOf=c=>c.key||norm(c.n)+'|'+norm(c.s);
 function stateFor(g){
   if(S[g.id])return S[g.id];
   const s=S[g.id]={cards:[],by:{},cache:load('cdp_dk_cache_'+g.id,{}),decks:load('cdp_dk_decks_'+g.id,[]),date:null,downloading:false};
-  if(g.mode==='download'){
-    try{const raw=localStorage.getItem('cdp_dk_cards_'+g.id);if(raw){const o=JSON.parse(raw);s.cards=o.cards||[];s.date=o.date}}catch(e){}
-    if(g.localize)g.localize(s.cards);
-    s.cards.forEach(c=>s.by[c.u]=c);
-  }
   return s;
+}
+/* Charge (une fois) la base de cartes enregistrée sur le téléphone */
+async function loadCards(g){
+  const s=stateFor(g);
+  if(g.mode!=='download'||s.loaded)return;
+  s.loaded=true;
+  const o=await cardDB.get('cdp_dk_cards_'+g.id);
+  if(o&&!s.cards.length){s.cards=o.cards||[];s.date=o.date;if(g.localize)g.localize(s.cards);s.by={};s.cards.forEach(c=>s.by[c.u]=c)}
 }
 function card(u){const s=st();return s.by[u]||s.cache[u]||null}
 function remember(c){const s=st();if(G.mode==='search')s.cache[c.u]=c;else s.by[c.u]=c}
@@ -48,8 +51,7 @@ async function download(silent){
     const list=await G.download(prog);
     if(G.localize)G.localize(list);
     s.cards=list;s.by={};list.forEach(c=>s.by[c.u]=c);s.date=Date.now();
-    try{localStorage.setItem('cdp_dk_cards_'+G.id,JSON.stringify({date:s.date,cards:list}))}
-    catch(e){toast('Mémoire pleine : les cartes ne resteront pas hors connexion.',3500)}
+    if(!await cardDB.set('cdp_dk_cards_'+G.id,{date:s.date,cards:list}))toast('Mémoire pleine : les cartes ne resteront pas hors connexion.',3500);
     if(!silent)toast(`✅ ${list.length} cartes téléchargées`,2200);
   }catch(e){if(!silent)toast('Téléchargement impossible<br><small style="color:var(--muted);font-weight:600">Vérifie ta connexion internet.</small>',3500)}
   s.downloading=false;
@@ -110,7 +112,7 @@ function renderHub(){
     list.map(x=>`<button class="dk-game" data-g="${x.id}" style="background:linear-gradient(120deg,${x.g[0]},${x.g[1]})"><i>${x.sym}</i><span><b>${esc(x.name)}</b><small>${(()=>{const n=x.id==='sw'?load('cdp_sw_decks',[]).length:x.id==='cp'?load('cdp_cp_decks',[]).length:load('cdp_dk_decks_'+x.id,[]).length;return n?n+' deck'+(n>1?'s':''):'Aucun deck'})()}</small></span></button>`).join('');
   document.querySelectorAll('#dkHubBody [data-g]').forEach(b=>b.onclick=()=>list.find(x=>x.id===b.dataset.g).open());
 }
-function openGame(id){G=GAMES[id];stateFor(G);ensure();show('dkList')}
+async function openGame(id){G=GAMES[id];stateFor(G);ensure();await loadCards(G);show('dkList')}
 
 /* Liste des decks d'un jeu */
 function renderList(){

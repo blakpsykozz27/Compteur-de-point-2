@@ -92,5 +92,40 @@ function exportModal(title,text,help){
     toast(ok?'Liste copiée':'Sélectionne le texte pour le copier',1800)};
   $('#dTClose').onclick=closeModal;
 }
+/* ---------- Stockage des bases de cartes ----------
+   localStorage est limité à ~5 Mo pour TOUS les jeux : on range les cartes dans IndexedDB.
+   Les anciennes données de localStorage sont déplacées automatiquement. */
+let dbP=null;
+function db(){
+  if(!dbP)dbP=new Promise((res,rej)=>{
+    try{const r=indexedDB.open('cdp_cards',1);
+      r.onupgradeneeded=()=>r.result.createObjectStore('kv');
+      r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}
+  });
+  return dbP;
+}
+const cardDB={
+  async get(k){
+    try{
+      const d=await db();
+      const v=await new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)});
+      if(v!=null)return v;
+    }catch(e){}
+    /* migration depuis localStorage */
+    try{const raw=localStorage.getItem(k);if(raw){const o=JSON.parse(raw);if(await cardDB.set(k,o))localStorage.removeItem(k);return o}}catch(e){}
+    return null;
+  },
+  async set(k,v){
+    try{
+      const d=await db();
+      await new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)});
+      try{localStorage.removeItem(k)}catch(e){}
+      return true;
+    }catch(e){
+      try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e2){return false}
+    }
+  }
+};
+window.cardDB=cardDB;
 window.deckIO={parse,index,find,norm,isSide,importModal,report,exportModal};
 })();
