@@ -8,7 +8,7 @@
 (function(){
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase()
   .replace(/[’‘`´]/g,"'").replace(/[^a-z0-9]+/g,' ').trim();
-const HEADERS=/^(commander|commandant|companion|compagnon|deck|main|main ?deck|mainboard|sideboard|side ?deck|side|reserve|maybeboard|leaders?|bases?|legends?|legendes?|champions?|chosen champion|battlefields?|champs de bataille|runes?|rune deck|hero|heros|weapons?|equipment|arena|units?|unites|spells?|sorts|gear|events?|evenements|characters?|personnages|actions?|items?|objets|locations?|lieux|songs?|programs?|programmes|creatures?|instants?|sorcery|sorceries|artifacts?|enchantments?|planeswalkers?|lands?|terrains|upgrades?|tokens?|don|arena cards|deck cards|cartes d arene|cartes du deck|pitch \d)$/;
+const HEADERS=/^(commander|commandant|companion|compagnon|deck|main|main ?deck|mainboard|sideboard|side ?deck|side|reserve|maybeboard|maybe|considering|peut etre|leaders?|bases?|legends?|legendes?|champions?|chosen champion|battlefields?|champs de bataille|runes?|rune deck|hero|heros|weapons?|equipment|arena|units?|unites|spells?|sorts|gear|events?|evenements|characters?|personnages|actions?|items?|objets|locations?|lieux|songs?|programs?|programmes|creatures?|instants?|sorcery|sorceries|artifacts?|enchantments?|planeswalkers?|lands?|terrains|upgrades?|tokens?|don|arena cards|deck cards|cartes d arene|cartes du deck|pitch \d)$/;
 const PITCH={red:'1',yellow:'2',blue:'3',rouge:'1',jaune:'2',bleu:'3',r:'1',y:'2',b:'3','1':'1','2':'2','3':'3'};
 
 /* Découpe une liste texte en lignes { qty, name, code, pitch, section } */
@@ -68,7 +68,8 @@ function find(idx,e,extraKeys){
   for(const t of tries){if(!t)continue;const k=norm(t);if(idx.amb&&idx.amb.has(k))continue;const c=idx.get(k);if(c)return c}
   return null;
 }
-const isSide=s=>/side|reserve|maybe/.test(s);
+const isSide=s=>/side|reserve|maybe|consider|peut etre/.test(s);
+const isMaybe=s=>/maybe|consider|peut etre/.test(s);
 
 /* Fenêtre d'import */
 function importModal(o){
@@ -135,7 +136,7 @@ const cardDB={
   }
 };
 window.cardDB=cardDB;
-window.deckIO={parse,index,find,norm,isSide,importModal,report,exportModal};
+window.deckIO={parse,index,find,norm,isSide,isMaybe,importModal,report,exportModal};
 })();
 
 /* Images One Piece : si le site officiel refuse l'image, on essaie OPTCG API,
