@@ -127,7 +127,7 @@ function renderList(){
     ${G.langs?`<div class="formats" style="margin-top:12px">${G.langs.map(([k,l,d])=>`<button class="fmt ${G.lang()===k?'on':''}" data-lg="${k}"><b>${l}</b><small>${d}</small></button>`).join('')}</div>`:''}
     <button class="histbtn" id="dkImp" style="margin-top:12px">📥 Importer une liste<small>Moxfield, onepiece.gg…</small></button>
     <h2>Mes decks</h2>
-    ${s.decks.length?s.decks.map(d=>{const first=Object.values(d.slots||{}).flat().map(card).find(Boolean),pb=has?problems(d):[];
+    ${s.decks.length?s.decks.map(d=>{const first=coverOf(d),pb=has?problems(d):[];
       return `<button class="swd-deck" data-d="${d.id}">${first?imgTag(first):'<img alt="">'}<span><b>${esc(d.name)}</b>${deckShared.colorChips(deckColors(d))}
       <small>${esc(G.formats[d.format].label)} · ${sum(d.zones.main)} cartes${sum(d.zones.side)?` + ${sum(d.zones.side)} en réserve`:''}</small><br>
       <small class="${pb.length?'swd-ko':'swd-ok'}">${pb.length?'⚠️ '+pb.length+' point'+(pb.length>1?'s':'')+' à corriger':'✓ Deck valide'}</small></span></button>`}).join('')
@@ -201,6 +201,13 @@ const fmt=()=>G.formats[cur.format];
 function copiesOf(c){let n=0;const k=keyOf(c);Object.values(cur.zones).forEach(z=>{for(const u in z){const v=card(u);if(v&&keyOf(v)===k)n+=z[u]}});
   Object.values(cur.slots).forEach(a=>a.forEach(u=>{const v=card(u);if(v&&keyOf(v)===k&&G.slotsCountCopies)n++}));return n}
 const ctx=()=>({card,sum,keyOf,fmt:fmt(),slots:k=>(cur.slots[k]||[]).map(card).filter(Boolean),zone:k=>cur.zones[k]||{},copiesOf});
+/* Image du deck : celle choisie, sinon la carte « chef », sinon la carte la plus jouée (la plus chère à égalité) */
+function coverOf(d){
+  const c=card(d.cover);if(c)return c;
+  const lead=Object.values(d.slots||{}).flat().map(card).find(Boolean);if(lead)return lead;
+  return Object.entries((d.zones||{}).main||{}).map(([u,n])=>[card(u),n]).filter(x=>x[0]&&x[0].im)
+    .sort((a,b)=>b[1]-a[1]||(+b[0].c||0)-(+a[0].c||0))[0]?.[0]||null;
+}
 /* Couleurs d'un deck : celles de ses cartes « chef » (commandant, leader, Légende…),
    sinon les couleurs les plus présentes dans le deck */
 function deckColors(d){
@@ -366,7 +373,9 @@ function zoom(c){
     ${imgTag(c,'class="swd-big"')}${c.ib?`<img class="swd-big" src="${esc(c.ib)}" alt="">`:''}
     ${c.txt?`<div class="swd-txt">${esc(c.txt)}</div>`:''}
     ${z?`<div class="calcbtns">${canSide?`<button class="btn ghost" id="zSide">Réserve : ${cur.zones.side[c.u]||0} (+1)</button>`:''}<button class="btn" id="zMain">${z==='main'?'Deck':esc((G.extraZones||[]).find(x=>x.k===z).label)} : ${cur.zones[z][c.u]||0} (+1)</button></div>`:''}
+    <button class="btn ghost" id="zCover">${cur.cover===c.u?'⭐ Image du deck':'☆ Utiliser comme image du deck'}</button>
     <button class="btn ghost" id="zClose">Fermer</button>`);
+  $('#zCover').onclick=()=>{cur.cover=cur.cover===c.u?null:c.u;touch();toast(cur.cover?'⭐ Image du deck choisie':'Image du deck automatique',1600);zoom(c)};
   const add=zk=>{const mx=G.maxCopies?G.maxCopies(c,cur,ctx()):null;if(mx!=null&&copiesOf(c)>=mx){toast(`${mx} exemplaire${mx>1?'s':''} maximum`,1800);return}
     cur.zones[zk][c.u]=(cur.zones[zk][c.u]||0)+1;touch();vibrate(6);zoom(c);renderEdit()};
   if(z){const zs=$('#zSide');if(zs)zs.onclick=()=>add('side');$('#zMain').onclick=()=>add(z)}
