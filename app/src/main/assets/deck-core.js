@@ -30,7 +30,7 @@ async function loadCards(g){
   if(g.mode!=='download'||s.loaded)return;
   s.loaded=true;
   const o=await cardDB.get('cdp_dk_cards_'+g.id);
-  if(o&&!s.cards.length){s.cards=o.cards||[];s.date=o.date;if(g.localize)g.localize(s.cards);s.by={};s.cards.forEach(c=>s.by[c.u]=c)}
+  if(o&&!s.cards.length){s.cards=o.cards||[];s.date=o.date;if(g.migrate)g.migrate(s.cards);if(g.localize)g.localize(s.cards);s.by={};s.cards.forEach(c=>s.by[c.u]=c)}
 }
 function card(u){const s=st();return s.by[u]||s.cache[u]||null}
 function remember(c){const s=st();if(G.mode==='search')s.cache[c.u]=c;else s.by[c.u]=c}

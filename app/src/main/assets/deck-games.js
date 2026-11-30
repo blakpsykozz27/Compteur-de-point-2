@@ -292,13 +292,26 @@ D.register({
       const enName={};
       try{const en=await get('https://lorcanajson.org/files/current/en/allCards.json');
         (Array.isArray(en)?en:(en.cards||[])).forEach(e=>{if(e.id!=null)enName[e.id]=norm(e.name)+'|'+norm(e.version||'')})}catch(e){}
-      arr.forEach(f=>{const c=by[String(f.setCode)+'-'+String(f.number)]||(f.id!=null&&byKey[enName[f.id]]);if(!c||!f.name)return;
+      /* Correspondance STRICTE : d'abord par le nom anglais exact (même identifiant LorcanaJSON),
+         sinon par extension + numéro seulement si l'encre et le coût sont identiques.
+         (Les numéros diffèrent parfois entre les deux bases : sans ces contrôles, une carte
+         recevait le nom et l'image d'une autre.) */
+      const inksOf=f=>String(f.color||'').split(/[-\/,&]+|\s+and\s+/i).map(x=>x.trim()).filter(Boolean).sort().join('|');
+      const same=(f,c)=>(f.cost==null||+f.cost===+c.c)&&(!f.color||inksOf(f)===c.cols.slice().sort().join('|'));
+      arr.forEach(f=>{if(!f.name)return;
+        let c=null;
+        if(f.id!=null&&enName[f.id])c=byKey[enName[f.id]]||null;
+        else{const x=by[String(f.setCode)+'-'+String(f.number)];if(x&&same(f,x))c=x}
+        if(!c||c.nFr)return;
         c.nFr=f.name;c.sFr=f.version||'';c.txtFr=f.fullText||f.fullTextSections&&f.fullTextSections.join('\n')||'';
         c.imFr=f.images&&(f.images.full||f.images.thumbnail)||''});
     }catch(e){}
     prog(sets.length,sets.length);
+    list.forEach(c=>c.tr2=1);
     return list;
   },
+  /* Anciennes traductions (avant la correspondance stricte) : on les retire, elles peuvent être fausses */
+  migrate(list){if(list.length&&!list[0].tr2)list.forEach(c=>{delete c.nFr;delete c.sFr;delete c.txtFr;delete c.imFr})},
   langs:[['fr','Français','Cartes traduites'],['en','English','Texte officiel']],
   lang:()=>lorLang,setLang:l=>{lorLang=l;store('cdp_lor_lang',l)},
   localize(list){list.forEach(c=>{const f=lorLang==='fr'&&c.nFr;
