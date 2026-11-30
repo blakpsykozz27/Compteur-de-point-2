@@ -205,17 +205,18 @@ const LOR_INKS=[['Amber','#f0a500','Ambre'],['Amethyst','#7c3e8f','Améthyste'],
 const LOR_FMT={core:{label:'Core',desc:'60+ · 2 encres · rotation',lg:'core'},infinity:{label:'Infinity',desc:'60+ · 2 encres · tout',lg:'infinity'}};
 function lorTrim(c){
   const im=c.image_uris&&c.image_uris.digital||{},ty=c.type||[];
-  return {u:c.id,n:c.name,s:c.version||'',t:ty[0]||'',tn:ty.join(' · ')+(c.classifications&&c.classifications.length?' — '+c.classifications.join(', '):''),
+  return {u:c.id,n:c.name,s:c.version||'',nEn:c.name,sEn:c.version||'',sc:String(c.set&&c.set.code||''),t:ty[0]||'',tn:ty.join(' · ')+(c.classifications&&c.classifications.length?' — '+c.classifications.join(', '):''),
     cols:c.inks&&c.inks.length?c.inks:(c.ink?[c.ink]:[]),c:c.cost,
     stats:[c.strength!=null?'⚔'+c.strength:'',c.willpower!=null?'🛡'+c.willpower:'',c.lore?'◆'+c.lore:''].filter(Boolean).join(' '),
-    txt:c.text||'',im:im.normal||im.small||'',set:'Set '+(c.set&&c.set.code||''),num:c.collector_number,
+    txt:c.text||'',txtEn:c.text||'',im:im.normal||im.small||'',imEn:im.normal||im.small||'',set:'Set '+(c.set&&c.set.code||''),num:c.collector_number,
     key:norm(c.name)+'|'+norm(c.version),leg:{core:(c.legalities||{}).core==='legal',infinity:(c.legalities||{}).infinity!=='banned'},
-    ink:c.inkwell,search:(c.classifications||[]).join(' ')+' '+(c.keywords||[]).join(' ')};
+    ink:c.inkwell,search0:(c.classifications||[]).join(' ')+' '+(c.keywords||[]).join(' '),search:(c.classifications||[]).join(' ')+' '+(c.keywords||[]).join(' ')};
 }
+let lorLang=load('cdp_lor_lang','fr');
 const lorInks=(deck,ctx)=>uniq(Object.keys(deck.zones.main).map(ctx.card).filter(Boolean).flatMap(c=>c.cols));
 D.register({
   id:'lor',title:'Lorcana',sym:'❖',grad:['#0c2430','#1c8fa8'],mode:'download',
-  note:'Version de test : cartes depuis Lorcast, la base communautaire de Lorcana (en anglais).',size:'Quelques Mo à télécharger une seule fois.',
+  note:'Version de test : cartes depuis Lorcast, avec les traductions françaises de LorcanaJSON quand elles existent.',size:'Quelques Mo à télécharger une seule fois.',
   formats:LOR_FMT,defaultFormat:'core',
   async download(prog){
     const sets=(await get('https://api.lorcast.com/v0/sets')).results||[],out={};
@@ -225,9 +226,24 @@ D.register({
       if(!Array.isArray(j))j=j.results||j.data||[];
       j.forEach(c=>{const t=lorTrim(c),k=t.key;if(!out[k]||(+t.num<+out[k].num&&/^\d/.test(sets[i].code)))out[k]=t});
     }
+    /* Traductions françaises (LorcanaJSON) : même extension + même numéro */
+    const list=Object.values(out);
+    try{
+      const fr=await get('https://lorcanajson.org/files/current/fr/allCards.json');
+      const arr=Array.isArray(fr)?fr:(fr.cards||[]),by={};
+      list.forEach(c=>by[c.sc+'-'+c.num]=c);
+      arr.forEach(f=>{const c=by[String(f.setCode)+'-'+String(f.number)];if(!c||!f.name)return;
+        c.nFr=f.name;c.sFr=f.version||'';c.txtFr=f.fullText||f.fullTextSections&&f.fullTextSections.join('\n')||'';
+        c.imFr=f.images&&(f.images.full||f.images.thumbnail)||''});
+    }catch(e){}
     prog(sets.length,sets.length);
-    return Object.values(out);
+    return list;
   },
+  langs:[['fr','Français','Cartes traduites'],['en','English','Texte officiel']],
+  lang:()=>lorLang,setLang:l=>{lorLang=l;store('cdp_lor_lang',l)},
+  localize(list){list.forEach(c=>{const f=lorLang==='fr'&&c.nFr;
+    c.n=f?c.nFr:(c.nEn||c.n);c.s=f?c.sFr:(c.sEn!=null?c.sEn:c.s);c.txt=(f&&c.txtFr)||c.txtEn||c.txt;c.im=(f&&c.imFr)||c.imEn||c.im;
+    c.search=[c.nEn,c.sEn,c.nFr,c.sFr,c.search0||''].filter(Boolean).join(' ')})},
   slots:[],
   types:[['all','Tout'],['Character','Personnages'],['Action','Actions'],['Item','Objets'],['Location','Lieux']],
   colors:LOR_INKS,costMax:8,

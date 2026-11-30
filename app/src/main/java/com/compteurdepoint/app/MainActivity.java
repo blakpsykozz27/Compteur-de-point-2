@@ -32,7 +32,7 @@ public class MainActivity extends Activity {
     private final AtomicInteger fetchSeq = new AtomicInteger();
     private static final String[] FETCH_ALLOWED = {"https://admin.starwarsunlimited.com/api/", "https://api.netdeck.gg/api/cards/cyberpunk",
             "https://api.scryfall.com/", "https://raw.githubusercontent.com/the-fab-cube/", "https://api.lorcast.com/",
-            "https://api.riftcodex.com/", "https://optcgapi.com/api/"};
+            "https://api.riftcodex.com/", "https://optcgapi.com/api/", "https://lorcanajson.org/files/"};
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
