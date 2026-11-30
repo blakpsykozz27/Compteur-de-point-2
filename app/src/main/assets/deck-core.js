@@ -83,7 +83,7 @@ function ensure(){
 .dk-slots .swd-slot img{object-position:top}
 .dk-zone{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .dk-chip{padding:4px 9px;border-radius:20px;font-weight:800;font-size:12.5px;color:#111}
-.swd-tag.bad{background:#c9434a;color:#fff}.swd-tag.info{background:#2a2410;color:#f3d27e}
+.swd-tag.bad{background:#c9434a;color:#fff}.swd-tag.soft{background:#2a2410;color:#f3d27e}
 .dk-game{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border-radius:16px;margin-bottom:10px;text-align:left;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 .dk-game b{display:block;font-size:17px}.dk-game small{opacity:.8;font-size:12.5px}
 .dk-game i{font-style:normal;font-size:28px;width:36px;text-align:center}
@@ -177,7 +177,7 @@ function renderEdit(){
 function slotOf(c){return activeSlots().find(x=>x.accepts(c,cur,ctx()))}
 function cardRow(c,zone){
   const issues=G.issues?G.issues(c,cur,ctx()):[];
-  const tags=issues.map(([t,cls])=>`<span class="swd-tag ${cls||'bad'}">${esc(t)}</span>`).join('');
+  const tags=issues.map(([t,cls])=>`<span class="swd-tag ${cls==='info'?'soft':(cls||'bad')}">${esc(t)}</span>`).join('');
   const dots=(c.cols||[]).map(k=>{const x=(G.colors||[]).find(y=>y[0]===k);return x?`<i class="swd-adot" style="background:${x[1]}"></i>`:''}).join('');
   const meta=[c.tn,dots,c.stats,c.set&&c.num?`${c.set} ${c.num}`:c.set].filter(Boolean).join(' · ');
   let right='';
