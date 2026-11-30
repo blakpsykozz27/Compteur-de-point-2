@@ -214,6 +214,16 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:1.4px;color:var(--mute
 .badge.wins{background:#f3d27e;color:#2a1d04}
 .tbig{font-size:64px;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;padding:8px 0;letter-spacing:-1px}
 .tbig.over{color:#ff6b6b}
+.tclk{flex:none;pointer-events:auto;display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:5px 11px;border-radius:20px;background:rgba(0,0,0,.42);color:#fff;font-weight:800;font-size:max(12px,4.4cqmin);font-variant-numeric:tabular-nums;white-space:nowrap;border:2px solid rgba(255,255,255,.25)}
+.tclk.cur{background:var(--gold);color:#241a05;border-color:#fff;box-shadow:0 0 14px rgba(232,184,74,.7)}
+.tclk.cur.paused{opacity:.7}
+.tclk small{font-weight:700;opacity:.75}
+.tcrow{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;background:var(--panel2);margin-top:6px}
+.tcrow.on{outline:2px solid var(--gold)}
+.tcrow .av{width:28px;height:28px}
+.tcrow .n{flex:1;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tcrow .t{font-weight:900;font-variant-numeric:tabular-nums}
+.tcrow small{color:var(--muted);font-size:12px;display:block;font-weight:600}
 @media (orientation:landscape){
   .scroll{padding:16px 24px 100px}
   .tcgs{grid-template-columns:repeat(3,1fr)}
@@ -995,7 +1005,7 @@ function updateBadges(){
     if(p.agility>0)h+=`<span class="badge agi">🏃 Agilité ×${p.agility}</span>`;
     if(game.tcg==='naruto'){const m=p.missions||0;h+=`<span class="badge mis">📜 ${m} pt${m>1?'s':''} de mission</span>`}
     if(isBo3())h+=`<span class="badge wins">🏅 ${game.match.wins[i]} manche${game.match.wins[i]>1?'s':''}</span>`;
-    $('#badges'+i).innerHTML=h;
+    $('#badges'+i).innerHTML=h+tclkHtml(i);
   });
 }
 function callout(i,txt,ms=2600){const c=$('#call'+i);c.textContent=txt;c.classList.add('show');setTimeout(()=>c.classList.remove('show'),ms)}
@@ -1009,7 +1019,7 @@ function pickFirst(){
   const tick=()=>{
     all.forEach(c=>c.classList.remove('hl'));grp(step%n).forEach(c=>c.classList.add('hl'));vibrate(5);
     if(step>=total){
-      vibrate(60);callout(win,'Tu commences !');
+      vibrate(60);callout(win,'Tu commences !');if(game.tc&&game.tc.on)tcStart(win);
       toast(`🎯 ${esc(game.players[win].name)} commence !`,2400);
       setTimeout(()=>{grp(win).forEach(c=>c.classList.remove('hl'));picking=false},2600);return;
     }
@@ -1028,7 +1038,7 @@ function openModal(html){$('#modal').innerHTML=html;modalOv.classList.add('show'
 
 const ACTIONS={
   monarch:['👑','Monarque'],city:['🏛️','Bénédiction de la cité'],tokens:['💪','Jetons'],mission:['📜','Points de mission'],
-  win:['🏆','Victoire'],timer:['⏱️','Minuterie'],layout:['🪑','Disposition'],rules:['📖','Règles'],log:['📋','Journal'],d20:['🎲','Dé 20'],d6:['🎲','Dé 6'],calc:['🧮','Calculatrice'],coin:['🪙','Pile ou face'],first:['🎯','Qui commence ?'],reset:['↺','Recommencer']
+  win:['🏆','Victoire'],timer:['⏱️','Minuterie'],turns:['⏳','Temps par joueur'],layout:['🪑','Disposition'],rules:['📖','Règles'],log:['📋','Journal'],d20:['🎲','Dé 20'],d6:['🎲','Dé 6'],calc:['🧮','Calculatrice'],coin:['🪙','Pile ou face'],first:['🎯','Qui commence ?'],reset:['↺','Recommencer']
 };
 const MENUS={
   magic:['monarch','city','log','d20','coin','first','win','rules','reset'],
@@ -1042,7 +1052,7 @@ const MENUS={
 function renderMenu(){
   const list=MENUS[game.tcg].slice();
   if(!list.includes('calc'))list.unshift('calc');
-  list.splice(1,0,'timer');
+  list.splice(1,0,'timer','turns');
   if(LAYOUT_CHOICES[game.players.length])list.splice(list.indexOf('reset'),0,'layout');
   $('#menuGrid').innerHTML=list.map(a=>`<button class="act" data-a="${a}"><i>${ACTIONS[a][0]}</i>${ACTIONS[a][1]}</button>`).join('');
   bindActions();
@@ -1050,7 +1060,7 @@ function renderMenu(){
 function bindActions(){
   document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{
     sheetOv.classList.remove('show');
-    ({win:winModal,log:logModal,monarch:monarchModal,city:cityModal,tokens:tokensModal,rules:rulesModal,timer:timerModal,layout:()=>layoutModal(game.players.length,renderBoard),mission:missionModal,d20:()=>diceModal(20),d6:()=>diceModal(6),calc:calcModal,coin:coinModal,
+    ({win:winModal,log:logModal,monarch:monarchModal,city:cityModal,tokens:tokensModal,rules:rulesModal,timer:timerModal,turns:tcModal,layout:()=>layoutModal(game.players.length,renderBoard),mission:missionModal,d20:()=>diceModal(20),d6:()=>diceModal(6),calc:calcModal,coin:coinModal,
       first:()=>setTimeout(pickFirst,150),reset:resetModal,
       edit:()=>show(SETUP_SCREEN[game.tcg]),home:()=>show('home')})[b.dataset.a]();
   });
@@ -1255,6 +1265,63 @@ function coinModal(){
   };
   $('#reflip').onclick=flip;$('#cClose').onclick=closeModal;flip();
 }
+/* ---------- Temps de jeu par joueur (pendule) ---------- */
+function tcInit(){game.tc={on:true,active:null,running:false,since:0,turnMs:0,times:game.players.map(()=>0),turns:game.players.map(()=>0)}}
+function tcCommit(){const t=game.tc;if(t.running&&t.active!=null){const d=Date.now()-t.since;t.times[t.active]+=d;t.turnMs+=d;t.since=Date.now()}}
+function tcTotal(i){const t=game.tc;return t.times[i]+(t.running&&t.active===i?Date.now()-t.since:0)}
+function tcTurn(){const t=game.tc;return t.turnMs+(t.running?Date.now()-t.since:0)}
+function tcStart(i){tcCommit();const t=game.tc;t.active=i;t.turnMs=0;t.since=Date.now();t.running=true;saveGame();updateBadges()}
+function tcNext(){
+  const t=game.tc;if(t.active==null)return tcStart(0);
+  tcCommit();t.turns[t.active]++;const n=(t.active+1)%game.players.length;
+  t.active=n;t.turnMs=0;t.since=Date.now();t.running=true;saveGame();updateBadges();vibrate(25);
+  callout(n,'À toi de jouer !',1500);
+}
+function tcPause(){tcCommit();game.tc.running=false;saveGame();updateBadges()}
+function tcResume(){const t=game.tc;if(t.active==null)return;t.since=Date.now();t.running=true;saveGame();updateBadges()}
+const ms2s=ms=>fmtTime(Math.floor(ms/1000));
+function tclkHtml(i){
+  const t=game&&game.tc;if(!t||!t.on)return'';
+  if(t.active===i)return `<button class="tclk cur ${t.running?'':'paused'}" data-tc="${i}">${t.running?'⏳':'⏸'} <span class="tt">${ms2s(tcTurn())}</span> <small>· total <span class="ts">${ms2s(tcTotal(i))}</span></small> ⏭</button>`;
+  return `<button class="tclk" data-tc="${i}">⏳ <small>total</small> <span class="ts">${ms2s(tcTotal(i))}</span></button>`;
+}
+/* Toucher son chrono = fin du tour ; toucher celui d'un autre joueur = lui donner la main */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('.tclk');if(!b||!game||!game.tc)return;
+  const i=+b.dataset.tc,t=game.tc;
+  if(t.active===i){if(t.running)tcNext();else tcResume()}else tcStart(i);
+});
+function tcTick(){
+  if(current!=='game'||!game||!game.tc||!game.tc.on)return;
+  document.querySelectorAll('.tclk').forEach(b=>{const i=+b.dataset.tc,tt=b.querySelector('.tt'),ts=b.querySelector('.ts');
+    if(tt)tt.textContent=ms2s(tcTurn());if(ts)ts.textContent=ms2s(tcTotal(i))});
+  const box=document.getElementById('tcList');if(box)box.innerHTML=tcListHtml();
+}
+function tcListHtml(){
+  const t=game.tc;
+  return game.players.map((p,i)=>`<div class="tcrow ${t.active===i?'on':''}">${avTag(p.avatar)||`<span class="dot" style="background:${COLORS[i][0]}"></span>`}
+    <span class="n">${esc(p.name)}<small>${t.turns[i]} tour${t.turns[i]>1?'s':''} joué${t.turns[i]>1?'s':''}${t.turns[i]?` · moyenne ${ms2s(t.times[i]/t.turns[i])}`:''}</small></span>
+    <span class="t">${ms2s(tcTotal(i))}</span></div>`).join('');
+}
+function tcModal(){
+  const draw=()=>{
+    const t=game.tc,on=!!(t&&t.on);
+    openModal(`<h3>⏳ Temps par joueur</h3><p class="m">Chaque joueur voit le temps de son tour en cours et son temps total. Quand tu as fini ton tour, touche ton chrono : la main passe au joueur suivant.</p>
+      <button class="toggle" id="tcOn" style="width:100%;text-align:left"><span><b>Activer le temps par joueur</b></span><span class="sw ${on?'on':''}"></span></button>
+      ${on?`<div id="tcList">${tcListHtml()}</div>
+        ${t.active==null?`<p class="note">Qui commence ? Touche son chrono sur le plateau, ou lance « Qui commence ? ».</p>`:''}
+        <div class="calcbtns">${t.active==null?'':t.running?'<button class="btn ghost" id="tcP">⏸ Pause</button>':'<button class="btn green" id="tcR">▶ Reprendre</button>'}
+          <button class="btn red" id="tcZ">↺ Remettre à zéro</button></div>`:''}
+      <button class="btn ghost" id="tcClose">Fermer</button>`);
+    $('#tcOn').onclick=()=>{if(on){tcCommit();game.tc.on=false;game.tc.running=false}else if(game.tc)game.tc.on=true;else tcInit();saveGame();updateBadges();draw()};
+    const P=$('#tcP');if(P)P.onclick=()=>{tcPause();draw()};
+    const R=$('#tcR');if(R)R.onclick=()=>{tcResume();draw()};
+    const Z=$('#tcZ');if(Z)Z.onclick=()=>{tcInit();saveGame();updateBadges();draw()};
+    $('#tcClose').onclick=closeModal;
+  };
+  draw();
+}
+
 /* ---------- Minuterie ---------- */
 let timer=Object.assign({dur:50*60,left:null,end:null,running:false,done:false},load('cdp_timer',{}));
 function saveTimer(){store('cdp_timer',timer)}
@@ -1264,6 +1331,7 @@ function timerStart(){const l=timer.left==null?timer.dur:timer.left;if(l<=0)retu
 function timerPause(){timer.left=timeLeft();timer.running=false;saveTimer();renderHud()}
 function timerReset(){timer.left=null;timer.running=false;timer.done=false;saveTimer();renderHud()}
 setInterval(()=>{
+  tcTick();
   if(!timer.running)return;
   const l=timeLeft();
   if(l<=0){timer.running=false;timer.left=0;timer.done=true;saveTimer();
@@ -1303,6 +1371,7 @@ function timerModal(){
 }
 
 function resetBoardState(){
+  if(game.tc){const on=game.tc.on;game.tc=null;if(on)tcInit()}
   game.players.forEach(p=>{p.life=p.start;p.city=false;if(game.tcg==='fab'){p.might=0;p.agility=0}if(game.tcg==='naruto'){p.chakra=0;p.missions=0}});game.monarch=null;game.recorded=false;game.askedWin=false;game.log=[];
 }
 function nextRound(){
