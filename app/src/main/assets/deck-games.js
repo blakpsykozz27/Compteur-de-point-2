@@ -328,7 +328,15 @@ D.register({
   rules(deck,ctx){
     const fm=LOR_FMT[deck.format],p=[],m=ctx.sum(deck.zones.main);
     if(m<60)p.push(`Deck : ${m}/60 cartes minimum`);
-    const ink=lorInks(deck,ctx);if(ink.length>2)p.push(`${ink.length} encres (2 maximum)`);
+    const ink=lorInks(deck,ctx);
+    if(ink.length>2){
+      /* Indique quelles cartes apportent les encres en trop (les moins présentes) */
+      const m=Object.keys(deck.zones.main).map(ctx.card).filter(Boolean),cnt={};
+      m.forEach(c=>c.cols.forEach(k=>cnt[k]=(cnt[k]||0)+deck.zones.main[c.u]));
+      const extra=ink.slice().sort((a,b)=>cnt[b]-cnt[a]).slice(2);
+      const fr=k=>(LOR_INKS.find(x=>x[0]===k)||[k,'',k])[2];
+      p.push(`${ink.length} encres (2 maximum) — en trop : `+extra.map(k=>`${fr(k)} (${m.filter(c=>c.cols.includes(k)).map(c=>c.n+(c.s?' – '+c.s:'')+(c.cols.length>1?' [double encre]':'')).join(', ')})`).join(' ; '));
+    }
     const all=Object.keys(deck.zones.main).map(ctx.card).filter(Boolean),cnt={};
     all.forEach(c=>cnt[c.key]=(cnt[c.key]||0)+deck.zones.main[c.u]+(deck.zones.side[c.u]||0));
     Object.entries(cnt).forEach(([k,n])=>{if(n>4){const c=all.find(x=>x.key===k);p.push(`${c.n} – ${c.s} : ${n} exemplaires (max 4)`)}});

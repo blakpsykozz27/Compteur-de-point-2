@@ -50,14 +50,18 @@ function item(qty,rest,section){
   return {qty,name,code,pitch,set,num,section:section||''};
 }
 /* Index nom → carte. keys(c) renvoie les noms sous lesquels on peut retrouver une carte */
+/* Un même nom peut désigner plusieurs cartes (ex. « Elsa ») : ces noms ambigus sont notés
+   et ne servent jamais à deviner une carte. */
+const ident=x=>x.key||norm((x.n||'')+' '+(x.s||''));
 function index(cards,keys){
-  const m=new Map();
-  cards.forEach(c=>keys(c).forEach(k=>{k=norm(k);if(k&&!m.has(k))m.set(k,c)}));
+  const m=new Map();m.amb=new Set();
+  cards.forEach(c=>keys(c).forEach(k=>{k=norm(k);if(!k)return;
+    if(!m.has(k))m.set(k,c);else if(m.get(k)!==c&&ident(m.get(k))!==ident(c))m.amb.add(k)}));
   return m;
 }
 function find(idx,e,extraKeys){
   const tries=[...(extraKeys?extraKeys(e):[]),e.code,e.pitch&&e.name+' '+e.pitch,e.name,e.name.replace(/\s*[-–,:]\s*/,' '),e.name.split(/\s+[-–]\s+|,\s+/)[0]];
-  for(const t of tries){if(!t)continue;const c=idx.get(norm(t));if(c)return c}
+  for(const t of tries){if(!t)continue;const k=norm(t);if(idx.amb&&idx.amb.has(k))continue;const c=idx.get(k);if(c)return c}
   return null;
 }
 const isSide=s=>/side|reserve|maybe/.test(s);
