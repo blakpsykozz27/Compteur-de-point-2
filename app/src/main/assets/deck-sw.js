@@ -13,6 +13,13 @@ const SWD_ROTATIONS=[
   {date:'2027-03-01',label:'Mars 2027',sets:['JTL','LOF','SEC']}
 ];
 const SWD_RULES={main:50,side:10,copies:3};
+const SWD_FORMATS={
+  premier:{label:'Premier',desc:'1 leader · 50 cartes · 3 ex. · avec rotation',main:50,side:10,copies:3,leaders:1},
+  eternal:{label:'Eternal',desc:'1 leader · 50 cartes · 3 ex. · toutes les cartes',main:50,side:10,copies:3,leaders:1},
+  twin:{label:'Twin Suns',desc:'Multijoueur · 2 leaders · 80 cartes · 1 ex.',main:80,side:0,copies:1,leaders:2}
+};
+const FM=d=>SWD_FORMATS[(d||cur).format]||SWD_FORMATS.premier;
+const leadersOf=d=>[d.leader,d.leader2].filter(Boolean);
 const SWD_TYPES=[['all','Tout'],['Leader','Leaders'],['Base','Bases'],['Unit','Unités'],['Upgrade','Améliorations'],['Event','Événements']];
 const SWD_ASPECTS=[['Vigilance','#4073d4'],['Command','#3c9a4f'],['Aggression','#d03b3b'],['Cunning','#e0b93a'],['Heroism','#e9e9ee'],['Villainy','#1b1b1f']];
 const SWD_ASPECT_FR={Vigilance:'Vigilance',Command:'Commandement',Aggression:'Agressivité',Cunning:'Ruse',Heroism:'Héroïsme',Villainy:'Infamie'};
@@ -105,7 +112,10 @@ function legal(c,format){
 const saveDecks=()=>store('cdp_sw_decks',decks);
 const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
 function newDeck(){
-  const d={id:Date.now().toString(36),name:'Nouveau deck',format:'premier',leader:null,base:null,main:{},side:{},updated:Date.now()};
+  pickFormat(SWD_FORMATS,'premier',f=>newDeck2(f));
+}
+function newDeck2(fmt){
+  const d={id:Date.now().toString(36),name:'Nouveau deck',format:fmt,leader:null,base:null,main:{},side:{},updated:Date.now()};
   decks.unshift(d);saveDecks();openDeck(d.id);
 }
 function copiesOf(c){
@@ -115,23 +125,25 @@ function copiesOf(c){
 }
 function problems(d){
   const p=[];
-  if(!d.leader)p.push('Choisis 1 leader');
+  const fm=FM(d),Ls=leadersOf(d).map(u=>byUid[u]).filter(Boolean);
+  if(Ls.length<fm.leaders)p.push(fm.leaders===2?`Choisis 2 leaders (${Ls.length}/2)`:'Choisis 1 leader');
+  if(fm.leaders===2&&Ls.length===2&&!['Heroism','Villainy'].some(a=>Ls.every(L=>L.a.includes(a))))p.push('Les 2 leaders doivent partager Héroïsme ou Infamie');
   if(!d.base)p.push('Choisis 1 base');
   const m=sum(d.main),s=sum(d.side);
-  if(m<SWD_RULES.main)p.push(`Deck principal : ${m}/${SWD_RULES.main} cartes minimum`);
-  if(s>SWD_RULES.side)p.push(`Réserve : ${s}/${SWD_RULES.side} cartes maximum`);
+  if(m<fm.main)p.push(`Deck principal : ${m}/${fm.main} cartes minimum`);
+  if(s>fm.side)p.push(fm.side?`Réserve : ${s}/${fm.side} cartes maximum`:'Pas de réserve dans ce format');
   const counts={};
   for(const part of [d.main,d.side])for(const u in part){const c=byUid[u];if(c){const k=keyOf(c);counts[k]=(counts[k]||0)+part[u]}}
-  Object.entries(counts).forEach(([k,n])=>{if(n>SWD_RULES.copies){const c=byKey[k][0];p.push(`${c.n} : ${n} exemplaires (max ${SWD_RULES.copies})`)}});
+  Object.entries(counts).forEach(([k,n])=>{if(n>fm.copies){const c=byKey[k][0];p.push(`${c.n} : ${n} exemplaires (max ${fm.copies})`)}});
   const ill=new Set();
-  [d.leader,d.base,...Object.keys(d.main),...Object.keys(d.side)].forEach(u=>{const c=byUid[u];if(c&&!legal(c,d.format))ill.add(c.n)});
+  [d.leader,d.leader2,d.base,...Object.keys(d.main),...Object.keys(d.side)].forEach(u=>{const c=byUid[u];if(c&&!legal(c,d.format))ill.add(c.n)});
   if(ill.size)p.push(`Hors rotation (Premier) : ${[...ill].join(', ')}`);
   return p;
 }
 /* Pénalité d'aspect : +2 ressources par aspect non couvert par le leader et la base */
 function penalty(c){
   if(!cur||c.t==='Leader'||c.t==='Base')return 0;
-  const have={};[cur.leader,cur.base].forEach(u=>{const v=byUid[u];if(v)v.a.forEach(a=>have[a]=(have[a]||0)+1)});
+  const have={};[cur.leader,cur.leader2,cur.base].forEach(u=>{const v=byUid[u];if(v)v.a.forEach(a=>have[a]=(have[a]||0)+1)});
   const need={};c.a.forEach(a=>need[a]=(need[a]||0)+1);
   let miss=0;for(const a in need)miss+=Math.max(0,need[a]-(have[a]||0));
   return miss*2;
@@ -160,6 +172,14 @@ function ensureScreens(){
   $('#swdName').oninput=e=>{cur.name=e.target.value;touch()};
   $('#swdMore').onclick=deckMenu;
   document.querySelectorAll('#swdEdit .swd-tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;shown=60;renderEdit()});
+}
+/* Choix du format (commun aux constructeurs de deck) */
+function pickFormat(formats,current,onPick){
+  openModal(`<h3>Choisis le format</h3><p class="m">Les règles du deck (nombre de cartes, exemplaires, cartes autorisées) s'adaptent au format. Tu peux le changer plus tard.</p>
+    <div class="dk-fmts">${Object.entries(formats).map(([k,v])=>`<button class="fmt ${k===current?'on':''}" data-pf="${k}"><b>${esc(v.label)}</b><small>${esc(v.desc||'')}</small></button>`).join('')}</div>
+    <button class="btn ghost" id="pfNo">Annuler</button>`);
+  document.querySelectorAll('#modal [data-pf]').forEach(b=>b.onclick=()=>{closeModal();onPick(b.dataset.pf)});
+  $('#pfNo').onclick=closeModal;
 }
 /* Styles et fenêtre de zoom communs aux constructeurs de deck */
 let cssDone=false;
@@ -220,6 +240,9 @@ function injectCss(){
 #swdPeek img.two{max-height:42vh}
 #swdPeek b{color:#fff;font-size:15px;text-align:center}
 .swd-row img,.swd-slot img,.swd-big{-webkit-touch-callout:none;-webkit-user-drag:none}
+.dk-fmts{display:flex;flex-direction:column;gap:8px}
+.dk-fmts .fmt{width:100%}
+.dk-fmt{padding:5px 10px;border-radius:20px;background:#272114;color:var(--gold);font-weight:800;font-size:13px;border:1.5px solid var(--gold)}
 textarea.field{min-height:200px;font-family:monospace;font-size:13px}
 `;
   document.head.appendChild(css);
@@ -240,7 +263,7 @@ function renderList(){
     <h2>Mes decks</h2>
     ${decks.length?decks.map(d=>{const L=byUid[d.leader],pb=hasData?problems(d):[];
       return `<button class="swd-deck" data-d="${d.id}">${L?`<img src="${esc(L.im)}" alt="">`:'<img alt="">'}<span><b>${esc(d.name)}</b>
-      <small>${d.format==='premier'?'Premier':'Eternal'} · ${sum(d.main)} cartes${sum(d.side)?` + ${sum(d.side)} en réserve`:''}</small><br>
+      <small>${FM(d).label} · ${sum(d.main)} cartes${sum(d.side)?` + ${sum(d.side)} en réserve`:''}</small><br>
       <small class="${pb.length?'swd-ko':'swd-ok'}">${pb.length?'⚠️ '+pb.length+' point'+(pb.length>1?'s':'')+' à corriger':'✓ Deck valide'}</small></span></button>`}).join('')
       :'<div class="empty">Aucun deck pour l\'instant.</div>'}`;
   $('#swdDl').onclick=download;
@@ -276,13 +299,15 @@ function openDeck(id){cur=decks.find(d=>d.id===id);if(!cur)return;tab=(cur.leade
 function touch(){cur.updated=Date.now();saveDecks()}
 function renderEdit(){
   if(!cur)return;
-  const L=byUid[cur.leader],B=byUid[cur.base],m=sum(cur.main),s=sum(cur.side),pb=problems(cur);
-  $('#swdHead').innerHTML=`<div class="swd-lb">
-      <button class="swd-slot" id="slotL">${L?`<img src="${esc(L.im)}" alt=""><span>${esc(L.n)}</span>`:'+ Leader'}</button>
-      <button class="swd-slot" id="slotB">${B?`<img src="${esc(B.im)}" alt=""><span>${esc(B.n)}</span>`:'+ Base'}</button></div>
-    <div class="swd-stat"><span class="${m>=SWD_RULES.main?'g':'w'}">🂠 ${m}/${SWD_RULES.main}</span><span class="${s<=SWD_RULES.side?'':'w'}">Réserve ${s}/${SWD_RULES.side}</span>
-      <span>${cur.format==='premier'?'Premier':'Eternal'}</span><span class="${pb.length?'w':'g'}">${pb.length?'⚠️ '+pb.length:'✓ Valide'}</span></div>`;
-  if(L)bindPeek($('#slotL'),()=>byUid[cur.leader]);if(B)bindPeek($('#slotB'),()=>byUid[cur.base]);
+  const fm=FM(),L=byUid[cur.leader],L2=byUid[cur.leader2],B=byUid[cur.base],m=sum(cur.main),s=sum(cur.side),pb=problems(cur);
+  const slot=(id,c,lbl)=>`<button class="swd-slot" id="${id}">${c?`<img src="${esc(c.im)}" alt=""><span>${esc(c.n)}</span>`:'+ '+lbl}</button>`;
+  $('#swdHead').innerHTML=`<div class="swd-lb" style="grid-template-columns:repeat(${fm.leaders+1},1fr)">
+      ${slot('slotL',L,'Leader')}${fm.leaders===2?slot('slotL2',L2,'Leader 2'):''}${slot('slotB',B,'Base')}</div>
+    <div class="swd-stat"><span class="${m>=fm.main?'g':'w'}">🂠 ${m}/${fm.main}</span>${fm.side?`<span class="${s<=fm.side?'':'w'}">Réserve ${s}/${fm.side}</span>`:''}
+      <button class="dk-fmt" id="swdFmt">${fm.label} ▾</button><span class="${pb.length?'w':'g'}">${pb.length?'⚠️ '+pb.length:'✓ Valide'}</span></div>`;
+  if(L)bindPeek($('#slotL'),()=>byUid[cur.leader]);if(L2)bindPeek($('#slotL2'),()=>byUid[cur.leader2]);if(B)bindPeek($('#slotB'),()=>byUid[cur.base]);
+  if($('#slotL2'))$('#slotL2').onclick=()=>{tab='add';fType='Leader';shown=60;renderEdit()};
+  $('#swdFmt').onclick=()=>pickFormat(SWD_FORMATS,cur.format,f=>{cur.format=f;if(SWD_FORMATS[f].leaders<2)cur.leader2=null;touch();renderEdit()});
   $('#slotL').onclick=()=>{tab='add';fType='Leader';shown=60;renderEdit()};
   $('#slotB').onclick=()=>{tab='add';fType='Base';shown=60;renderEdit()};
   document.querySelectorAll('#swdEdit .swd-tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
@@ -295,7 +320,7 @@ function cardRow(c,mode){
     c.p!=null&&c.h!=null&&c.t!=='Base'?`${c.p}/${c.h}`:(c.h!=null&&c.t==='Base'?`${c.h} PV`:''),`${c.x} ${c.num}`].filter(Boolean).join(' · ');
   let right='';
   if(c.t==='Leader'||c.t==='Base'){
-    const on=(c.t==='Leader'?cur.leader:cur.base)===c.u;
+    const on=c.t==='Leader'?(cur.leader===c.u||cur.leader2===c.u):cur.base===c.u;
     right=`<button class="swd-pick ${on?'on':''}" data-pick="${c.u}">${on?'✓ Choisi':'Choisir'}</button>`;
   }else{
     const part=mode==='side'?cur.side:cur.main,n=part[c.u]||0;
@@ -326,14 +351,21 @@ function bindPeek(el,getCard){
 function bindRows(){
   document.querySelectorAll('#swdBody [data-zoom]').forEach(e=>bindPeek(e,()=>byUid[e.dataset.zoom]));
   document.querySelectorAll('#swdBody [data-pick]').forEach(b=>b.onclick=()=>{
-    const c=byUid[b.dataset.pick];if(c.t==='Leader')cur.leader=c.u;else cur.base=c.u;
+    const c=byUid[b.dataset.pick];
+    if(c.t==='Leader'){
+      if(FM().leaders===2){
+        if(cur.leader===c.u){cur.leader=cur.leader2||null;cur.leader2=null}
+        else if(cur.leader2===c.u)cur.leader2=null;
+        else if(!cur.leader)cur.leader=c.u;else cur.leader2=c.u;
+      }else cur.leader=c.u;
+    }else cur.base=c.u;
     touch();vibrate(8);
-    if(c.t==='Leader'&&!cur.base){fType='Base';shown=60}else if(c.t==='Base'&&fType==='Base'){fType='all'}
+    if(c.t==='Leader'&&leadersOf(cur).length>=FM().leaders&&!cur.base){fType='Base';shown=60}else if(c.t==='Base'&&fType==='Base'){fType='all'}
     renderEdit();
   });
   document.querySelectorAll('#swdBody [data-m]').forEach(b=>b.onclick=()=>{
     const c=byUid[b.dataset.m],part=b.dataset.p==='side'?cur.side:cur.main,d=+b.dataset.d,n=(part[c.u]||0)+d;
-    if(d>0&&copiesOf(c)>=SWD_RULES.copies){toast(`${SWD_RULES.copies} exemplaires maximum par carte`,1800);return}
+    if(d>0&&copiesOf(c)>=FM().copies){toast(FM().copies===1?'1 seul exemplaire par carte':`${FM().copies} exemplaires maximum par carte`,1800);return}
     if(n<=0)delete part[c.u];else part[c.u]=n;
     touch();vibrate(6);
     const y=$('#swdBody').scrollTop;renderEdit();$('#swdBody').scrollTop=y;
@@ -367,7 +399,7 @@ function renderDeck(pb){
   const curve=[0,1,2,3,4,5,6,7].map(n=>ids.filter(c=>n===7?c.c>=7:c.c===n).reduce((a,c)=>a+cur.main[c.u],0)),mx=Math.max(1,...curve);
   const sideIds=Object.keys(cur.side).map(u=>byUid[u]).filter(Boolean);
   $('#swdBody').innerHTML=`
-    ${pb.length?`<div class="swd-prob">${pb.map(x=>`<div>⚠️ ${esc(x)}</div>`).join('')}</div>`:'<div class="swd-prob" style="background:#12301b;color:#9ef0ae">✓ Deck valide pour le format '+(cur.format==='premier'?'Premier':'Eternal')+'</div>'}
+    ${pb.length?`<div class="swd-prob">${pb.map(x=>`<div>⚠️ ${esc(x)}</div>`).join('')}</div>`:'<div class="swd-prob" style="background:#12301b;color:#9ef0ae">✓ Deck valide pour le format '+FM().label+'</div>'}
     ${ids.length?`<div class="swd-grp"><span>Courbe de coût</span></div>
     <div class="swd-curve">${curve.map((v,i)=>`<div>${v||''}<i style="height:${v/mx*70}%"></i>${i===7?'7+':i}</div>`).join('')}</div>`:''}
     ${groups.map(([k,l])=>{const g=ids.filter(c=>c.t===k).sort((a,b)=>(a.c??0)-(b.c??0)||a.n.localeCompare(b.n));
@@ -384,13 +416,13 @@ function zoom(c){
     ${c.txt?`<div class="swd-txt">${esc(c.txt)}</div>`:''}
     ${inDeck?`<div class="calcbtns"><button class="btn ghost" id="zSide">Réserve : ${cur.side[c.u]||0} (+1)</button><button class="btn" id="zMain">Deck : ${cur.main[c.u]||0} (+1)</button></div>`:''}
     <button class="btn ghost" id="zClose">Fermer</button>`);
-  const add=part=>{if(copiesOf(c)>=SWD_RULES.copies){toast(`${SWD_RULES.copies} exemplaires maximum par carte`,1800);return}part[c.u]=(part[c.u]||0)+1;touch();vibrate(6);zoom(c);renderEdit()};
+  const add=part=>{if(copiesOf(c)>=FM().copies){toast(FM().copies===1?'1 seul exemplaire par carte':`${FM().copies} exemplaires maximum par carte`,1800);return}part[c.u]=(part[c.u]||0)+1;touch();vibrate(6);zoom(c);renderEdit()};
   if(inDeck){$('#zSide').onclick=()=>add(cur.side);$('#zMain').onclick=()=>add(cur.main)}
   $('#zClose').onclick=closeModal;
 }
 function deckText(){
   const line=(n,c)=>`${n} ${c.n}${c.s?' - '+c.s:''} (${c.x} ${c.num})`,L=byUid[cur.leader],B=byUid[cur.base];
-  let t=`${cur.name}\nFormat : ${cur.format==='premier'?'Premier':'Eternal'}\n\nLeader\n${L?line(1,L):'-'}\n\nBase\n${B?line(1,B):'-'}\n\nDeck (${sum(cur.main)})\n`;
+  let t=`${cur.name}\nFormat : ${FM().label}\n\nLeader\n${L?line(1,L):'-'}${cur.leader2&&byUid[cur.leader2]?'\n'+line(1,byUid[cur.leader2]):''}\n\nBase\n${B?line(1,B):'-'}\n\nDeck (${sum(cur.main)})\n`;
   t+=Object.entries(cur.main).map(([u,n])=>byUid[u]&&line(n,byUid[u])).filter(Boolean).join('\n');
   if(sum(cur.side))t+=`\n\nRéserve (${sum(cur.side)})\n`+Object.entries(cur.side).map(([u,n])=>byUid[u]&&line(n,byUid[u])).filter(Boolean).join('\n');
   return t;
@@ -398,13 +430,13 @@ function deckText(){
 function deckMenu(){
   openModal(`<h3>Options du deck</h3>
     <h2 style="margin-top:6px">Format</h2>
-    <div class="formats"><button class="fmt ${cur.format==='premier'?'on':''}" data-fm="premier"><b>Premier</b><small>Avec rotation</small></button><button class="fmt ${cur.format==='eternal'?'on':''}" data-fm="eternal"><b>Eternal</b><small>Toutes les cartes</small></button></div>
+    <div class="dk-fmts">${Object.entries(SWD_FORMATS).map(([k,v])=>`<button class="fmt ${cur.format===k?'on':''}" data-fm="${k}"><b>${v.label}</b><small>${v.desc}</small></button>`).join('')}</div>
     <button class="btn ghost" id="dRot">🔄 Rotation Premier</button>
     <button class="btn ghost" id="dTxt">📋 Liste en texte (copier / partager)</button>
     <button class="btn ghost" id="dDup">⧉ Dupliquer le deck</button>
     <button class="btn red" id="dDel">🗑 Supprimer le deck</button>
     <button class="btn ghost" id="dClose">Fermer</button>`);
-  document.querySelectorAll('#modal [data-fm]').forEach(b=>b.onclick=()=>{cur.format=b.dataset.fm;touch();closeModal();renderEdit()});
+  document.querySelectorAll('#modal [data-fm]').forEach(b=>b.onclick=()=>{cur.format=b.dataset.fm;if(FM().leaders<2)cur.leader2=null;touch();closeModal();renderEdit()});
   $('#dRot').onclick=rotationModal;
   $('#dTxt').onclick=()=>{
     const t=deckText();
@@ -433,6 +465,6 @@ window.swdBack=function(){
   if(current==='swdList'){show(swdBack);return true}
   return false;
 };
-window.deckShared={injectCss,bindPeek};
+window.deckShared={injectCss,bindPeek,pickFormat};
 window.swdTest={trim,legal:(c,f)=>legal(c,f),get cards(){return cards},setCards(c){cards=c;index()},problems};
 })();

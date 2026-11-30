@@ -14,9 +14,13 @@ const MTG_FMT={
   pioneer:{label:'Pioneer',desc:'60 cartes · 4 ex.',sf:'pioneer',min:60,side:15},
   modern:{label:'Modern',desc:'60 cartes · 4 ex.',sf:'modern',min:60,side:15},
   legacy:{label:'Legacy',desc:'60 cartes · 4 ex.',sf:'legacy',min:60,side:15},
+  vintage:{label:'Vintage',desc:'60 cartes · 4 ex. · cartes restreintes à 1',sf:'vintage',min:60,side:15},
   pauper:{label:'Pauper',desc:'Communes · 60 cartes',sf:'pauper',min:60,side:15},
+  premodern:{label:'Premodern',desc:'60 cartes · 4 ex. · cartes de 1995 à 2003',sf:'premodern',min:60,side:15},
   commander:{label:'Commander',desc:'100 cartes · singleton',sf:'commander',total:100,cmd:true,side:0},
-  duel:{label:'Duel Commander',desc:'100 cartes · singleton',sf:'duel',total:100,cmd:true,side:0}
+  duel:{label:'Duel Commander',desc:'100 cartes · singleton',sf:'duel',total:100,cmd:true,side:0},
+  brawl:{label:'Brawl',desc:'100 cartes · singleton · commandant ou planeswalker',sf:'brawl',total:100,cmd:true,pw:true,side:0},
+  standardbrawl:{label:'Standard Brawl',desc:'60 cartes · singleton · cartes Standard',sf:'standardbrawl',total:60,cmd:true,pw:true,side:0}
 };
 const MTG_TYPES=[['Creature','Créature'],['Planeswalker','Planeswalker'],['Battle','Bataille'],['Instant','Éphémère'],['Sorcery','Rituel'],['Artifact','Artefact'],['Enchantment','Enchantement'],['Land','Terrain']];
 let mtgLang=load('cdp_mtg_lang','fr');
@@ -32,6 +36,7 @@ function mtgTrim(c){
     set:(c.set||'').toUpperCase(),num:c.collector_number,key:norm(c.name),
     leg:c.legalities||{},idn:c.color_identity||[],basic:/Basic/.test(tl)&&/Land/.test(tl),
     cmd:(/Legendary/.test(tl)&&/Creature/.test(tl))||/can be your commander/i.test(c.oracle_text||''),
+    pw:/Legendary/.test(tl)&&/Planeswalker/.test(tl),restricted:{},
     search:c.name+' '+tl};
 }
 const mtgLegal=(c,fm)=>c.leg[fm.sf]==='legal'||c.leg[fm.sf]==='restricted';
@@ -42,7 +47,7 @@ D.register({
   langs:[['fr','Français','Cartes imprimées en français'],['en','English','Toutes les cartes']],
   lang:()=>mtgLang,setLang:l=>{mtgLang=l;store('cdp_mtg_lang',l)},
   formats:MTG_FMT,defaultFormat:'commander',
-  slots:[{k:'cmd',label:'Commandant',n:2,min:1,hint:'2 seulement avec Partenaire',formats:['commander','duel'],accepts:c=>c.cmd,unique:true}],
+  slots:[{k:'cmd',label:'Commandant',n:2,min:1,hint:'2 seulement avec Partenaire',formats:['commander','duel','brawl','standardbrawl'],accepts:(c,deck)=>c.cmd||(MTG_FMT[deck.format].pw&&c.pw),unique:true}],
   slotsCountCopies:true,
   types:[['all','Tout'],...MTG_TYPES.map(([k,l])=>[k,l+'s'])],
   colors:[['W','#f4ecd2','Blanc'],['U','#3d7fd6','Bleu'],['B','#2a2530','Noir'],['R','#d6402e','Rouge'],['G','#2e9150','Vert'],['C','#a9a9b3','Incolore']],
@@ -54,7 +59,7 @@ D.register({
     if(!next){
       const p=[];if(F.q.trim())p.push(F.q.trim());
       p.push('f:'+fm.sf,'game:paper');
-      if(sk)p.push('is:commander');
+      if(sk)p.push(fm.pw?'(is:commander or (t:legendary t:planeswalker))':'is:commander');
       else if(F.type!=='all')p.push('t:'+F.type.toLowerCase());
       if(F.color)p.push(F.color==='C'?'c:c':'c:'+F.color.toLowerCase());
       if(F.cost!=null)p.push(F.cost>=7?'mv>=7':'mv='+F.cost);
@@ -66,7 +71,7 @@ D.register({
     try{j=await get(next)}catch(e){if(/404/.test(e.message))return {cards:[],next:null,total:0};throw e}
     return {cards:(j.data||[]).map(mtgTrim),next:j.has_more?j.next_page:null,total:j.total_cards||0};
   },
-  maxCopies:(c,deck)=>c.basic?null:MTG_FMT[deck.format].cmd?1:4,
+  maxCopies:(c,deck)=>{const fm=MTG_FMT[deck.format];return c.basic?null:fm.cmd||c.leg[fm.sf]==='restricted'?1:4},
   issues(c,deck,ctx){
     const fm=MTG_FMT[deck.format],out=[];
     if(!mtgLegal(c,fm))out.push(['Hors format']);
@@ -75,7 +80,7 @@ D.register({
   },
   zoneStats(deck,ctx){
     const fm=MTG_FMT[deck.format],m=ctx.sum(deck.zones.main),s=ctx.sum(deck.zones.side);
-    if(fm.cmd){const t=m+ctx.slots('cmd').length;return [[`🂠 ${t}/100`,t===100]]}
+    if(fm.cmd){const t=m+ctx.slots('cmd').length;return [[`🂠 ${t}/${fm.total}`,t===fm.total]]}
     return [[`🂠 ${m}/${fm.min}`,m>=fm.min],[`Réserve ${s}/${fm.side}`,s<=fm.side]];
   },
   rules(deck,ctx){
@@ -84,7 +89,7 @@ D.register({
     if(fm.cmd){
       const cm=ctx.slots('cmd');
       if(!cm.length)p.push('Choisis ton commandant');
-      if(m+cm.length!==100)p.push(`Deck : ${m+cm.length}/100 cartes (commandant compris)`);
+      if(m+cm.length!==fm.total)p.push(`Deck : ${m+cm.length}/${fm.total} cartes (commandant compris)`);
       if(s)p.push('Pas de réserve en Commander');
       const id=mtgIdentity(ctx),out=all.filter(c=>c.idn.some(x=>!id.includes(x)));
       if(cm.length&&out.length)p.push(`Hors des couleurs du commandant : ${uniq(out.map(c=>c.n)).join(', ')}`);
@@ -94,6 +99,7 @@ D.register({
       if(s>fm.side)p.push(`Réserve : ${s}/${fm.side} cartes maximum`);
     }
     const mx=fm.cmd?1:4,cnt={};
+    all.forEach(c=>{if(c.leg[fm.sf]==='restricted'){const n=(deck.zones.main[c.u]||0)+(deck.zones.side[c.u]||0);if(n>1)p.push(`${c.n} est restreinte : 1 exemplaire maximum`)}});
     all.concat(fm.cmd?ctx.slots('cmd'):[]).forEach(c=>{if(!c.basic)cnt[c.key]=(cnt[c.key]||0)+((deck.zones.main[c.u]||0)+(deck.zones.side[c.u]||0)||1)});
     Object.entries(cnt).forEach(([k,n])=>{if(n>mx){const c=all.find(x=>x.key===k)||{n:k};p.push(`${c.n} : ${n} exemplaires (max ${mx})`)}});
     const ill=all.filter(c=>!mtgLegal(c,fm));
@@ -107,8 +113,9 @@ const FAB_CLASSES=['Adjudicator','Assassin','Bard','Brute','Guardian','Illusioni
 const FAB_TALENTS=['Chaos','Draconic','Earth','Elemental','Ice','Light','Lightning','Mystic','Revered','Reviled','Royal','Shadow'];
 const FAB_FMT={
   blitz:{label:'Blitz',desc:'Héros jeune · 40 cartes · 2 ex.',min:40,max:40,pool:52,copies:2,young:true,lg:'blitz'},
+  sage:{label:'Silver Age',desc:'Héros jeune · communes, rares et basiques · 40 cartes · 2 ex.',min:40,max:40,pool:55,copies:2,young:true,lg:'sage'},
   cc:{label:'Classic Constructed',desc:'Héros adulte · 60+ · 3 ex.',min:60,pool:80,copies:3,young:false,lg:'cc'},
-  ll:{label:'Living Legend',desc:'Héros adulte · 60+ · 3 ex.',min:60,pool:80,copies:3,young:false,lg:'ll'}
+  ll:{label:'Living Legend',desc:'Héros adulte · 60+ · 3 ex. · héros Living Legend autorisés',min:60,pool:80,copies:3,young:false,lg:'ll'}
 };
 let fabLang=load('cdp_fab_lang','fr');
 const FAB_PITCH={'1':['#d6402e','Rouge'],'2':['#e9c440','Jaune'],'3':['#3d7fd6','Bleu']};
@@ -122,7 +129,7 @@ function fabTrim(c){
     stats:[pw!=null?'⚔'+pw:'',df!=null?'🛡'+df:'',c.health?'❤'+c.health:''].filter(Boolean).join(' '),
     txt:c.functional_text_plain||'',im:pr.image_url||'',set:pr.set_id||'',num:pr.id||'',key:norm(c.name)+'|'+c.pitch,
     young:has(ty,'Young'),
-    leg:{blitz:c.blitz_legal&&!c.blitz_banned,cc:c.cc_legal&&!c.cc_banned,ll:c.ll_legal&&!c.ll_banned},
+    leg:{blitz:c.blitz_legal&&!c.blitz_banned,cc:c.cc_legal&&!c.cc_banned,ll:c.ll_legal&&!c.ll_banned,sage:c.silver_age_legal&&!c.silver_age_banned},
     ll:{blitz:!!c.blitz_living_legend,cc:!!c.cc_living_legend},search:c.type_text};
 }
 function fabAllowed(c,hero){

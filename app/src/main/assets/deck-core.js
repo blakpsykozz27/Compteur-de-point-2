@@ -137,7 +137,10 @@ const imgTag=(c,extra='')=>`<img src="${esc(c.im||'')}" alt="" loading="lazy" ${
 
 /* ---------- Decks ---------- */
 function newDeck(){
-  const fmt=G.defaultFormat||Object.keys(G.formats)[0];
+  const keys=Object.keys(G.formats);
+  if(keys.length>1)deckShared.pickFormat(G.formats,G.defaultFormat||keys[0],f=>newDeck2(f));else newDeck2(keys[0]);
+}
+function newDeck2(fmt){
   const d={id:Date.now().toString(36),name:'Nouveau deck',format:fmt,slots:{},zones:{main:{},side:{}},updated:Date.now()};
   G.slots.forEach(x=>d.slots[x.k]=[]);(G.extraZones||[]).forEach(z=>d.zones[z.k]={});
   st().decks.unshift(d);saveDecks();openDeck(d.id);
@@ -166,7 +169,8 @@ function renderEdit(){
   const zones=G.zoneStats?G.zoneStats(cur,ctx()):[];
   $('#dkHead').innerHTML=(nSlots?`<div class="dk-slots" style="grid-template-columns:repeat(${Math.min(nSlots,4)},1fr)">${head}</div>`:'')+
     (G.headExtra?G.headExtra(cur,ctx()):'')+
-    `<div class="swd-stat">${zones.map(([t,ok])=>`<span class="${ok?'g':'w'}">${t}</span>`).join('')}<span>${esc(f.label)}</span><span class="${pb.length?'w':'g'}">${pb.length?'⚠️ '+pb.length:'✓ Valide'}</span></div>`;
+    `<div class="swd-stat">${zones.map(([t,ok])=>`<span class="${ok?'g':'w'}">${t}</span>`).join('')}${Object.keys(G.formats).length>1?`<button class="dk-fmt" id="dkFmt">${esc(f.label)} ▾</button>`:`<span>${esc(f.label)}</span>`}<span class="${pb.length?'w':'g'}">${pb.length?'⚠️ '+pb.length:'✓ Valide'}</span></div>`;
+  const fb=$('#dkFmt');if(fb)fb.onclick=()=>deckShared.pickFormat(G.formats,cur.format,k=>{cur.format=k;fixDeck(cur);touch();res.key='';renderEdit()});
   document.querySelectorAll('#dkHead [data-sk]').forEach(b=>{
     const c=card(cur.slots[b.dataset.sk][+b.dataset.si]);if(c)deckShared.bindPeek(b,()=>c);
     b.onclick=()=>{tab='add';F.slot=b.dataset.sk;F.type='all';shown=60;res.key='';renderEdit()};
@@ -318,7 +322,7 @@ function deckText(){
 function deckMenu(){
   openModal(`<h3>Options du deck</h3>
     <h2 style="margin-top:6px">Format</h2>
-    <div class="formats">${Object.entries(G.formats).map(([k,v])=>`<button class="fmt ${cur.format===k?'on':''}" data-fm="${k}"><b>${esc(v.label)}</b><small>${esc(v.desc)}</small></button>`).join('')}</div>
+    <div class="dk-fmts">${Object.entries(G.formats).map(([k,v])=>`<button class="fmt ${cur.format===k?'on':''}" data-fm="${k}"><b>${esc(v.label)}</b><small>${esc(v.desc)}</small></button>`).join('')}</div>
     <button class="btn ghost" id="dTxt">📋 Liste en texte (copier / partager)</button>
     <button class="btn ghost" id="dDup">⧉ Dupliquer le deck</button>
     <button class="btn red" id="dDel">🗑 Supprimer le deck</button>

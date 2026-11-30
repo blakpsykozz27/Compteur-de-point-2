@@ -165,8 +165,9 @@ function renderList(){
   document.querySelectorAll('#cpdListBody [data-d]').forEach(b=>b.onclick=()=>openDeck(b.dataset.d));
 }
 
-function newDeck(){
-  const d={id:Date.now().toString(36),name:'Nouveau deck',format:'construit',legends:[],main:{},side:{},updated:Date.now()};
+function newDeck(){deckShared.pickFormat(CPD_FORMATS,'construit',f=>newDeck2(f))}
+function newDeck2(fmt){
+  const d={id:Date.now().toString(36),name:'Nouveau deck',format:fmt,legends:[],main:{},side:{},updated:Date.now()};
   decks.unshift(d);saveDecks();openDeck(d.id);
 }
 function openDeck(id){
@@ -183,7 +184,8 @@ function renderEdit(){
       return `<button class="swd-slot" data-slot="${i}">${c?`${imgTag(c)}<span>${esc(view(c).n)}</span>`:'+ Légende'}</button>`}).join('')}</div>
     ${fm.ram&&Object.keys(bud).length?`<div class="cpd-ram">${Object.entries(bud).map(([k,v])=>{const [,col,fr]=colorOf(k);return `<span style="background:${col}">RAM ${fr} ${v}</span>`}).join('')}</div>`:''}
     <div class="swd-stat"><span class="${m>=fm.min&&(!fm.max||m<=fm.max)?'g':'w'}">🂠 ${m}/${fm.max?fm.min+'–'+fm.max:fm.min+'+'}</span>${fm.side!=null?`<span class="${s<=fm.side?'':'w'}">Réserve ${s}/${fm.side}</span>`:''}
-      <span>${fm.label}</span><span class="${pb.length?'w':'g'}">${pb.length?'⚠️ '+pb.length:'✓ Valide'}</span></div>`;
+      <button class="dk-fmt" id="cpdFmt">${fm.label} ▾</button><span class="${pb.length?'w':'g'}">${pb.length?'⚠️ '+pb.length:'✓ Valide'}</span></div>`;
+  $('#cpdFmt').onclick=()=>deckShared.pickFormat(CPD_FORMATS,cur.format,f=>{cur.format=f;touch();renderEdit()});
   document.querySelectorAll('#cpdHead [data-slot]').forEach(b=>{
     const c=L[+b.dataset.slot];if(c)deckShared.bindPeek(b,()=>view(c));
     b.onclick=()=>{tab='add';fType='Legend';shown=60;renderEdit()};
