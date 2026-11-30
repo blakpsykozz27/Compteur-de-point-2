@@ -45,6 +45,8 @@ function trim(it){
     t:t?t.attributes.value:'',tn:t?t.attributes.name:'',a:asp,
     tr:(rel('traits')||[]).map(v=>v.attributes.name),ar:(rel('arenas')||[]).map(v=>v.attributes.name),
     x:x?x.attributes.code:'',xn:x?x.attributes.name:'',xs:x?x.attributes.sortValue:0,num:a.cardNumber,
+    en:((((a.localizations||{}).data||[]).find(l=>l.attributes&&l.attributes.locale==='en')||{}).attributes||{}).title||'',
+    ens:((((a.localizations||{}).data||[]).find(l=>l.attributes&&l.attributes.locale==='en')||{}).attributes||{}).subtitle||'',
     r:r?r.attributes.character:'',uq:!!a.unique,
     txt:[a.text,a.deployBox,a.epicAction].filter(Boolean).join('\n'),
     im:img(a.artFront,'xsmall'),ib:img(a.artBack,'xsmall'),big:img(a.artFront,'card'),hz:!!a.artFrontHorizontal};
@@ -74,6 +76,19 @@ function getJson(url){
   });
 }
 window.swdGetJson=getJson; /* remplaçable pour les tests */
+/* Envoi POST (JSON) par la partie Android */
+window.swdPostJson=function(url,body){
+  return new Promise((res,rej)=>{
+    if(window.AndroidApp&&AndroidApp.fetchPostStart){
+      const id=AndroidApp.fetchPostStart(url,JSON.stringify(body));
+      const poll=()=>{const r=AndroidApp.fetchResult(id);
+        if(r==null)return setTimeout(poll,150);
+        if(r.startsWith('ERR:'))return rej(new Error(r.slice(4)));
+        try{res(JSON.parse(r))}catch(e){rej(e)}};
+      poll();
+    }else fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json()).then(res,rej);
+  });
+};
 let downloading=false;
 async function download(){
   if(downloading)return;downloading=true;
@@ -117,6 +132,39 @@ function newDeck(){
 function newDeck2(fmt){
   const d={id:Date.now().toString(36),name:'Nouveau deck',format:fmt,leader:null,base:null,main:{},side:{},updated:Date.now()};
   decks.unshift(d);saveDecks();openDeck(d.id);
+}
+/* ---------- Import / export ---------- */
+const pad3=n=>String(n).padStart(3,'0');
+function importInto(d,isNew){
+  deckIO.importModal({title:isNew?'Importer une liste':'Importer (remplace le deck)',
+    help:'SWUDB, Melee, SW-Unlimited-DB : Exporter → Copier en texte. Les noms anglais ou français et les codes « SOR_010 » marchent.',
+    placeholder:'Leader\n1 Luke Skywalker - Faithful Friend\nBase\n1 Echo Base\nDeck\n3 Battlefield Marine',
+    async onImport(text){
+      const entries=deckIO.parse(text);if(!entries.length)throw new Error('liste vide');
+      const idx=deckIO.index(cards,c=>[c.x+' '+pad3(c.num),c.en&&c.en+' '+c.ens,c.n+' '+c.s,c.en,c.n].filter(Boolean));
+      d.leader=null;d.leader2=null;d.base=null;d.main={};d.side={};
+      const added=[],missing=[],twin=SWD_FORMATS[d.format].leaders===2;
+      entries.forEach(e=>{
+        const c=deckIO.find(idx,e,x=>x.set&&x.num?[x.set+' '+pad3(x.num)]:[]);
+        if(!c){missing.push(e);return}
+        if(c.t==='Leader'){if(!d.leader)d.leader=c.u;else if(twin&&!d.leader2&&d.leader!==c.u)d.leader2=c.u}
+        else if(c.t==='Base')d.base=c.u;
+        else{const z=deckIO.isSide(e.section)?d.side:d.main;z[c.u]=(z[c.u]||0)+e.qty}
+        added.push(e.qty);
+      });
+      if(isNew)decks.unshift(d);
+      d.updated=Date.now();saveDecks();closeModal();
+      if(isNew)openDeck(d.id);else renderEdit();
+      deckIO.report(added,missing);
+    }});
+}
+function exportText(d){
+  const nm=c=>(c.en||c.n)+((c.en?c.ens:c.s)?' - '+(c.en?c.ens:c.s):'');
+  const z=o=>Object.entries(o).map(([u,n])=>byUid[u]&&`${n} ${nm(byUid[u])}`).filter(Boolean).join('\n');
+  const Ls=leadersOf(d).map(u=>byUid[u]).filter(Boolean),B=byUid[d.base];
+  let t=`Leader\n${Ls.map(c=>'1 '+nm(c)).join('\n')}\n\nBase\n${B?'1 '+nm(B):''}\n\nDeck\n${z(d.main)}`;
+  if(sum(d.side))t+='\n\nSideboard\n'+z(d.side);
+  return t;
 }
 function copiesOf(c){
   let n=0;const k=keyOf(c);
@@ -260,6 +308,7 @@ function renderList(){
       <div id="swdProg"></div>
       <button class="btn ${hasData?'ghost':''}" id="swdDl">${hasData?'↻ Mettre à jour les cartes':'⬇ Télécharger les cartes'}</button></div>
     <button class="histbtn" id="swdRot" style="margin-top:12px">🔄 Rotation Premier<small>${rot.length?rot.join(', ')+' hors format':'aucune'}</small></button>
+    <button class="histbtn" id="swdImp">📥 Importer une liste<small>SWUDB, Melee…</small></button>
     <h2>Mes decks</h2>
     ${decks.length?decks.map(d=>{const L=byUid[d.leader],pb=hasData?problems(d):[];
       return `<button class="swd-deck" data-d="${d.id}">${L?`<img src="${esc(L.im)}" alt="">`:'<img alt="">'}<span><b>${esc(d.name)}</b>
@@ -267,6 +316,8 @@ function renderList(){
       <small class="${pb.length?'swd-ko':'swd-ok'}">${pb.length?'⚠️ '+pb.length+' point'+(pb.length>1?'s':'')+' à corriger':'✓ Deck valide'}</small></span></button>`}).join('')
       :'<div class="empty">Aucun deck pour l\'instant.</div>'}`;
   $('#swdDl').onclick=download;
+  $('#swdImp').onclick=()=>{if(!cards.length){toast('Télécharge d\'abord les cartes.',2500);return}
+    pickFormat(SWD_FORMATS,'premier',f=>importInto({id:Date.now().toString(36),name:'Deck importé',format:f,leader:null,base:null,main:{},side:{},updated:Date.now()},true))};
   $('#swdRot').onclick=rotationModal;
   document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>openDeck(b.dataset.d));
   if(downloading)$('#swdProg').innerHTML='<p class="note">Téléchargement en cours…</p>';
@@ -432,21 +483,15 @@ function deckMenu(){
     <h2 style="margin-top:6px">Format</h2>
     <div class="dk-fmts">${Object.entries(SWD_FORMATS).map(([k,v])=>`<button class="fmt ${cur.format===k?'on':''}" data-fm="${k}"><b>${v.label}</b><small>${v.desc}</small></button>`).join('')}</div>
     <button class="btn ghost" id="dRot">🔄 Rotation Premier</button>
-    <button class="btn ghost" id="dTxt">📋 Liste en texte (copier / partager)</button>
+    <button class="btn ghost" id="dTxt">📤 Exporter la liste</button>
+    <button class="btn ghost" id="dImp">📥 Importer une liste (remplace le deck)</button>
     <button class="btn ghost" id="dDup">⧉ Dupliquer le deck</button>
     <button class="btn red" id="dDel">🗑 Supprimer le deck</button>
     <button class="btn ghost" id="dClose">Fermer</button>`);
   document.querySelectorAll('#modal [data-fm]').forEach(b=>b.onclick=()=>{cur.format=b.dataset.fm;if(FM().leaders<2)cur.leader2=null;touch();closeModal();renderEdit()});
   $('#dRot').onclick=rotationModal;
-  $('#dTxt').onclick=()=>{
-    const t=deckText();
-    openModal(`<h3>📋 Liste du deck</h3><textarea class="field" id="dT" readonly>${esc(t)}</textarea>
-      <button class="btn" id="dCopy">Copier</button><button class="btn ghost" id="dTClose">Fermer</button>`);
-    $('#dCopy').onclick=()=>{const ta=$('#dT');ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}
-      try{navigator.clipboard&&navigator.clipboard.writeText(t);ok=true}catch(e){}
-      toast(ok?'Liste copiée':'Sélectionne le texte pour le copier',1800)};
-    $('#dTClose').onclick=closeModal;
-  };
+  $('#dTxt').onclick=()=>deckIO.exportModal('Exporter la liste',exportText(cur),'Noms anglais, avec les sections Leader / Base / Deck : à coller dans « Importer » sur SWUDB ou Melee.');
+  $('#dImp').onclick=()=>importInto(cur,false);
   $('#dDup').onclick=()=>{const d=JSON.parse(JSON.stringify(cur));d.id=Date.now().toString(36);d.name+=' (copie)';decks.unshift(d);saveDecks();closeModal();openDeck(d.id)};
   $('#dDel').onclick=()=>{
     openModal(`<h3>Supprimer « ${esc(cur.name)} » ?</h3><p class="m">Ce deck sera effacé définitivement.</p>

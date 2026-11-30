@@ -154,6 +154,7 @@ function renderList(){
       <div id="cpdProg"></div>
       <button class="btn ${has?'ghost':''}" id="cpdDl">${has?'↻ Mettre à jour les cartes':'⬇ Télécharger les cartes'}</button></div>
     <div class="formats" style="margin-top:12px"><button class="fmt ${lang==='fr'?'on':''}" data-lg="fr"><b>Français</b><small>Cartes traduites</small></button><button class="fmt ${lang==='en'?'on':''}" data-lg="en"><b>English</b><small>Texte officiel</small></button></div>
+    <button class="histbtn" id="cpdImp" style="margin-top:12px">📥 Importer une liste<small>Deck Builder officiel…</small></button>
     <h2>Mes decks</h2>
     ${decks.length?decks.map(d=>{const L=d.legends.map(u=>byUid[u]).filter(Boolean),pb=has?problems(d):[];
       return `<button class="swd-deck" data-d="${d.id}">${L[0]?imgTag(L[0]):'<img alt="">'}<span><b>${esc(d.name)}</b>
@@ -161,6 +162,8 @@ function renderList(){
       <small class="${pb.length?'swd-ko':'swd-ok'}">${pb.length?'⚠️ '+pb.length+' point'+(pb.length>1?'s':'')+' à corriger':'✓ Deck valide'}</small></span></button>`}).join('')
       :'<div class="empty">Aucun deck pour l\'instant.</div>'}`;
   $('#cpdDl').onclick=()=>download(false);
+  $('#cpdImp').onclick=()=>{if(!cards.length){toast('Télécharge d\'abord les cartes.',2500);return}
+    deckShared.pickFormat(CPD_FORMATS,'construit',f=>importInto({id:Date.now().toString(36),name:'Deck importé',format:f,legends:[],main:{},side:{},updated:Date.now()},true))};
   document.querySelectorAll('[data-lg]').forEach(b=>b.onclick=()=>{lang=b.dataset.lg;store('cdp_cp_lang',lang);renderList()});
   document.querySelectorAll('#cpdListBody [data-d]').forEach(b=>b.onclick=()=>openDeck(b.dataset.d));
 }
@@ -169,6 +172,34 @@ function newDeck(){deckShared.pickFormat(CPD_FORMATS,'construit',f=>newDeck2(f))
 function newDeck2(fmt){
   const d={id:Date.now().toString(36),name:'Nouveau deck',format:fmt,legends:[],main:{},side:{},updated:Date.now()};
   decks.unshift(d);saveDecks();openDeck(d.id);
+}
+/* ---------- Import / export ---------- */
+function importInto(d,isNew){
+  deckIO.importModal({title:isNew?'Importer une liste':'Importer (remplace le deck)',
+    help:'Deck Builder officiel (cyberpunktcg.com/decks) ou autre site : Exporter → Copier en texte.',
+    placeholder:'Legends\n1 V - Streetkid\n\nDeck\n3 Mantis Blades',
+    async onImport(text){
+      const entries=deckIO.parse(text);if(!entries.length)throw new Error('liste vide');
+      const idx=deckIO.index(cards,c=>[c.n+' '+c.s,c.frName,c.n].filter(Boolean));
+      d.legends=[];d.main={};d.side={};
+      const added=[],missing=[];
+      entries.forEach(e=>{
+        const c=deckIO.find(idx,e);if(!c){missing.push(e);return}
+        if(c.t==='Legend'){if(d.legends.length<3&&!d.legends.includes(c.u))d.legends.push(c.u)}
+        else{const z=deckIO.isSide(e.section)?d.side:d.main;z[c.u]=(z[c.u]||0)+e.qty}
+        added.push(e.qty);
+      });
+      if(isNew)decks.unshift(d);
+      d.updated=Date.now();saveDecks();closeModal();
+      if(isNew)openDeck(d.id);else renderEdit();
+      deckIO.report(added,missing);
+    }});
+}
+function exportText(d){
+  const nm=c=>c.n+(c.s?' - '+c.s:''),z=o=>Object.entries(o).map(([u,n])=>byUid[u]&&`${n} ${nm(byUid[u])}`).filter(Boolean).join('\n');
+  let t=`Legends\n${d.legends.map(u=>byUid[u]&&'1 '+nm(byUid[u])).filter(Boolean).join('\n')}\n\nDeck\n${z(d.main)}`;
+  if(sum(d.side))t+='\n\nSideboard\n'+z(d.side);
+  return t;
 }
 function openDeck(id){
   cur=decks.find(d=>d.id===id);if(!cur)return;
@@ -289,20 +320,14 @@ function deckMenu(){
   openModal(`<h3>Options du deck</h3>
     <h2 style="margin-top:6px">Format</h2>
     <div class="formats">${Object.entries(CPD_FORMATS).map(([k,v])=>`<button class="fmt ${cur.format===k?'on':''}" data-fm="${k}"><b>${v.label}</b><small>${v.desc}</small></button>`).join('')}</div>
-    <button class="btn ghost" id="dTxt">📋 Liste en texte (copier / partager)</button>
+    <button class="btn ghost" id="dTxt">📤 Exporter la liste</button>
+    <button class="btn ghost" id="dImp">📥 Importer une liste (remplace le deck)</button>
     <button class="btn ghost" id="dDup">⧉ Dupliquer le deck</button>
     <button class="btn red" id="dDel">🗑 Supprimer le deck</button>
     <button class="btn ghost" id="dClose">Fermer</button>`);
   document.querySelectorAll('#modal [data-fm]').forEach(b=>b.onclick=()=>{cur.format=b.dataset.fm;touch();closeModal();renderEdit()});
-  $('#dTxt').onclick=()=>{
-    const t=deckText();
-    openModal(`<h3>📋 Liste du deck</h3><textarea class="field" id="dT" readonly>${esc(t)}</textarea>
-      <button class="btn" id="dCopy">Copier</button><button class="btn ghost" id="dTClose">Fermer</button>`);
-    $('#dCopy').onclick=()=>{const ta=$('#dT');ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}
-      try{navigator.clipboard&&navigator.clipboard.writeText(t);ok=true}catch(e){}
-      toast(ok?'Liste copiée':'Sélectionne le texte pour le copier',1800)};
-    $('#dTClose').onclick=closeModal;
-  };
+  $('#dTxt').onclick=()=>deckIO.exportModal('Exporter la liste',exportText(cur),'Noms anglais officiels, avec les sections Legends / Deck.');
+  $('#dImp').onclick=()=>importInto(cur,false);
   $('#dDup').onclick=()=>{const d=JSON.parse(JSON.stringify(cur));d.id=Date.now().toString(36);d.name+=' (copie)';decks.unshift(d);saveDecks();closeModal();openDeck(d.id)};
   $('#dDel').onclick=()=>{
     openModal(`<h3>Supprimer « ${esc(cur.name)} » ?</h3><p class="m">Ce deck sera effacé définitivement.</p>

@@ -33,7 +33,7 @@ function mtgTrim(c){
   const pt=c.power!=null?`${c.power}/${c.toughness}`:c.loyalty?`★${c.loyalty}`:(f[0]&&f[0].power!=null?`${f[0].power}/${f[0].toughness}`:'');
   return {u:c.id,n:name,s:'',t:t[0],tn:c.printed_type_line||tl,cols:(c.colors||(f[0]&&f[0].colors)||[]).length?(c.colors||f[0].colors):['C'],
     c:Math.round(c.cmc||0),stats:pt,txt,im:img(c,'normal')||img(f[0],'normal')||'',ib:img(f[1],'normal')||'',
-    set:(c.set||'').toUpperCase(),num:c.collector_number,key:norm(c.name),
+    set:(c.set||'').toUpperCase(),num:c.collector_number,key:norm(c.name),en:c.name,
     leg:c.legalities||{},idn:c.color_identity||[],basic:/Basic/.test(tl)&&/Land/.test(tl),
     cmd:(/Legendary/.test(tl)&&/Creature/.test(tl))||/can be your commander/i.test(c.oracle_text||''),
     pw:/Legendary/.test(tl)&&/Planeswalker/.test(tl),restricted:{},
@@ -70,6 +70,31 @@ D.register({
     let j;
     try{j=await get(next)}catch(e){if(/404/.test(e.message))return {cards:[],next:null,total:0};throw e}
     return {cards:(j.data||[]).map(mtgTrim),next:j.has_more?j.next_page:null,total:j.total_cards||0};
+  },
+  importHelp:'Moxfield : Plus → Exporter → Copier en texte. Archidekt, MTG Arena et MTGO marchent aussi. Les cartes sont cherchées sur Scryfall (connexion nécessaire).',
+  importExample:'Commander\n1 Atraxa, Praetors\' Voice\n\nDeck\n1 Sol Ring\n36 Forest',
+  exportHelp:'Format MTG Arena / Moxfield : colle-le dans « Importer » sur Moxfield, Archidekt ou Arena.',
+  async resolveImport(entries){
+    const ids=[],seen=new Map();
+    entries.forEach(e=>{const byNum=!e.name&&e.set&&e.num,k=byNum?e.set+'|'+e.num:'n|'+deckIO.norm(e.name);
+      if(!seen.has(k)){seen.set(k,ids.length);ids.push(byNum?{set:e.set.toLowerCase(),collector_number:e.num}:{name:e.name.split(/\s+\/\/?\s+/)[0]})}});
+    const got=[];
+    for(let i=0;i<ids.length;i+=75){
+      const j=await window.swdPostJson('https://api.scryfall.com/cards/collection',{identifiers:ids.slice(i,i+75)});
+      (j.data||[]).forEach(c=>got.push(mtgTrim(c)));
+    }
+    const byName=new Map(),bySet=new Map();
+    got.forEach(c=>{byName.set(deckIO.norm(c.en),c);byName.set(deckIO.norm(c.en.split(' // ')[0]),c);bySet.set(c.set+'|'+c.num,c)});
+    return entries.map(e=>(!e.name&&e.set&&e.num&&bySet.get(e.set+'|'+e.num))||byName.get(deckIO.norm(e.name))||byName.get(deckIO.norm(e.name.split(/\s*\/\/?\s*/)[0]))||null);
+  },
+  exportText(deck,ctx){
+    const fm=MTG_FMT[deck.format],line=(n,c)=>`${n} ${c.en||c.n} (${c.set}) ${c.num}`;
+    const z=k=>Object.entries(deck.zones[k]).map(([u,n])=>ctx.card(u)&&line(n,ctx.card(u))).filter(Boolean).join('\n');
+    let t='';
+    if(fm.cmd&&ctx.slots('cmd').length)t+='Commander\n'+ctx.slots('cmd').map(c=>line(1,c)).join('\n')+'\n\n';
+    t+='Deck\n'+z('main');
+    if(ctx.sum(deck.zones.side))t+='\n\nSideboard\n'+z('side');
+    return t;
   },
   maxCopies:(c,deck)=>{const fm=MTG_FMT[deck.format];return c.basic?null:fm.cmd||c.leg[fm.sf]==='restricted'?1:4},
   issues(c,deck,ctx){
@@ -162,6 +187,18 @@ D.register({
   localize(list){list.forEach(c=>{const f=fabLang==='fr';
     c.n=(f&&c.nFr)||c.nEn||c.n;c.tn=(f&&c.tnFr)||c.tnEn||c.tn;c.txt=(f&&c.txtFr)||c.txtEn||c.txt;c.im=(f&&c.imFr)||c.imEn||c.im;
     c.search=[c.nEn,c.nFr,c.tnEn,c.tnFr].filter(Boolean).join(' ')})},
+  importHelp:'Fabrary : Exporter → Copier la liste. Les listes « 2x Nom (red) » ou « (2) Nom (red) » marchent aussi.',
+  importExample:'Hero: Katsu, the Wanderer\n\n2x Ancestral Empowerment (red)\n1x Mask of Momentum',
+  importKeys:c=>[c.nEn+' '+c.cols[0],c.nFr&&c.nFr+' '+c.cols[0],c.nEn,c.nFr].filter(Boolean),
+  exportHelp:'Format texte de Fabrary (noms anglais, couleur de pitch entre parenthèses).',
+  exportText(deck,ctx){
+    const P={'1':'red','2':'yellow','3':'blue'},h=ctx.slots('hero')[0],nm=c=>c.nEn||c.n;
+    const line=(n,c)=>`${n}x ${nm(c)}${P[c.cols[0]]?' ('+P[c.cols[0]]+')':''}`;
+    const z=k=>Object.entries(deck.zones[k]||{}).map(([u,n])=>ctx.card(u)&&line(n,ctx.card(u))).filter(Boolean).join('\n');
+    let t=`Hero: ${h?nm(h):''}\nFormat: ${FAB_FMT[deck.format].label}\n\nArena cards\n${z('arena')}\n\nDeck cards\n${z('main')}`;
+    if(ctx.sum(deck.zones.side))t+='\n\nSideboard\n'+z('side');
+    return t;
+  },
   slots:[{k:'hero',label:'Héros',n:1,accepts:(c,deck)=>c.t==='Hero'&&c.young===FAB_FMT[deck.format].young}],
   types:[['all','Tout'],['Hero','Héros'],['Weapon','Armes'],['Equipment','Équipements'],['Attack','Attaques'],['Action','Actions'],['Instant','Instantanés'],['DefRe','Réactions déf.'],['AtkRe','Réactions att.']],
   colors:[['1','#d6402e','Rouge'],['2','#e9c440','Jaune'],['3','#3d7fd6','Bleu']],
@@ -252,6 +289,12 @@ D.register({
     c.n=f?c.nFr:(c.nEn||c.n);c.s=f?c.sFr:(c.sEn!=null?c.sEn:c.s);c.txt=(f&&c.txtFr)||c.txtEn||c.txt;c.im=(f&&c.imFr)||c.imEn||c.im;
     c.search=[c.nEn,c.sEn,c.nFr,c.sFr,c.search0||''].filter(Boolean).join(' ')})},
   slots:[],
+  importHelp:'Dreamborn, Inkdecks, Lorcanito : Exporter → Copier en texte (« 4 Elsa - Snow Queen »).',
+  importExample:'4 Elsa - Snow Queen\n4 Mickey Mouse - Brave Little Tailor',
+  importKeys:c=>[c.nEn+' '+c.sEn,c.nFr&&c.nFr+' '+c.sFr,c.nEn].filter(Boolean),
+  exportHelp:'Format Dreamborn / Inkdecks (noms anglais).',
+  exportText(deck,ctx){return Object.entries(deck.zones.main).map(([u,n])=>{const c=ctx.card(u);return c&&`${n} ${c.nEn||c.n}${(c.sEn||c.s)?' - '+(c.sEn||c.s):''}`}).filter(Boolean).join('\n')+
+    (ctx.sum(deck.zones.side)?'\n\nSideboard\n'+Object.entries(deck.zones.side).map(([u,n])=>{const c=ctx.card(u);return c&&`${n} ${c.nEn||c.n}${(c.sEn||c.s)?' - '+(c.sEn||c.s):''}`}).filter(Boolean).join('\n'):'')},
   types:[['all','Tout'],['Character','Personnages'],['Action','Actions'],['Item','Objets'],['Location','Lieux']],
   colors:LOR_INKS,costMax:8,
   groups:[['Character','Personnages',c=>c.t==='Character'],['Action','Actions',c=>c.t==='Action'],['Item','Objets',c=>c.t==='Item'],['Location','Lieux',c=>c.t==='Location']],
@@ -309,6 +352,16 @@ D.register({
     {k:'bf',label:'Champ de bataille',n:3,unique:true,accepts:c=>c.t==='Battlefield'}
   ],
   slotsCountCopies:true,
+  importHelp:'Piltover Archive, RiftDecks, Riftbound.gg : Exporter → Copier en texte.',
+  importExample:'Legend:\n1 Jinx, Loose Cannon\nChampion:\n1 Jinx, Rebel\nMainDeck:\n3 Get Excited!\nBattlefields:\n1 Zaun Warrens\nRunes:\n6 Fury Rune',
+  importKeys:c=>[c.n+' '+c.s,c.n],
+  exportHelp:'Format Piltover Archive (sections Legend / Champion / MainDeck / Battlefields / Runes).',
+  exportText(deck,ctx){
+    const nm=c=>c.s?c.n+', '+c.s:c.n,l=(n,c)=>`${n} ${nm(c)}`,z=k=>Object.entries(deck.zones[k]||{}).map(([u,n])=>ctx.card(u)&&l(n,ctx.card(u))).filter(Boolean).join('\n');
+    let t=`Legend:\n${ctx.slots('legend').map(c=>l(1,c)).join('\n')}\n\nChampion:\n${ctx.slots('champ').map(c=>l(1,c)).join('\n')}\n\nMainDeck:\n${z('main')}\n\nBattlefields:\n${ctx.slots('bf').map(c=>l(1,c)).join('\n')}\n\nRunes:\n${z('runes')}`;
+    if(ctx.sum(deck.zones.side))t+='\n\nSideboard:\n'+z('side');
+    return t;
+  },
   types:[['all','Tout'],['Unit','Unités'],['Spell','Sorts'],['Gear','Équipements'],['Rune','Runes'],['Legend','Légendes'],['Battlefield','Champs de bataille']],
   colors:RB_DOM,costMax:7,
   hideInAll:c=>c.t==='Legend'||c.t==='Battlefield',
@@ -366,6 +419,11 @@ D.register({
     return Object.values(out).filter(c=>c.t&&c.t!=='DON!!');
   },
   slots:[{k:'leader',label:'Leader',n:1,accepts:c=>c.t==='Leader'}],
+  importHelp:'onepiece.gg, Limitless (Partager → Copier en texte), OPTCG Sim, Egman : les listes « 4xOP01-016 » ou « 4 OP01-016 Nami » marchent.',
+  importExample:'1xOP01-001\n4xOP01-016\n4xOP01-013',
+  importKeys:c=>[c.num,c.n],
+  exportHelp:'Format OPTCG Sim / onepiece.gg (Leader en premier).',
+  exportText(deck,ctx){const L=ctx.slots('leader')[0];return (L?`1x${L.num}\n`:'')+Object.entries(deck.zones.main).map(([u,n])=>`${n}x${u}`).join('\n')},
   types:[['all','Tout'],['Leader','Leaders'],['Character','Personnages'],['Event','Événements'],['Stage','Lieux']],
   colors:OP_COL,costMax:8,
   hideInAll:c=>c.t==='Leader',

@@ -123,6 +123,7 @@ function renderList(){
       <button class="btn ${s.cards.length?'ghost':''}" id="dkDl">${s.cards.length?'↻ Mettre à jour les cartes':'⬇ Télécharger les cartes'}</button></div>`
       :`<div class="toggle" style="display:block"><b>🌐 Recherche en ligne</b><p class="note" style="margin:4px 0 0">Les cartes sont cherchées sur internet. Celles de tes decks restent disponibles hors connexion.</p></div>`}
     ${G.langs?`<div class="formats" style="margin-top:12px">${G.langs.map(([k,l,d])=>`<button class="fmt ${G.lang()===k?'on':''}" data-lg="${k}"><b>${l}</b><small>${d}</small></button>`).join('')}</div>`:''}
+    <button class="histbtn" id="dkImp" style="margin-top:12px">📥 Importer une liste<small>Moxfield, onepiece.gg…</small></button>
     <h2>Mes decks</h2>
     ${s.decks.length?s.decks.map(d=>{const first=Object.values(d.slots||{}).flat().map(card).find(Boolean),pb=has?problems(d):[];
       return `<button class="swd-deck" data-d="${d.id}">${first?imgTag(first):'<img alt="">'}<span><b>${esc(d.name)}</b>
@@ -130,6 +131,12 @@ function renderList(){
       <small class="${pb.length?'swd-ko':'swd-ok'}">${pb.length?'⚠️ '+pb.length+' point'+(pb.length>1?'s':'')+' à corriger':'✓ Deck valide'}</small></span></button>`}).join('')
       :'<div class="empty">Aucun deck pour l\'instant.</div>'}`;
   const dl=$('#dkDl');if(dl)dl.onclick=()=>download(false);
+  $('#dkImp').onclick=()=>{
+    if(G.mode==='download'&&!st().cards.length){toast('Télécharge d\'abord les cartes.',2500);return}
+    const keys=Object.keys(G.formats);
+    const go=f=>{const d=makeDeck(f);d.name='Deck importé';importInto(d,true)};
+    if(keys.length>1)deckShared.pickFormat(G.formats,G.defaultFormat||keys[0],go);else go(keys[0]);
+  };
   document.querySelectorAll('#dkListBody [data-lg]').forEach(b=>b.onclick=()=>{G.setLang(b.dataset.lg);if(G.localize)G.localize(st().cards);res.key='';renderList()});
   document.querySelectorAll('#dkListBody [data-d]').forEach(b=>b.onclick=()=>openDeck(b.dataset.d));
 }
@@ -140,10 +147,44 @@ function newDeck(){
   const keys=Object.keys(G.formats);
   if(keys.length>1)deckShared.pickFormat(G.formats,G.defaultFormat||keys[0],f=>newDeck2(f));else newDeck2(keys[0]);
 }
-function newDeck2(fmt){
+function makeDeck(fmt){
   const d={id:Date.now().toString(36),name:'Nouveau deck',format:fmt,slots:{},zones:{main:{},side:{}},updated:Date.now()};
   G.slots.forEach(x=>d.slots[x.k]=[]);(G.extraZones||[]).forEach(z=>d.zones[z.k]={});
-  st().decks.unshift(d);saveDecks();openDeck(d.id);
+  return d;
+}
+function newDeck2(fmt){const d=makeDeck(fmt);st().decks.unshift(d);saveDecks();openDeck(d.id)}
+
+/* ---------- Import / export ---------- */
+const SEC_SLOT=[[/command|compagn/,'cmd'],[/champion/,'champ'],[/legend/,'legend'],[/battlefield|champs de bataille/,'bf'],[/hero/,'hero'],[/leader/,'leader']];
+function importInto(d,isNew){
+  deckIO.importModal({title:isNew?'Importer une liste':'Importer (remplace le deck)',help:G.importHelp||'',placeholder:G.importExample||'4 Nom de la carte',
+    async onImport(text){
+      const entries=deckIO.parse(text);if(!entries.length)throw new Error('liste vide');
+      let found;
+      if(G.resolveImport)found=await G.resolveImport(entries);
+      else{const idx=deckIO.index(st().cards,c=>G.importKeys?G.importKeys(c):[c.n+' '+c.s,c.n]);found=entries.map(e=>deckIO.find(idx,e,G.importExtra))}
+      const prev=cur;cur=fixDeck(d);
+      d.slots={};G.slots.forEach(x=>d.slots[x.k]=[]);d.zones={main:{},side:{}};(G.extraZones||[]).forEach(z=>d.zones[z.k]={});
+      const added=[],missing=[];
+      entries.forEach((e,i)=>{const c=found[i];if(!c){missing.push(e);return}remember(c);place(d,c,e.qty,e.section);added.push(e.qty)});
+      if(isNew)st().decks.unshift(d);
+      d.updated=Date.now();saveDecks();cur=prev;closeModal();
+      if(isNew)openDeck(d.id);else{cur=d;res.key='';renderEdit()}
+      deckIO.report(added,missing);
+    }});
+}
+function place(d,c,qty,section){
+  const slots=G.slots.filter(x=>!x.formats||x.formats.includes(d.format)),c2=ctx();
+  const want=(SEC_SLOT.find(([re])=>re.test(section))||[])[1];
+  let sk=slots.find(x=>x.k===want&&x.accepts(c,d,c2));
+  if(!sk&&!G.zoneFor(c,d))sk=slots.find(x=>x.accepts(c,d,c2)&&d.slots[x.k].length<x.n)||slots.find(x=>x.accepts(c,d,c2));
+  if(sk&&!deckIO.isSide(section)){
+    const a=d.slots[sk.k];if(!a.includes(c.u)&&a.length<sk.n){a.push(c.u);qty--}
+    if(qty<=0||!G.zoneFor(c,d))return;
+  }
+  const z=deckIO.isSide(section)&&G.zoneFor(c,d)?'side':G.zoneFor(c,d);
+  if(!z)return;
+  d.zones[z][c.u]=(d.zones[z][c.u]||0)+qty;
 }
 function fixDeck(d){d.slots=d.slots||{};d.zones=d.zones||{main:{},side:{}};G.slots.forEach(x=>d.slots[x.k]=d.slots[x.k]||[]);(G.extraZones||[]).forEach(z=>d.zones[z.k]=d.zones[z.k]||{});d.zones.side=d.zones.side||{};return d}
 function openDeck(id){
@@ -323,20 +364,14 @@ function deckMenu(){
   openModal(`<h3>Options du deck</h3>
     <h2 style="margin-top:6px">Format</h2>
     <div class="dk-fmts">${Object.entries(G.formats).map(([k,v])=>`<button class="fmt ${cur.format===k?'on':''}" data-fm="${k}"><b>${esc(v.label)}</b><small>${esc(v.desc)}</small></button>`).join('')}</div>
-    <button class="btn ghost" id="dTxt">📋 Liste en texte (copier / partager)</button>
+    <button class="btn ghost" id="dTxt">📤 Exporter la liste</button>
+    <button class="btn ghost" id="dImp">📥 Importer une liste (remplace le deck)</button>
     <button class="btn ghost" id="dDup">⧉ Dupliquer le deck</button>
     <button class="btn red" id="dDel">🗑 Supprimer le deck</button>
     <button class="btn ghost" id="dClose">Fermer</button>`);
   document.querySelectorAll('#modal [data-fm]').forEach(b=>b.onclick=()=>{cur.format=b.dataset.fm;fixDeck(cur);touch();closeModal();res.key='';renderEdit()});
-  $('#dTxt').onclick=()=>{
-    const t=deckText();
-    openModal(`<h3>📋 Liste du deck</h3><textarea class="field" id="dT" readonly>${esc(t)}</textarea>
-      <button class="btn" id="dCopy">Copier</button><button class="btn ghost" id="dTClose">Fermer</button>`);
-    $('#dCopy').onclick=()=>{const ta=$('#dT');ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}
-      try{navigator.clipboard&&navigator.clipboard.writeText(t);ok=true}catch(e){}
-      toast(ok?'Liste copiée':'Sélectionne le texte pour le copier',1800)};
-    $('#dTClose').onclick=closeModal;
-  };
+  $('#dTxt').onclick=()=>deckIO.exportModal('Exporter la liste',G.exportText?G.exportText(cur,ctx()):deckText(),G.exportHelp||'');
+  $('#dImp').onclick=()=>importInto(cur,false);
   $('#dDup').onclick=()=>{const d=JSON.parse(JSON.stringify(cur));d.id=Date.now().toString(36);d.name+=' (copie)';st().decks.unshift(d);saveDecks();closeModal();openDeck(d.id)};
   $('#dDel').onclick=()=>{
     openModal(`<h3>Supprimer « ${esc(cur.name)} » ?</h3><p class="m">Ce deck sera effacé définitivement.</p>

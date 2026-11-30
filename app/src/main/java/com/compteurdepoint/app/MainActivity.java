@@ -76,7 +76,16 @@ public class MainActivity extends Activity {
                 boolean ok = false;
                 for (String p : FETCH_ALLOWED) if (url != null && url.startsWith(p)) ok = true;
                 if (!ok) { fetchResults.put(id, "ERR:adresse non autorisée"); return id; }
-                new Thread(() -> fetchResults.put(id, download(url))).start();
+                new Thread(() -> fetchResults.put(id, download(url, null))).start();
+                return id;
+            }
+            /** Même chose en POST avec un corps JSON (ex. recherche groupée de cartes Magic). */
+            @JavascriptInterface public int fetchPostStart(String url, String body) {
+                int id = fetchSeq.incrementAndGet();
+                boolean ok = false;
+                for (String p : FETCH_ALLOWED) if (url != null && url.startsWith(p)) ok = true;
+                if (!ok) { fetchResults.put(id, "ERR:adresse non autorisée"); return id; }
+                new Thread(() -> fetchResults.put(id, download(url, body))).start();
                 return id;
             }
             /** Résultat du téléchargement : null tant qu'il n'est pas fini, "ERR:..." en cas d'échec. */
@@ -90,7 +99,7 @@ public class MainActivity extends Activity {
     }
 
 
-    private static String download(String url) {
+    private static String download(String url, String body) {
         HttpURLConnection c = null;
         try {
             c = (HttpURLConnection) new URL(url).openConnection();
@@ -98,6 +107,14 @@ public class MainActivity extends Activity {
             c.setReadTimeout(90000);
             c.setRequestProperty("Accept", "application/json");
             c.setRequestProperty("User-Agent", "CompteurDePoint-Android");
+            if (body != null) {
+                c.setRequestMethod("POST");
+                c.setDoOutput(true);
+                c.setRequestProperty("Content-Type", "application/json");
+                java.io.OutputStream os = c.getOutputStream();
+                os.write(body.getBytes("UTF-8"));
+                os.close();
+            }
             int code = c.getResponseCode();
             if (code != 200) return "ERR:HTTP " + code;
             InputStream in = c.getInputStream();
