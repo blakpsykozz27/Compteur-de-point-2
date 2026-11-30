@@ -261,7 +261,7 @@ const LOR_INKS=[['Amber','#f0a500','Ambre'],['Amethyst','#7c3e8f','Améthyste'],
 const LOR_FMT={core:{label:'Core',desc:'60+ · 2 encres · rotation',lg:'core'},infinity:{label:'Infinity',desc:'60+ · 2 encres · tout',lg:'infinity'}};
 function lorTrim(c){
   const im=c.image_uris&&c.image_uris.digital||{},ty=c.type||[];
-  return {u:c.id,n:c.name,s:c.version||'',nEn:c.name,sEn:c.version||'',sc:String(c.set&&c.set.code||''),t:ty[0]||'',tn:ty.join(' · ')+(c.classifications&&c.classifications.length?' — '+c.classifications.join(', '):''),
+  return {str:c.strength,wil:c.willpower,lore:c.lore,u:c.id,n:c.name,s:c.version||'',nEn:c.name,sEn:c.version||'',sc:String(c.set&&c.set.code||''),t:ty[0]||'',tn:ty.join(' · ')+(c.classifications&&c.classifications.length?' — '+c.classifications.join(', '):''),
     cols:c.inks&&c.inks.length?c.inks:(c.ink?[c.ink]:[]),c:c.cost,
     stats:[c.strength!=null?'⚔'+c.strength:'',c.willpower!=null?'🛡'+c.willpower:'',c.lore?'◆'+c.lore:''].filter(Boolean).join(' '),
     txt:c.text||'',txtEn:c.text||'',im:im.normal||im.small||'',imEn:im.normal||im.small||'',set:'Set '+(c.set&&c.set.code||''),num:c.collector_number,
@@ -298,16 +298,23 @@ D.register({
          recevait le nom et l'image d'une autre.) */
       const inksOf=f=>String(f.color||'').split(/[-\/,&]+|\s+and\s+/i).map(x=>x.trim()).filter(Boolean).sort().join('|');
       const same=(f,c)=>(f.cost==null||+f.cost===+c.c)&&(!f.color||inksOf(f)===c.cols.slice().sort().join('|'));
+      /* 3e méthode : même extension, même encre, même coût et mêmes caractéristiques, et une seule carte possible */
+      const sig=c=>[c.sc,c.cols.slice().sort().join('|'),c.c,c.str,c.wil,c.lore].join('#');
+      const bySig={};list.forEach(c=>{const k=sig(c);(bySig[k]=bySig[k]||[]).push(c)});
+      const fsig=f=>[String(f.setCode),inksOf(f),f.cost,f.strength,f.willpower,f.lore].join('#');
       arr.forEach(f=>{if(!f.name)return;
         let c=null;
         if(f.id!=null&&enName[f.id])c=byKey[enName[f.id]]||null;
-        else{const x=by[String(f.setCode)+'-'+String(f.number)];if(x&&same(f,x))c=x}
+        if(!c){const x=by[String(f.setCode)+'-'+String(f.number)];if(x&&same(f,x))c=x}
+        if(!c){const g=bySig[fsig(f)];if(g&&g.length===1)c=g[0]}
         if(!c||c.nFr)return;
         c.nFr=f.name;c.sFr=f.version||'';c.txtFr=f.fullText||f.fullTextSections&&f.fullTextSections.join('\n')||'';
         c.imFr=f.images&&(f.images.full||f.images.thumbnail)||''});
     }catch(e){}
     prog(sets.length,sets.length);
     list.forEach(c=>c.tr2=1);
+    const nfr=list.filter(c=>c.nFr).length;
+    setTimeout(()=>toast(`🇫🇷 ${nfr} carte${nfr>1?'s':''} sur ${list.length} traduite${nfr>1?'s':''} en français`,3500),2600);
     return list;
   },
   /* Anciennes traductions (avant la correspondance stricte) : on les retire, elles peuvent être fausses */
