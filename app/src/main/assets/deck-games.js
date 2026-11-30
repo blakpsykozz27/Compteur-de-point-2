@@ -1,0 +1,350 @@
+/* ============================================================
+   Règles et sources de cartes de chaque jeu (versions test)
+   Magic · Flesh and Blood · Lorcana · Riftbound · One Piece
+   ============================================================ */
+"use strict";
+(function(){
+const D=window.deckCore,get=D.getJson,norm=D.norm;
+const has=(a,x)=>(a||[]).includes(x);
+const uniq=a=>[...new Set(a)];
+
+/* ======================= MAGIC (Scryfall, recherche en ligne) ======================= */
+const MTG_FMT={
+  standard:{label:'Standard',desc:'60 cartes · 4 ex.',sf:'standard',min:60,side:15},
+  pioneer:{label:'Pioneer',desc:'60 cartes · 4 ex.',sf:'pioneer',min:60,side:15},
+  modern:{label:'Modern',desc:'60 cartes · 4 ex.',sf:'modern',min:60,side:15},
+  legacy:{label:'Legacy',desc:'60 cartes · 4 ex.',sf:'legacy',min:60,side:15},
+  pauper:{label:'Pauper',desc:'Communes · 60 cartes',sf:'pauper',min:60,side:15},
+  commander:{label:'Commander',desc:'100 cartes · singleton',sf:'commander',total:100,cmd:true,side:0},
+  duel:{label:'Duel Commander',desc:'100 cartes · singleton',sf:'duel',total:100,cmd:true,side:0}
+};
+const MTG_TYPES=[['Creature','Créature'],['Planeswalker','Planeswalker'],['Battle','Bataille'],['Instant','Éphémère'],['Sorcery','Rituel'],['Artifact','Artefact'],['Enchantment','Enchantement'],['Land','Terrain']];
+let mtgLang=load('cdp_mtg_lang','fr');
+function mtgTrim(c){
+  const f=c.card_faces||[],img=(o,k)=>o&&o.image_uris&&o.image_uris[k];
+  const tl=c.type_line||(f[0]&&f[0].type_line)||'';
+  const t=(MTG_TYPES.find(x=>tl.includes(x[0]))||['Other','Autre']);
+  const name=c.printed_name||(f[0]&&f[0].printed_name&&f.map(x=>x.printed_name||x.name).join(' // '))||c.name;
+  const txt=c.printed_text||c.oracle_text||f.map(x=>(x.printed_text||x.oracle_text||'')).join('\n—\n');
+  const pt=c.power!=null?`${c.power}/${c.toughness}`:c.loyalty?`★${c.loyalty}`:(f[0]&&f[0].power!=null?`${f[0].power}/${f[0].toughness}`:'');
+  return {u:c.id,n:name,s:'',t:t[0],tn:c.printed_type_line||tl,cols:(c.colors||(f[0]&&f[0].colors)||[]).length?(c.colors||f[0].colors):['C'],
+    c:Math.round(c.cmc||0),stats:pt,txt,im:img(c,'normal')||img(f[0],'normal')||'',ib:img(f[1],'normal')||'',
+    set:(c.set||'').toUpperCase(),num:c.collector_number,key:norm(c.name),
+    leg:c.legalities||{},idn:c.color_identity||[],basic:/Basic/.test(tl)&&/Land/.test(tl),
+    cmd:(/Legendary/.test(tl)&&/Creature/.test(tl))||/can be your commander/i.test(c.oracle_text||''),
+    search:c.name+' '+tl};
+}
+const mtgLegal=(c,fm)=>c.leg[fm.sf]==='legal'||c.leg[fm.sf]==='restricted';
+function mtgIdentity(ctx){return uniq(ctx.slots('cmd').flatMap(c=>c.idn))}
+D.register({
+  id:'mtg',title:'Magic',sym:'✦',grad:['#3a2a12','#b8862e'],mode:'search',
+  note:'Version de test : cartes depuis Scryfall, la base de référence de Magic.',
+  langs:[['fr','Français','Cartes imprimées en français'],['en','English','Toutes les cartes']],
+  lang:()=>mtgLang,setLang:l=>{mtgLang=l;store('cdp_mtg_lang',l)},
+  formats:MTG_FMT,defaultFormat:'commander',
+  slots:[{k:'cmd',label:'Commandant',n:2,min:1,hint:'2 seulement avec Partenaire',formats:['commander','duel'],accepts:c=>c.cmd,unique:true}],
+  slotsCountCopies:true,
+  types:[['all','Tout'],...MTG_TYPES.map(([k,l])=>[k,l+'s'])],
+  colors:[['W','#f4ecd2','Blanc'],['U','#3d7fd6','Bleu'],['B','#2a2530','Noir'],['R','#d6402e','Rouge'],['G','#2e9150','Vert'],['C','#a9a9b3','Incolore']],
+  costMax:7,
+  groups:MTG_TYPES.map(([k,l])=>[k,l+'s',c=>c.t===k]),
+  zoneFor:()=> 'main',
+  async search(F,deck,ctx,sk,next){
+    const fm=MTG_FMT[deck.format];
+    if(!next){
+      const p=[];if(F.q.trim())p.push(F.q.trim());
+      p.push('f:'+fm.sf,'game:paper');
+      if(sk)p.push('is:commander');
+      else if(F.type!=='all')p.push('t:'+F.type.toLowerCase());
+      if(F.color)p.push(F.color==='C'?'c:c':'c:'+F.color.toLowerCase());
+      if(F.cost!=null)p.push(F.cost>=7?'mv>=7':'mv='+F.cost);
+      if(fm.cmd&&!sk){const id=mtgIdentity(ctx);if(ctx.slots('cmd').length)p.push(id.length?'id<='+id.join('').toLowerCase():'id:c')}
+      if(mtgLang==='fr')p.push('lang:fr');
+      next='https://api.scryfall.com/cards/search?order=name&unique=cards&q='+encodeURIComponent(p.join(' '));
+    }
+    let j;
+    try{j=await get(next)}catch(e){if(/404/.test(e.message))return {cards:[],next:null,total:0};throw e}
+    return {cards:(j.data||[]).map(mtgTrim),next:j.has_more?j.next_page:null,total:j.total_cards||0};
+  },
+  maxCopies:(c,deck)=>c.basic?null:MTG_FMT[deck.format].cmd?1:4,
+  issues(c,deck,ctx){
+    const fm=MTG_FMT[deck.format],out=[];
+    if(!mtgLegal(c,fm))out.push(['Hors format']);
+    if(fm.cmd&&ctx.slots('cmd').length){const id=mtgIdentity(ctx);if(c.idn.some(x=>!id.includes(x)))out.push(['Couleurs'])}
+    return out;
+  },
+  zoneStats(deck,ctx){
+    const fm=MTG_FMT[deck.format],m=ctx.sum(deck.zones.main),s=ctx.sum(deck.zones.side);
+    if(fm.cmd){const t=m+ctx.slots('cmd').length;return [[`🂠 ${t}/100`,t===100]]}
+    return [[`🂠 ${m}/${fm.min}`,m>=fm.min],[`Réserve ${s}/${fm.side}`,s<=fm.side]];
+  },
+  rules(deck,ctx){
+    const fm=MTG_FMT[deck.format],p=[],m=ctx.sum(deck.zones.main),s=ctx.sum(deck.zones.side);
+    const all=[...Object.keys(deck.zones.main),...Object.keys(deck.zones.side)].map(ctx.card).filter(Boolean);
+    if(fm.cmd){
+      const cm=ctx.slots('cmd');
+      if(!cm.length)p.push('Choisis ton commandant');
+      if(m+cm.length!==100)p.push(`Deck : ${m+cm.length}/100 cartes (commandant compris)`);
+      if(s)p.push('Pas de réserve en Commander');
+      const id=mtgIdentity(ctx),out=all.filter(c=>c.idn.some(x=>!id.includes(x)));
+      if(cm.length&&out.length)p.push(`Hors des couleurs du commandant : ${uniq(out.map(c=>c.n)).join(', ')}`);
+      cm.filter(c=>!mtgLegal(c,fm)).forEach(c=>p.push(`${c.n} n'est pas autorisé comme commandant`));
+    }else{
+      if(m<fm.min)p.push(`Deck : ${m}/${fm.min} cartes minimum`);
+      if(s>fm.side)p.push(`Réserve : ${s}/${fm.side} cartes maximum`);
+    }
+    const mx=fm.cmd?1:4,cnt={};
+    all.concat(fm.cmd?ctx.slots('cmd'):[]).forEach(c=>{if(!c.basic)cnt[c.key]=(cnt[c.key]||0)+((deck.zones.main[c.u]||0)+(deck.zones.side[c.u]||0)||1)});
+    Object.entries(cnt).forEach(([k,n])=>{if(n>mx){const c=all.find(x=>x.key===k)||{n:k};p.push(`${c.n} : ${n} exemplaires (max ${mx})`)}});
+    const ill=all.filter(c=>!mtgLegal(c,fm));
+    if(ill.length)p.push(`Interdites dans ce format : ${uniq(ill.map(c=>c.n)).join(', ')}`);
+    return p;
+  }
+});
+
+/* ======================= FLESH AND BLOOD (the-fab-cube) ======================= */
+const FAB_CLASSES=['Adjudicator','Assassin','Bard','Brute','Guardian','Illusionist','Mechanologist','Merchant','Necromancer','Ninja','Pirate','Ranger','Runeblade','Shapeshifter','Thief','Warrior','Wizard','Generic'];
+const FAB_TALENTS=['Chaos','Draconic','Earth','Elemental','Ice','Light','Lightning','Mystic','Revered','Reviled','Royal','Shadow'];
+const FAB_FMT={
+  blitz:{label:'Blitz',desc:'Héros jeune · 40 cartes · 2 ex.',min:40,max:40,pool:52,copies:2,young:true,lg:'blitz'},
+  cc:{label:'Classic Constructed',desc:'Héros adulte · 60+ · 3 ex.',min:60,pool:80,copies:3,young:false,lg:'cc'},
+  ll:{label:'Living Legend',desc:'Héros adulte · 60+ · 3 ex.',min:60,pool:80,copies:3,young:false,lg:'ll'}
+};
+const FAB_PITCH={'1':['#d6402e','Rouge'],'2':['#e9c440','Jaune'],'3':['#3d7fd6','Bleu']};
+const fabKind=c=>has(c.ty,'Hero')?'Hero':has(c.ty,'Weapon')?'Weapon':has(c.ty,'Equipment')?'Equipment':'Deck';
+function fabTrim(c){
+  const pr=(c.printings||[]).find(p=>p.image_url&&p.foiling==='S')||(c.printings||[]).find(p=>p.image_url)||{};
+  const ty=c.types||[];
+  const t=has(ty,'Hero')?'Hero':has(ty,'Weapon')?'Weapon':has(ty,'Equipment')?'Equipment':has(ty,'Attack')&&has(ty,'Action')?'Attack':has(ty,'Action')?'Action':has(ty,'Instant')?'Instant':has(ty,'Defense Reaction')||(has(ty,'Defense')&&has(ty,'Reaction'))?'DefRe':has(ty,'Attack Reaction')||(has(ty,'Attack')&&has(ty,'Reaction'))?'AtkRe':'Other';
+  const pw=c.power!==''?c.power:null,df=c.defense!==''?c.defense:null;
+  return {u:c.unique_id,n:c.name,s:'',ty,t,tn:c.type_text,cols:c.pitch?[c.pitch]:[],c:c.cost===''?null:c.cost,
+    stats:[pw!=null?'⚔'+pw:'',df!=null?'🛡'+df:'',c.health?'❤'+c.health:''].filter(Boolean).join(' '),
+    txt:c.functional_text_plain||'',im:pr.image_url||'',set:pr.set_id||'',num:pr.id||'',key:norm(c.name)+'|'+c.pitch,
+    young:has(ty,'Young'),
+    leg:{blitz:c.blitz_legal&&!c.blitz_banned,cc:c.cc_legal&&!c.cc_banned,ll:c.ll_legal&&!c.ll_banned},
+    ll:{blitz:!!c.blitz_living_legend,cc:!!c.cc_living_legend},search:c.type_text};
+}
+function fabAllowed(c,hero){
+  if(!hero)return true;
+  const words=[...FAB_CLASSES,...FAB_TALENTS].filter(w=>has(c.ty,w)&&w!=='Generic');
+  return words.every(w=>has(hero.ty,w));
+}
+D.register({
+  id:'fab',title:'Flesh and Blood',sym:'⚔',grad:['#3b0d0d','#a3262a'],mode:'download',
+  note:'Version de test : cartes depuis la base libre the-fab-cube (en anglais).',size:'Environ 4 Mo à télécharger une seule fois.',
+  formats:FAB_FMT,defaultFormat:'blitz',
+  async download(prog){
+    prog(0,1);
+    const j=await get('https://raw.githubusercontent.com/the-fab-cube/flesh-and-blood-cards/develop/json/english/card.json');
+    prog(1,1);
+    return (Array.isArray(j)?j:[]).filter(c=>!has(c.types,'Token')&&!has(c.types,'Mentor')||has(c.types,'Hero')).map(fabTrim);
+  },
+  slots:[{k:'hero',label:'Héros',n:1,accepts:(c,deck)=>c.t==='Hero'&&c.young===FAB_FMT[deck.format].young}],
+  types:[['all','Tout'],['Hero','Héros'],['Weapon','Armes'],['Equipment','Équipements'],['Attack','Attaques'],['Action','Actions'],['Instant','Instantanés'],['DefRe','Réactions déf.'],['AtkRe','Réactions att.']],
+  colors:[['1','#d6402e','Rouge'],['2','#e9c440','Jaune'],['3','#3d7fd6','Bleu']],
+  costMax:4,
+  hideInAll:c=>c.t==='Hero',
+  filterExtra:(c,deck,ctx,sk)=>sk?true:fabAllowed(c,ctx.slots('hero')[0]),
+  extraZones:[{k:'arena',label:'Armes et équipements'}],
+  groups:[['Attack','Attaques',c=>c.t==='Attack'],['Action','Actions',c=>c.t==='Action'],['Instant','Instantanés',c=>c.t==='Instant'],['DefRe','Réactions',c=>c.t==='DefRe'||c.t==='AtkRe']],
+  zoneFor:c=>c.t==='Hero'?null:(c.t==='Weapon'||c.t==='Equipment')?'arena':'main',
+  maxCopies:(c,deck)=>FAB_FMT[deck.format].copies,
+  issues(c,deck,ctx){
+    const fm=FAB_FMT[deck.format],o=[];
+    if(!c.leg[fm.lg])o.push(['Hors format']);
+    if(c.t==='Hero'&&c.ll[fm.lg])o.push(['Living Legend']);
+    if(c.t!=='Hero'&&!fabAllowed(c,ctx.slots('hero')[0]))o.push(['Classe']);
+    return o;
+  },
+  headExtra(deck,ctx){
+    const m=Object.keys(deck.zones.main).map(ctx.card).filter(Boolean),q=c=>deck.zones.main[c.u];
+    const p=['1','2','3'].map(k=>[k,m.filter(c=>has(c.cols,k)).reduce((a,c)=>a+q(c),0)]).filter(x=>x[1]);
+    return p.length?`<div class="dk-zone">${p.map(([k,n])=>`<span class="dk-chip" style="background:${FAB_PITCH[k][0]}">${FAB_PITCH[k][1]} ${n}</span>`).join('')}</div>`:'';
+  },
+  zoneStats(deck,ctx){
+    const fm=FAB_FMT[deck.format],m=ctx.sum(deck.zones.main),a=ctx.sum(deck.zones.arena),s=ctx.sum(deck.zones.side);
+    return [[`🂠 ${m}/${fm.max||fm.min+'+'}`,fm.max?m===fm.max:m>=fm.min],[`⚔ ${a}`,true],[`Pool ${m+a+s}/${fm.pool}`,m+a+s<=fm.pool]];
+  },
+  rules(deck,ctx){
+    const fm=FAB_FMT[deck.format],p=[],h=ctx.slots('hero')[0];
+    const m=ctx.sum(deck.zones.main),a=ctx.sum(deck.zones.arena),s=ctx.sum(deck.zones.side);
+    if(!h)p.push('Choisis ton héros');
+    else{if(h.young!==fm.young)p.push(fm.young?'Le Blitz demande un héros jeune':'Ce format demande un héros adulte');
+      if(!h.leg[fm.lg]&&!(deck.format==='ll'))p.push(`${h.n} n'est pas autorisé dans ce format`);
+      if(h.ll[fm.lg])p.push(`${h.n} est Living Legend : interdit dans ce format`)}
+    if(fm.max&&m!==fm.max)p.push(`Deck : ${m}/${fm.max} cartes exactement`);
+    if(!fm.max&&m<fm.min)p.push(`Deck : ${m}/${fm.min} cartes minimum`);
+    if(m+a+s>fm.pool)p.push(`Pool : ${m+a+s}/${fm.pool} cartes maximum (deck + armes, équipements, réserve)`);
+    const all=['main','arena','side'].flatMap(z=>Object.keys(deck.zones[z]).map(u=>[ctx.card(u),deck.zones[z][u]])).filter(x=>x[0]);
+    const cnt={};all.forEach(([c,n])=>cnt[c.key]=(cnt[c.key]||0)+n);
+    Object.entries(cnt).forEach(([k,n])=>{if(n>fm.copies){const c=all.find(x=>x[0].key===k)[0];p.push(`${c.n} (${(FAB_PITCH[c.cols[0]]||['','—'])[1]}) : ${n} exemplaires (max ${fm.copies})`)}});
+    const cls=all.filter(([c])=>!fabAllowed(c,h)).map(([c])=>c.n);if(cls.length)p.push(`Pas de la classe du héros : ${uniq(cls).join(', ')}`);
+    const ill=all.filter(([c])=>!c.leg[fm.lg]).map(([c])=>c.n);if(ill.length)p.push(`Interdites dans ce format : ${uniq(ill).join(', ')}`);
+    return p;
+  }
+});
+
+/* ======================= LORCANA (Lorcast) ======================= */
+const LOR_INKS=[['Amber','#f0a500','Ambre'],['Amethyst','#7c3e8f','Améthyste'],['Emerald','#2a8934','Émeraude'],['Ruby','#c8102e','Rubis'],['Sapphire','#0089c4','Saphir'],['Steel','#8c9399','Acier']];
+const LOR_FMT={core:{label:'Core',desc:'60+ · 2 encres · rotation',lg:'core'},infinity:{label:'Infinity',desc:'60+ · 2 encres · tout',lg:'infinity'}};
+function lorTrim(c){
+  const im=c.image_uris&&c.image_uris.digital||{},ty=c.type||[];
+  return {u:c.id,n:c.name,s:c.version||'',t:ty[0]||'',tn:ty.join(' · ')+(c.classifications&&c.classifications.length?' — '+c.classifications.join(', '):''),
+    cols:c.inks&&c.inks.length?c.inks:(c.ink?[c.ink]:[]),c:c.cost,
+    stats:[c.strength!=null?'⚔'+c.strength:'',c.willpower!=null?'🛡'+c.willpower:'',c.lore?'◆'+c.lore:''].filter(Boolean).join(' '),
+    txt:c.text||'',im:im.normal||im.small||'',set:'Set '+(c.set&&c.set.code||''),num:c.collector_number,
+    key:norm(c.name)+'|'+norm(c.version),leg:{core:(c.legalities||{}).core==='legal',infinity:(c.legalities||{}).infinity!=='banned'},
+    ink:c.inkwell,search:(c.classifications||[]).join(' ')+' '+(c.keywords||[]).join(' ')};
+}
+const lorInks=(deck,ctx)=>uniq(Object.keys(deck.zones.main).map(ctx.card).filter(Boolean).flatMap(c=>c.cols));
+D.register({
+  id:'lor',title:'Lorcana',sym:'❖',grad:['#0c2430','#1c8fa8'],mode:'download',
+  note:'Version de test : cartes depuis Lorcast, la base communautaire de Lorcana (en anglais).',size:'Quelques Mo à télécharger une seule fois.',
+  formats:LOR_FMT,defaultFormat:'core',
+  async download(prog){
+    const sets=(await get('https://api.lorcast.com/v0/sets')).results||[],out={};
+    for(let i=0;i<sets.length;i++){
+      prog(i,sets.length);
+      let j=await get('https://api.lorcast.com/v0/sets/'+encodeURIComponent(sets[i].id)+'/cards');
+      if(!Array.isArray(j))j=j.results||j.data||[];
+      j.forEach(c=>{const t=lorTrim(c),k=t.key;if(!out[k]||(+t.num<+out[k].num&&/^\d/.test(sets[i].code)))out[k]=t});
+    }
+    prog(sets.length,sets.length);
+    return Object.values(out);
+  },
+  slots:[],
+  types:[['all','Tout'],['Character','Personnages'],['Action','Actions'],['Item','Objets'],['Location','Lieux']],
+  colors:LOR_INKS,costMax:8,
+  groups:[['Character','Personnages',c=>c.t==='Character'],['Action','Actions',c=>c.t==='Action'],['Item','Objets',c=>c.t==='Item'],['Location','Lieux',c=>c.t==='Location']],
+  zoneFor:()=> 'main',maxCopies:()=>4,
+  issues(c,deck,ctx){
+    const o=[];if(!c.leg[LOR_FMT[deck.format].lg])o.push(['Hors format']);
+    const ink=lorInks(deck,ctx);if(ink.length>=2&&c.cols.some(x=>!ink.includes(x)))o.push(['3e encre']);
+    if(c.ink)o.push(['Encrable','info']);
+    return o;
+  },
+  headExtra(deck,ctx){const ink=lorInks(deck,ctx);return ink.length?`<div class="dk-zone">${ink.map(k=>{const x=LOR_INKS.find(y=>y[0]===k)||[k,'#777',k];return `<span class="dk-chip" style="background:${x[1]};color:#fff">${x[2]}</span>`}).join('')}</div>`:''},
+  deckInfo(deck,ctx){const m=Object.keys(deck.zones.main).map(ctx.card).filter(Boolean);return 'Encrables : '+m.filter(c=>c.ink).reduce((a,c)=>a+deck.zones.main[c.u],0)},
+  zoneStats(deck,ctx){const m=ctx.sum(deck.zones.main);return [[`🂠 ${m}/60`,m>=60]]},
+  rules(deck,ctx){
+    const fm=LOR_FMT[deck.format],p=[],m=ctx.sum(deck.zones.main);
+    if(m<60)p.push(`Deck : ${m}/60 cartes minimum`);
+    const ink=lorInks(deck,ctx);if(ink.length>2)p.push(`${ink.length} encres (2 maximum)`);
+    const all=Object.keys(deck.zones.main).map(ctx.card).filter(Boolean),cnt={};
+    all.forEach(c=>cnt[c.key]=(cnt[c.key]||0)+deck.zones.main[c.u]+(deck.zones.side[c.u]||0));
+    Object.entries(cnt).forEach(([k,n])=>{if(n>4){const c=all.find(x=>x.key===k);p.push(`${c.n} – ${c.s} : ${n} exemplaires (max 4)`)}});
+    const ill=all.filter(c=>!c.leg[fm.lg]);if(ill.length)p.push(`Interdites dans ce format : ${uniq(ill.map(c=>c.n+' – '+c.s)).join(', ')}`);
+    return p;
+  }
+});
+
+/* ======================= RIFTBOUND (Riftcodex) ======================= */
+const RB_DOM=[['Fury','#d6402e','Fureur'],['Calm','#3aa66a','Calme'],['Mind','#2f7ec2','Esprit'],['Body','#e8862c','Corps'],['Chaos','#7d4aa8','Chaos'],['Order','#d9b23a','Ordre']];
+function rbTrim(c){
+  const cl=c.classification||{},a=c.attributes||{},nm=(c.name||'').split(' - ');
+  return {u:c.id,n:nm[0],s:nm.slice(1).join(' - '),t:cl.type||'',sup:cl.supertype||'',tn:[cl.supertype,cl.type].filter(Boolean).join(' '),
+    cols:cl.domain||[],c:a.energy,stats:[a.might!=null?'💪'+a.might:'',a.power!=null?'⚡'+a.power:''].filter(Boolean).join(' '),
+    txt:(c.text&&c.text.plain)||'',im:(c.media&&c.media.image_url)||'',set:(c.set&&c.set.set_id)||'',num:c.collector_number,
+    key:norm(c.name),tags:c.tags||[],search:(c.tags||[]).join(' ')};
+}
+const rbLegend=ctx=>ctx.slots('legend')[0];
+const rbDomOk=(c,L)=>!L||!c.cols.length||c.cols.every(d=>L.cols.includes(d));
+D.register({
+  id:'rb',title:'Riftbound',sym:'⬢',grad:['#0a1a33','#1f9fb8'],mode:'download',
+  note:'Version de test : cartes depuis Riftcodex, la base communautaire de Riftbound (en anglais).',size:'Quelques Mo à télécharger une seule fois.',
+  formats:{constructed:{label:'Construit',desc:'40 cartes · 12 runes · 3 champs'}},
+  async download(prog){
+    let page=1,pages=1;const out={};
+    do{
+      const j=await get('https://api.riftcodex.com/cards?size=100&page='+page);
+      pages=j.pages||1;prog(page,pages);
+      (j.items||[]).forEach(c=>{const m=c.metadata||{};if(m.alternate_art||m.overnumbered||m.signature)return;
+        const t=rbTrim(c);if(t.sup==='Token'||/token/i.test(t.t))return;if(!out[t.key])out[t.key]=t});
+      page++;
+    }while(page<=pages);
+    return Object.values(out);
+  },
+  slots:[
+    {k:'legend',label:'Légende',n:1,accepts:c=>c.t==='Legend'},
+    {k:'champ',label:'Champion choisi',n:1,hint:'unité champion de ta Légende',accepts:(c,deck,ctx)=>{const L=rbLegend(ctx);return c.t==='Unit'&&c.sup==='Champion'&&(!L||c.tags.some(t=>L.tags.includes(t)))}},
+    {k:'bf',label:'Champ de bataille',n:3,unique:true,accepts:c=>c.t==='Battlefield'}
+  ],
+  slotsCountCopies:true,
+  types:[['all','Tout'],['Unit','Unités'],['Spell','Sorts'],['Gear','Équipements'],['Rune','Runes'],['Legend','Légendes'],['Battlefield','Champs de bataille']],
+  colors:RB_DOM,costMax:7,
+  hideInAll:c=>c.t==='Legend'||c.t==='Battlefield',
+  filterExtra:(c,deck,ctx,sk)=>sk&&sk.k!=='champ'?true:rbDomOk(c,rbLegend(ctx)),
+  extraZones:[{k:'runes',label:'Runes'}],
+  groups:[['Unit','Unités',c=>c.t==='Unit'],['Spell','Sorts',c=>c.t==='Spell'],['Gear','Équipements',c=>c.t==='Gear']],
+  zoneFor:c=>(c.t==='Legend'||c.t==='Battlefield')?null:c.t==='Rune'?'runes':'main',
+  maxCopies:c=>c.t==='Rune'?null:3,
+  issues(c,deck,ctx){const o=[];if(!rbDomOk(c,rbLegend(ctx)))o.push(['Domaine']);if(c.sup==='Signature')o.push(['Signature','info']);return o},
+  headExtra(deck,ctx){const L=rbLegend(ctx);return L?`<div class="dk-zone">${L.cols.map(k=>{const x=RB_DOM.find(y=>y[0]===k)||[k,'#777',k];return `<span class="dk-chip" style="background:${x[1]};color:#fff">${x[2]}</span>`}).join('')}</div>`:''},
+  zoneStats(deck,ctx){const m=ctx.sum(deck.zones.main)+ctx.slots('champ').length,r=ctx.sum(deck.zones.runes);return [[`🂠 ${m}/40`,m===40],[`Runes ${r}/12`,r===12]]},
+  rules(deck,ctx){
+    const p=[],L=rbLegend(ctx),ch=ctx.slots('champ')[0],bf=ctx.slots('bf');
+    if(!L)p.push('Choisis ta Légende');
+    if(!ch)p.push('Choisis ton champion');else if(L&&!ch.tags.some(t=>L.tags.includes(t)))p.push(`${ch.n} ne correspond pas à ta Légende`);
+    if(bf.length!==3)p.push(`Champs de bataille : ${bf.length}/3`);
+    const m=ctx.sum(deck.zones.main)+(ch?1:0),r=ctx.sum(deck.zones.runes);
+    if(m!==40)p.push(`Deck : ${m}/40 cartes (champion compris)`);
+    if(r!==12)p.push(`Runes : ${r}/12`);
+    const all=['main','side'].flatMap(z=>Object.keys(deck.zones[z]).map(u=>[ctx.card(u),deck.zones[z][u]])).filter(x=>x[0]);
+    const cnt={};all.forEach(([c,n])=>cnt[c.key]=(cnt[c.key]||0)+n);if(ch)cnt[ch.key]=(cnt[ch.key]||0)+1;
+    Object.entries(cnt).forEach(([k,n])=>{if(n>3){const c=(all.find(x=>x[0].key===k)||[ch])[0];p.push(`${c.n} : ${n} exemplaires (max 3)`)}});
+    const sig=all.filter(([c])=>c.sup==='Signature').reduce((a,[,n])=>a+n,0);if(sig>3)p.push(`${sig} cartes Signature (max 3)`);
+    if(L){const bad=all.concat(Object.keys(deck.zones.runes).map(u=>[ctx.card(u),1])).filter(([c])=>c&&!rbDomOk(c,L)).map(([c])=>c.n);
+      if(bad.length)p.push(`Hors des domaines de ta Légende : ${uniq(bad).join(', ')}`);
+      const sg=all.filter(([c])=>c.sup==='Signature'&&!c.tags.some(t=>L.tags.includes(t))).map(([c])=>c.n);
+      if(sg.length)p.push(`Signature d'un autre champion : ${uniq(sg).join(', ')}`)}
+    return p;
+  }
+});
+
+/* ======================= ONE PIECE (OPTCG API) ======================= */
+const OP_COL=[['Red','#d23b32','Rouge'],['Green','#2e9c5c','Vert'],['Blue','#2a6fc4','Bleu'],['Purple','#7b4aa0','Violet'],['Black','#2b2b30','Noir'],['Yellow','#e9c440','Jaune']];
+function opTrim(c){
+  const ty=c.card_type||'';
+  return {u:c.card_set_id,n:(c.card_name||'').replace(/\s*\(.*$/,''),s:'',t:ty,tn:ty+(c.sub_types?' — '+c.sub_types:''),cols:(c.card_color||'').split(/\s+/).filter(Boolean),
+    c:c.card_cost!=null?+c.card_cost:null,stats:[c.card_power?'⚔'+c.card_power:'',c.counter_amount?'+'+c.counter_amount:'',c.life?'❤'+c.life:''].filter(Boolean).join(' '),
+    txt:c.card_text||'',im:c.card_image||'',set:c.set_id||'',num:c.card_set_id,key:c.card_set_id,search:(c.sub_types||'')+' '+(c.attribute||'')};
+}
+const opLeader=ctx=>ctx.slots('leader')[0];
+const opColOk=(c,L)=>!L||c.cols.some(x=>L.cols.includes(x));
+D.register({
+  id:'op',title:'One Piece',sym:'☠',grad:['#3a0d0d','#d4402f'],mode:'download',
+  note:'Version de test : cartes depuis OPTCG API (version anglaise du jeu).',size:'Environ 6 Mo à télécharger une seule fois.',
+  formats:{standard:{label:'Standard',desc:'1 Leader · 50 cartes · 4 ex.'}},
+  async download(prog){
+    const urls=['allSetCards','allSTCards','allPromoCards'],out={};
+    for(let i=0;i<urls.length;i++){
+      prog(i,urls.length);
+      let j;try{j=await get('https://optcgapi.com/api/'+urls[i]+'/')}catch(e){if(i===0)throw e;continue}
+      (Array.isArray(j)?j:[]).forEach(c=>{if(!c.card_set_id)return;const alt=/\((Parallel|Alternate|Manga|SP|Box)/i.test(c.card_name||'');
+        if(!out[c.card_set_id]||(!alt&&out[c.card_set_id].alt)){const t=opTrim(c);t.alt=alt;out[c.card_set_id]=t}});
+    }
+    prog(urls.length,urls.length);
+    return Object.values(out).filter(c=>c.t&&c.t!=='DON!!');
+  },
+  slots:[{k:'leader',label:'Leader',n:1,accepts:c=>c.t==='Leader'}],
+  types:[['all','Tout'],['Leader','Leaders'],['Character','Personnages'],['Event','Événements'],['Stage','Lieux']],
+  colors:OP_COL,costMax:8,
+  hideInAll:c=>c.t==='Leader',
+  filterExtra:(c,deck,ctx,sk)=>sk?true:opColOk(c,opLeader(ctx)),
+  groups:[['Character','Personnages',c=>c.t==='Character'],['Event','Événements',c=>c.t==='Event'],['Stage','Lieux',c=>c.t==='Stage']],
+  zoneFor:c=>c.t==='Leader'?null:'main',maxCopies:()=>4,
+  issues(c,deck,ctx){return opColOk(c,opLeader(ctx))?[]:[['Couleur']]},
+  headExtra(deck,ctx){const L=opLeader(ctx);return L?`<div class="dk-zone">${L.cols.map(k=>{const x=OP_COL.find(y=>y[0]===k)||[k,'#777',k];return `<span class="dk-chip" style="background:${x[1]};color:#fff">${x[2]}</span>`}).join('')}<span class="dk-chip" style="background:#e8b84a">DON!! ×10</span></div>`:''},
+  deckInfo(deck,ctx){const m=Object.keys(deck.zones.main).map(ctx.card).filter(Boolean);return 'Contre +1000/+2000 : '+m.filter(c=>/\+\d/.test(c.stats)).reduce((a,c)=>a+deck.zones.main[c.u],0)},
+  zoneStats(deck,ctx){const m=ctx.sum(deck.zones.main);return [[`🂠 ${m}/50`,m===50]]},
+  rules(deck,ctx){
+    const p=[],L=opLeader(ctx),m=ctx.sum(deck.zones.main);
+    if(!L)p.push('Choisis ton Leader');
+    if(m!==50)p.push(`Deck : ${m}/50 cartes exactement`);
+    const all=Object.keys(deck.zones.main).map(ctx.card).filter(Boolean);
+    all.forEach(c=>{const n=deck.zones.main[c.u]+(deck.zones.side[c.u]||0);if(n>4)p.push(`${c.n} (${c.num}) : ${n} exemplaires (max 4)`)});
+    if(L){const bad=all.filter(c=>!opColOk(c,L)).map(c=>c.n);if(bad.length)p.push(`Pas aux couleurs du Leader : ${uniq(bad).join(', ')}`)}
+    return p;
+  }
+});
+})();
