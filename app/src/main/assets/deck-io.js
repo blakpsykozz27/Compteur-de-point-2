@@ -133,3 +133,15 @@ const cardDB={
 window.cardDB=cardDB;
 window.deckIO={parse,index,find,norm,isSide,importModal,report,exportModal};
 })();
+
+/* Images One Piece : si le site officiel refuse l'image, on essaie OPTCG API,
+   puis on dessine une carte de remplacement avec le code. */
+document.addEventListener('error',e=>{
+  const img=e.target;if(!img||img.tagName!=='IMG')return;
+  const src=img.getAttribute('src')||'';
+  let m=src.match(/onepiece-cardgame\.com\/images\/cardlist\/card\/([A-Z0-9]+-\d{3})/i);
+  if(m){img.src='https://optcgapi.com/media/static/Card_Images/'+m[1].toUpperCase()+'.jpg';return}
+  m=src.match(/optcgapi\.com\/.*\/([A-Z0-9]+-\d{3})\.jpg/i);
+  if(m){const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 63 88"><rect width="63" height="88" rx="4" fill="#3a0d0d"/><text x="31.5" y="40" fill="#f3c969" font-family="sans-serif" font-size="9" font-weight="bold" text-anchor="middle">☠</text><text x="31.5" y="54" fill="#fff" font-family="sans-serif" font-size="7.5" text-anchor="middle">${m[1].toUpperCase()}</text></svg>`;
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}
+},true);
