@@ -69,12 +69,29 @@ D.register({
       if(F.color)p.push(F.color==='C'?'c:c':'c:'+F.color.toLowerCase());
       if(F.cost!=null)p.push(F.cost>=7?'mv>=7':'mv='+F.cost);
       if(fm.cmd&&!sk){const id=mtgIdentity(ctx);if(ctx.slots('cmd').length)p.push(id.length?'id<='+id.join('').toLowerCase():'id:c')}
-      if(mtgLang==='fr')p.push('lang:fr');
+      /* en français : la version française si elle existe, sinon l'anglaise (Secret Lair, cartes jamais traduites…) */
+      if(mtgLang==='fr')p.push('(lang:fr or (lang:en -in:fr))');
       next='https://api.scryfall.com/cards/search?order=name&unique=cards&q='+encodeURIComponent(p.join(' '));
     }
     let j;
-    try{j=await get(next)}catch(e){if(/404/.test(e.message))return {cards:[],next:null,total:0};throw e}
+    try{j=await get(next)}catch(e){
+      if(/404/.test(e.message))return {cards:[],next:null,total:0};
+      if(/lang%3Aen%20-in%3Afr/.test(next)){try{j=await get(next.replace(encodeURIComponent('(lang:fr or (lang:en -in:fr))'),'lang%3Afr'))}catch(e2){if(/404/.test(e2.message))return {cards:[],next:null,total:0};throw e2}}
+      else throw e;
+    }
     return {cards:(j.data||[]).map(mtgTrim),next:j.has_more?j.next_page:null,total:j.total_cards||0};
+  },
+  /* Toutes les illustrations d'une carte (éditions, Secret Lair, versions alternatives…) */
+  async printings(c){
+    const q='!"'+(c.en||c.n).replace(/"/g,'')+'" game:paper'+(mtgLang==='fr'?' (lang:fr or lang:en)':'');
+    let next='https://api.scryfall.com/cards/search?order=released&dir=desc&unique=prints&include_extras=true&include_variations=true&q='+encodeURIComponent(q);
+    const out=[];
+    for(let i=0;i<4&&next;i++){
+      let j;try{j=await get(next)}catch(e){if(/404/.test(e.message))break;throw e}
+      (j.data||[]).forEach(x=>{const t=mtgTrim(x);t.setName=x.set_name||'';t.lang=x.lang;if(t.im)out.push(t)});
+      next=j.has_more?j.next_page:null;
+    }
+    return out;
   },
   importHelp:'Moxfield : Plus → Exporter → Copier en texte. Archidekt, MTG Arena et MTGO marchent aussi. Les cartes sont cherchées sur Scryfall (connexion nécessaire).',
   importExample:'Commander\n1 Atraxa, Praetors\' Voice\n\nDeck\n1 Sol Ring\n36 Forest',
@@ -111,7 +128,7 @@ D.register({
   zoneStats(deck,ctx){
     const fm=MTG_FMT[deck.format],m=ctx.sum(deck.zones.main),s=ctx.sum(deck.zones.side);
     if(fm.cmd){const t=m+ctx.slots('cmd').length;return [[`🂠 ${t}/${fm.total}`,t===fm.total]]}
-    return [[`🂠 ${m}/${fm.min}`,m>=fm.min],[`Réserve ${s}/${fm.side}`,s<=fm.side]];
+    return [[`🂠 ${m}/${fm.min}`,m>=fm.min],[`Sideboard ${s}/${fm.side}`,s<=fm.side]];
   },
   rules(deck,ctx){
     const fm=MTG_FMT[deck.format],p=[],m=ctx.sum(deck.zones.main),s=ctx.sum(deck.zones.side);
@@ -120,13 +137,13 @@ D.register({
       const cm=ctx.slots('cmd');
       if(!cm.length)p.push('Choisis ton commandant');
       if(m+cm.length!==fm.total)p.push(`Deck : ${m+cm.length}/${fm.total} cartes (commandant compris)`);
-      if(s)p.push('Pas de réserve en Commander');
+      if(s)p.push('Pas de sideboard en Commander');
       const id=mtgIdentity(ctx),out=all.filter(c=>c.idn.some(x=>!id.includes(x)));
       if(cm.length&&out.length)p.push(`Hors des couleurs du commandant : ${uniq(out.map(c=>c.n)).join(', ')}`);
       cm.filter(c=>!mtgLegal(c,fm)).forEach(c=>p.push(`${c.n} n'est pas autorisé comme commandant`));
     }else{
       if(m<fm.min)p.push(`Deck : ${m}/${fm.min} cartes minimum`);
-      if(s>fm.side)p.push(`Réserve : ${s}/${fm.side} cartes maximum`);
+      if(s>fm.side)p.push(`Sideboard : ${s}/${fm.side} cartes maximum`);
     }
     const mx=fm.cmd?1:4,cnt={};
     all.forEach(c=>{if(c.leg[fm.sf]==='restricted'){const n=(deck.zones.main[c.u]||0)+(deck.zones.side[c.u]||0);if(n>1)p.push(`${c.n} est restreinte : 1 exemplaire maximum`)}});

@@ -99,6 +99,12 @@ function ensure(){
 .dk-game b{display:block;font-size:17px}.dk-game small{opacity:.8;font-size:12.5px}
 .dk-game i{font-style:normal;font-size:28px;width:36px;text-align:center}
 .dk-load{text-align:center;color:var(--muted);padding:20px}
+.dk-arts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:58vh;overflow:auto;margin-bottom:10px}
+.dk-arts button{padding:0;border-radius:8px;overflow:hidden;background:var(--panel);border:2px solid transparent;text-align:left}
+.dk-arts button.on{border-color:var(--gold)}
+.dk-arts img{width:100%;aspect-ratio:63/88;object-fit:cover;display:block}
+.dk-arts span{display:block;padding:4px 5px;font-size:11px;font-weight:800;line-height:1.2}
+.dk-arts small{display:block;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dk-addz{align-items:center}.dk-addz span{color:var(--muted);font-size:12.5px;font-weight:700;margin-right:2px}
 .dk-views{margin:0 0 8px}
 .dk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
@@ -435,8 +441,10 @@ function zoom(c){
     ${imgTag(c,'class="swd-big"')}${c.ib?`<img class="swd-big" src="${esc(c.ib)}" alt="">`:''}
     ${c.txt?`<div class="swd-txt">${esc(c.txt)}</div>`:''}
     ${zs.map(([k,l])=>`<div class="dk-zl"><span>${l}</span><div class="swd-pm"><button data-zz="${k}" data-d="-1">−</button><b>${cur.zones[k][c.u]||0}</b><button data-zz="${k}" data-d="1">+</button></div></div>`).join('')}
+    ${G.printings&&inDeck(c.u)?'<button class="btn ghost" id="zArt">🎨 Choisir l\'illustration</button>':''}
     <button class="btn ghost" id="zCover">${cur.cover===c.u?'⭐ Image du deck':'☆ Utiliser comme image du deck'}</button>
     <button class="btn ghost" id="zClose">Fermer</button>`);
+  const za=$('#zArt');if(za)za.onclick=()=>artPicker(c);
   $('#zCover').onclick=()=>{cur.cover=cur.cover===c.u?null:c.u;touch();toast(cur.cover?'⭐ Image du deck choisie':'Image du deck automatique',1600);zoom(c)};
   document.querySelectorAll('#modal [data-zz]').forEach(b=>b.onclick=()=>{
     const zk=b.dataset.zz,d=+b.dataset.d,zo=cur.zones[zk],n=(zo[c.u]||0)+d;
@@ -445,6 +453,32 @@ function zoom(c){
     touch();vibrate(6);const y=$('#dkBody').scrollTop;renderEdit();$('#dkBody').scrollTop=y;zoom(c);
   });
   $('#zClose').onclick=closeModal;
+}
+/* ---------- Choix de l'illustration (Magic) ---------- */
+const inDeck=u=>Object.values(cur.slots).some(a=>a.includes(u))||Object.values(cur.zones).some(z=>z[u]);
+async function artPicker(c){
+  openModal(`<h3>🎨 ${esc(c.n)}</h3><p class="m">Chargement des illustrations…</p><div class="dk-load">⏳</div><button class="btn ghost" id="aClose">Annuler</button>`);
+  $('#aClose').onclick=()=>zoom(c);
+  let list;
+  try{list=await G.printings(c)}catch(e){
+    openModal(`<h3>🎨 ${esc(c.n)}</h3><div class="empty">Impossible de charger les illustrations.<br>Vérifie ta connexion.</div><button class="btn ghost" id="aClose">Retour</button>`);
+    $('#aClose').onclick=()=>zoom(c);return;
+  }
+  if(!document.getElementById('aClose'))return;
+  if(!list.some(x=>x.u===c.u))list.unshift(c);
+  openModal(`<h3>🎨 ${esc(c.n)}</h3><p class="m">${list.length} illustration${list.length>1?'s':''} · touche celle que tu veux</p>
+    <div class="dk-arts">${list.map(x=>`<button class="${x.u===c.u?'on':''}" data-art="${x.u}"><img src="${esc(x.im)}" alt="" loading="lazy"><span>${esc(x.set)} ${esc(x.num||'')}${x.lang&&x.lang!=='en'?' · '+esc(x.lang.toUpperCase()):''}<small>${esc(x.setName||'')}</small></span></button>`).join('')}</div>
+    <button class="btn ghost" id="aClose">Retour</button>`);
+  $('#aClose').onclick=()=>zoom(c);
+  document.querySelectorAll('#modal [data-art]').forEach(b=>b.onclick=()=>{
+    const n=list.find(x=>x.u===b.dataset.art);if(!n||n.u===c.u){zoom(c);return}
+    remember(n);swapPrint(c.u,n.u);touch();renderEdit();toast('🎨 Illustration changée',1500);zoom(n);
+  });
+}
+function swapPrint(a,b){
+  Object.values(cur.slots).forEach(arr=>arr.forEach((u,i)=>{if(u===a)arr[i]=b}));
+  Object.values(cur.zones).forEach(z=>{if(z[a]){z[b]=(z[b]||0)+z[a];delete z[a]}});
+  if(cur.cover===a)cur.cover=b;
 }
 function deckText(){
   const line=(n,c)=>`${n} ${c.n}${c.s?' - '+c.s:''}${c.set?` (${c.set}${c.num?' '+c.num:''})`:''}`;
