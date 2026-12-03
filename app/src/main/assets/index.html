@@ -1404,6 +1404,7 @@ function resetModal(){
 
 /* Bouton retour Android */
 window.handleBack=function(){
+  if(window.swdPeekOpen&&swdPeekOpen()){swdPeekHide();return true}
   if(!modalOv.classList.contains('show')&&window.swdBack&&swdBack())return true;
   if(!modalOv.classList.contains('show')&&window.cpdBack&&cpdBack())return true;
   if(!modalOv.classList.contains('show')&&window.deckCore&&deckCore.back())return true;

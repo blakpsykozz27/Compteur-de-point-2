@@ -239,6 +239,8 @@ let cssDone=false;
 function injectCss(){
   if(cssDone)return;cssDone=true;
   document.body.insertAdjacentHTML('beforeend','<div id="swdPeek"></div>');
+  /* Fermeture : un toucher après avoir relâché le doigt (pas le relâchement lui-même) */
+  $('#swdPeek').addEventListener('click',e=>{e.stopPropagation();if(peekOn&&peekRel&&Date.now()-peekRel>350)peekHide()});
   const css=document.createElement('style');css.textContent=`
 .swd-bar{height:8px;border-radius:6px;background:var(--panel2);overflow:hidden;margin-top:8px}.swd-bar i{display:block;height:100%;background:var(--gold);transition:width .2s}
 .swd-deck{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border-radius:14px;background:var(--panel);margin-bottom:8px;text-align:left}
@@ -288,6 +290,8 @@ function injectCss(){
 .swd-set{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;background:var(--panel2);margin-top:6px;width:100%;text-align:left}
 .swd-set span{flex:1;font-weight:700}.swd-set small{color:var(--muted)}
 #swdPeek{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.82);display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;pointer-events:none}
+#swdPeek.show{pointer-events:auto}
+#swdPeek b::after{content:'Touche pour fermer';display:block;margin-top:6px;font-size:12px;font-weight:600;color:rgba(255,255,255,.55)}
 #swdPeek.show{display:flex;animation:swdpk .12s ease-out}
 @keyframes swdpk{from{opacity:0;transform:scale(.94)}}
 #swdPeek img{max-width:94vw;max-height:78vh;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.7)}
@@ -396,21 +400,22 @@ function cardRow(c,mode){
   return `<div class="swd-row ${ill?'ill':''}">${c.c!=null&&c.t!=='Base'?`<span class="swd-cost">${c.c}</span>`:''}<img src="${esc(c.im)}" alt="" data-zoom="${c.u}" loading="lazy">
     <span class="i" data-zoom="${c.u}"><b>${esc(c.n)}${c.s?` <small style="display:inline;color:var(--muted)">${esc(c.s)}</small>`:''}${tags}</b><small>${meta}</small></span>${right}</div>`;
 }
-/* Appui long sur une carte : elle s'affiche en grand tant que le doigt reste posé */
-let peekOn=false,peekAt=0;
+/* Appui long sur une carte : elle s'affiche en grand et reste affichée ; on touche l'écran pour la fermer */
+let peekOn=false,peekAt=0,peekRel=0;
 function peekShow(c){
   const pk=$('#swdPeek');if(!pk||!c)return;
   const two=!!c.ib;
   pk.innerHTML=`<img class="${two?'two':''}" src="${esc(c.big||c.im)}" alt="">${two?`<img class="two" src="${esc(c.ib)}" alt="">`:''}<b>${esc(c.n)}${c.s?' · '+esc(c.s):''}</b>`;
-  pk.classList.add('show');peekOn=true;vibrate(15);
+  pk.classList.add('show');peekOn=true;peekRel=0;vibrate(15);
 }
 function peekHide(){const pk=$('#swdPeek');if(pk)pk.classList.remove('show');if(peekOn)peekAt=Date.now();peekOn=false}
+window.swdPeekOpen=()=>peekOn;window.swdPeekHide=peekHide;
 function bindPeek(el,getCard){
   let t=null,x0=0,y0=0;
   const cancel=()=>{clearTimeout(t);t=null};
   el.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY;cancel();t=setTimeout(()=>{t=null;peekShow(getCard())},380)});
   el.addEventListener('pointermove',e=>{if(t&&Math.hypot(e.clientX-x0,e.clientY-y0)>10)cancel()});
-  ['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,()=>{cancel();if(peekOn)peekHide()}));
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,()=>{cancel();if(peekOn&&!peekRel){peekRel=Date.now();peekAt=peekRel}}));
   el.addEventListener('contextmenu',e=>e.preventDefault());
   /* Le relâchement après un zoom ne doit pas ouvrir la fiche */
   el.addEventListener('click',e=>{if(Date.now()-peekAt<300){e.stopImmediatePropagation();e.preventDefault()}},true);
