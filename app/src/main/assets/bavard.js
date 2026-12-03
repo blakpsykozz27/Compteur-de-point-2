@@ -57,6 +57,33 @@ const FLAVOR={
 };
 const FLAVOR_UP={robot:['SYSTÈMES RÉPARÉS.'],phenix:['Je renais !'],chat:['Ronronron.'],dragon:['Mes flammes reviennent !'],fantome:['Je reviens d\'entre les morts !'],pirate:['Yo-ho-ho !'],lion:['Le roi est de retour.']};
 const pick=a=>a[rnd(a.length)];
+/* Répliques de victoire */
+const WIN={
+  all:['GG ! Mais j\'ai gagné.','Trop facile !','Victoire !','Qui veut sa revanche ?','Je l\'avais prédit.','Et ça, c\'est du talent.','Merci, merci, pas d\'autographe.','Je savais que ce deck était le bon.','On remet ça ? Je suis chaud !'],
+  close:['Ouf… c\'était juste !','Victoire sur le fil !','J\'ai eu chaud, mais j\'ai gagné !'],
+  flawless:['Même pas une égratignure.','Intouchable !','Vous m\'avez à peine effleuré.'],
+  magic:['Le multivers m\'appartient !','Toutes mes couleurs ont brillé.','Partie terminée, résolution du combat : moi.'],
+  fab:['Rathe se souviendra de mon nom !','Gloire à mon héros !'],
+  sw:['La galaxie est à moi !','Base ennemie détruite !'],
+  ygo:['C\'était l\'heure du duel… et je l\'ai gagné !','Le cœur des cartes était avec moi !'],
+  lorcana:['Et ils vécurent heureux… surtout moi.','Mon histoire est la plus belle !','20 lore, fin de l\'histoire !'],
+  riftbound:['Tous les champs de bataille sont à moi !','La faille m\'appartient !'],
+  naruto:['Je deviendrai le plus grand ninja !','Mission accomplie, rang S !'],
+  cyberpunk:['Je suis une légende de Night City !','Sept Gigs, choomba. Fin de l\'histoire.']
+};
+const LOSE={
+  all:['Bien joué…','Revanche !','J\'exige un rematch.','La prochaine fois, c\'est moi.','Bravo, ça se mérite.','J\'ai été trop gentil.','J\'avais pas mes cartes…','Je te laissais gagner, évidemment.','C\'était la chance, rien d\'autre.','Je retourne améliorer mon deck.','On en reparle à la prochaine partie.','Pas mon jour…'],
+  close:['Il me manquait juste un tour !','Si près du but…','Un point… un seul point…'],
+  magic:['Le mulligan m\'a trahi…','Trop de terrains, pas assez de sorts.','Ma bibliothèque m\'a lâché.'],
+  fab:['Mon héros méritait mieux.','J\'ai pitché les mauvaises cartes…'],
+  sw:['Ma base n\'a pas tenu…','Retraite vers la base secrète !'],
+  ygo:['Mon Extra Deck n\'a rien donné…','J\'avais un piège… pas posé.'],
+  lorcana:['Mon histoire finira mieux la prochaine fois.','Il me manquait quelques lore…'],
+  riftbound:['Ils m\'ont pris tous mes champs de bataille…','La faille n\'était pas avec moi.'],
+  naruto:['Je m\'entraînerai encore plus dur !','Ce n\'est que partie remise, crois-moi !'],
+  cyberpunk:['Night City m\'a eu cette fois.','On m\'a volé tous mes Gigs, choomba…']
+};
+const WIN_AV={dragon:['ROAAAR ! Victoire !'],robot:['VICTOIRE CALCULÉE À 100 %.'],pirate:['Le trésor est à moi !'],chat:['Ronron victorieux.'],lion:['Le roi de la table, c\'est moi.'],phenix:['Je renais… en champion !'],fantome:['Bouuuh ! Je vous ai hantés !'],squelette:['Même sans peau, je gagne.'],couronne:['Inclinez-vous.'],licorne:['Magique !']};
 const lines=(tcg,k)=>[...(L[k]||[]),...((GAME_L[tcg]||{})[k]||[])];
 /* Mode : 'both' = gains et pertes (par défaut), 'up' = seulement les gains, 'down' = seulement les pertes, 'off' = désactivé */
 const MODES={both:'Gains et pertes',up:'Seulement les gains',down:'Seulement les pertes',off:'Désactivés'};
@@ -74,16 +101,17 @@ css.textContent=`
 .bubble.show{transform:translateX(-50%) scale(1);opacity:1}
 .bubble b{display:block;font-size:.72em;color:#7a7f8f;margin-bottom:.15em}
 .bubble.good{background:#e9fff0}.bubble.good::after{border-top-color:#e9fff0}
+.bubble.win{background:linear-gradient(135deg,#fff3c4,#ffd34d);font-size:max(14px,6cqmin)}.bubble.win::after{border-top-color:#ffd34d}
 `;
 document.head.appendChild(css);
 
-function say(i,txt,who,good){
+function say(i,txt,who,good,ms){
   const inner=document.querySelector(`#board .cell[data-p="${i}"] .inner`)||document.querySelector(`#board .cell[data-p="${i}"]`);if(!inner)return;
   const old=inner.querySelector('.bubble');if(old)old.remove();
   const b=document.createElement('div');b.className='bubble'+(good?' good':'');
   b.innerHTML=(who?`<b>${esc(who)}</b>`:'')+esc(txt);
   inner.appendChild(b);requestAnimationFrame(()=>b.classList.add('show'));
-  setTimeout(()=>{b.classList.remove('show');setTimeout(()=>b.remove(),300)},3200);
+  setTimeout(()=>{b.classList.remove('show');setTimeout(()=>b.remove(),300)},ms||3200);
 }
 function react(i,delta){
   if(!game||!on())return;
@@ -115,11 +143,46 @@ window.changeLife=function(i,d,k){
   try{
     if(game&&CFG[game.tcg]&&(!k||k==='life')&&d){
       const B=burst[i]||(burst[i]={d:0,t:null});B.d+=d;clearTimeout(B.t);
-      B.t=setTimeout(()=>{const v=B.d;B.d=0;if(v)react(i,v)},1300);
+      B.t=setTimeout(()=>{const v=B.d;B.d=0;const w=winnerNow();if(w>=0&&!game.talkedWin)winTalk(w);else if(v)react(i,v)},1300);
+      if(game.talkedWin&&winnerNow()<0)game.talkedWin=false;
     }
   }catch(e){}
   return r;
 };
+
+/* Victoire : le gagnant parle, puis chaque perdant répond */
+function winTalk(w){
+  if(!game||!on()||!game.players[w]||game.talkedWin)return;
+  game.talkedWin=true;
+  const p=game.players[w],C=CFG[game.tcg]||{},av=String(p.avatar||'').split('_')[0];
+  let pool=[...WIN.all,...(WIN[game.tcg]||[])];
+  if(C.type==='life'&&p.life>0&&p.life<=(C.low||5))pool=[...WIN.close,...pool.slice(0,3)];
+  else if(C.type==='life'&&p.start&&p.life>=p.start)pool=[...WIN.flawless,...pool.slice(0,3)];
+  if(WIN_AV[av]&&Math.random()<.4)pool=WIN_AV[av];
+  last=Date.now();
+  const G=goalOf(game),losers=game.players.map((x,k)=>k).filter(k=>k!==w);
+  setTimeout(()=>{
+    say(w,pick(pool),null,false,5500);const b=document.querySelector(`#board .cell[data-p="${w}"] .bubble`);if(b)b.classList.add('win');
+    const used=new Set();
+    losers.forEach((k,n)=>setTimeout(()=>{
+      const q=game.players[k];
+      let lp=[...LOSE.all,...(LOSE[game.tcg]||[])];
+      if(C.type==='score'&&G&&q.life>=G-2)lp=[...LOSE.close,...lp.slice(0,4)];
+      lp=lp.filter(x=>!used.has(x));const t=pick(lp.length?lp:LOSE.all);used.add(t);
+      say(k,t,null,false,4200);
+    },1300+n*900));
+  },500);
+}
+/* Détection de la victoire (même sans noms enregistrés) */
+function winnerNow(){
+  if(!game||game.players.length<2)return -1;
+  const G=goalOf(game);
+  if(G)return game.players.findIndex(p=>p.life>=G);
+  if((CFG[game.tcg]||{}).type==='life'){const alive=game.players.map((p,i)=>p.life>0?i:-1).filter(i=>i>=0);if(alive.length===1)return alive[0]}
+  return -1;
+}
+const _rec=window.recordWin;
+if(_rec)window.recordWin=function(w){const r=_rec.apply(this,arguments);try{winTalk(w)}catch(e){}return r};
 
 /* Réglage : dans la configuration Magic et dans le menu de chaque partie */
 const box=document.getElementById('modeBox');
