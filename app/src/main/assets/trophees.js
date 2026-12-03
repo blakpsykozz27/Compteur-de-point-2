@@ -198,7 +198,21 @@ const FONDS=[
   {id:'damier',n:'Damier',bg:'repeating-conic-gradient(#343a4c 0 25%,#1b1f2a 0 50%) 0 0/36px 36px'},
   {id:'neon',n:'Néon',bg:'repeating-linear-gradient(90deg,#ff2fd02a 0 2px,transparent 2px 26px),repeating-linear-gradient(0deg,#2ff5ff2a 0 2px,transparent 2px 26px),linear-gradient(160deg,#1a0a34,#05050c)'},
   {id:'or',n:'Or royal',bg:'radial-gradient(circle at 50% 25%,#fff1b888,transparent 45%),repeating-linear-gradient(45deg,#ffffff0d 0 8px,transparent 8px 16px),linear-gradient(160deg,#d9a52a,#6b4a08)'},
-  {id:'nebuleuse',n:'Nébuleuse',bg:'radial-gradient(circle at 25% 30%,#ff4fd860,transparent 40%),radial-gradient(circle at 75% 65%,#4f9dff60,transparent 45%),radial-gradient(circle,#ffffff40 1px,transparent 1.6px) 0 0/22px 22px,linear-gradient(160deg,#160a2e,#04030c)'}
+  {id:'nebuleuse',n:'Nébuleuse',bg:'radial-gradient(circle at 25% 30%,#ff4fd860,transparent 40%),radial-gradient(circle at 75% 65%,#4f9dff60,transparent 45%),radial-gradient(circle,#ffffff40 1px,transparent 1.6px) 0 0/22px 22px,linear-gradient(160deg,#160a2e,#04030c)'},
+  {id:'desert',n:'Désert',bg:'radial-gradient(circle at 75% 20%,#fff3c4aa,transparent 22%),repeating-radial-gradient(ellipse at 50% 140%,#00000018 0 10px,transparent 10px 30px),linear-gradient(180deg,#e9a55a,#a4561f 70%,#6b3410)'},
+  {id:'cerisier',n:'Cerisier',bg:'radial-gradient(circle at 20% 25%,#ffd1e3 0 3px,transparent 4px) 0 0/34px 34px,radial-gradient(circle at 70% 60%,#ffb3cf 0 2px,transparent 3px) 0 0/26px 26px,linear-gradient(160deg,#c2507e,#4a1a3a)'},
+  {id:'volcan',n:'Volcan',bg:'linear-gradient(100deg,transparent 46%,#ff6a1a90 49%,#ffd34d80 50%,#ff6a1a90 51%,transparent 54%),radial-gradient(circle at 50% 110%,#ff3d1a,transparent 55%),linear-gradient(180deg,#1a0c0a,#3a1410)'},
+  {id:'arcane',n:'Arcanes',bg:'repeating-conic-gradient(from 0deg at 50% 50%,#ffffff0c 0 10deg,transparent 10deg 30deg),radial-gradient(circle at 50% 50%,#b27cff70,transparent 55%),linear-gradient(160deg,#2a1050,#0a0418)'},
+  {id:'hyperespace',n:'Hyperespace',bg:'repeating-conic-gradient(from 0deg at 50% 50%,#bfe4ff55 0 1.5deg,transparent 1.5deg 9deg),radial-gradient(circle at 50% 50%,#ffffff,#7cc4ff 6%,#0a1430 40%),#050814'},
+  {id:'abysses',n:'Abysses',bg:'radial-gradient(circle at 30% 70%,#3ff5d040 0 4px,transparent 5px) 0 0/48px 48px,radial-gradient(circle at 50% -10%,#1f6a8a,transparent 55%),linear-gradient(180deg,#05202e,#010509)'},
+  {id:'vitrail',n:'Vitrail',bg:'conic-gradient(from 30deg at 30% 40%,#d23b3b88,#f5c54288,#3fa06388,#3d7fd688,#8a4fd688,#d23b3b88),repeating-linear-gradient(60deg,#0d0d14 0 3px,transparent 3px 46px),repeating-linear-gradient(-60deg,#0d0d14 0 3px,transparent 3px 46px),#14141c'},
+  {id:'automne',n:'Automne',bg:'radial-gradient(ellipse at 20% 30%,#ffb02e 0 5px,transparent 6px) 0 0/40px 44px,radial-gradient(ellipse at 60% 70%,#e0561c 0 4px,transparent 5px) 0 0/30px 36px,linear-gradient(170deg,#c26a1a,#5a2408)'},
+  {id:'marbre',n:'Marbre',bg:'linear-gradient(115deg,transparent 30%,#ffffff22 32%,transparent 36%),linear-gradient(35deg,transparent 55%,#d9b25a30 57%,transparent 60%),linear-gradient(150deg,#3a3f4a,#16181e)'},
+  {id:'arcenciel',n:'Arc-en-ciel',bg:'linear-gradient(160deg,#e03a3a,#f0902a 18%,#e9c440 34%,#3fa063 50%,#2f7fd6 66%,#6b3fd0 82%,#b03aa0)'},
+  {id:'matrice',n:'Matrice',bg:'repeating-linear-gradient(90deg,#2aff7a22 0 2px,transparent 2px 14px),repeating-linear-gradient(180deg,#2aff7a33 0 6px,transparent 6px 18px),linear-gradient(180deg,#02140a,#000)'},
+  {id:'eclipse',n:'Éclipse',bg:'radial-gradient(circle at 50% 42%,#000 0 22%,#ffd34d 23%,#ff7a1a55 27%,transparent 40%),linear-gradient(180deg,#0a0a18,#1a0a20)'},
+  {id:'galaxie',n:'Galaxie',bg:'repeating-conic-gradient(from 0deg at 50% 50%,#ffffff10 0 12deg,transparent 12deg 40deg),radial-gradient(circle,#ffffff55 1px,transparent 1.5px) 0 0/18px 18px,radial-gradient(circle at 50% 50%,#ffe0a8,#c2416b 18%,#2a1a6a 45%,#05030f 75%)'},
+  {id:'orage',n:'Orage',bg:'linear-gradient(105deg,transparent 48%,#fff6b0 49%,transparent 50.5%),linear-gradient(75deg,transparent 60%,#fff6b0aa 60.5%,transparent 61.5%),radial-gradient(ellipse at 50% 0%,#5a6680,transparent 60%),linear-gradient(180deg,#2a3142,#0c0f17)'}
 ];
 window.CDP_FONDS=FONDS;
 const AV=window.AVATARS||(window.AVATARS=[]);
@@ -272,6 +286,20 @@ const TROPHIES=[
   {fd:1,id:'fdwin20',ic:'💡',n:'Électrique',d:'Gagner 20 parties.',fond:'neon',p:s=>[s.wins,20]},
   {fd:1,id:'fdng',ic:'✨',n:'Prestige',d:'Ouvrir la série New Game +.',fond:'or',p:s=>[ngOpen(s)?1:0,1]},
   {fd:1,id:'fdmyth',ic:'🪐',n:'Mythique',d:'Obtenir 10 trophées New Game +.',fond:'nebuleuse',p:s=>[TROPHIES.filter(x=>x.ng&&done(x,s)).length,10]},
+  {fd:1,id:'fd25',ic:'🏜️',n:'Nomade',d:'Jouer 25 parties.',fond:'desert',p:s=>[s.played,25]},
+  {fd:1,id:'fdlor',ic:'🌸',n:'Conteur',d:'Gagner 5 parties de Lorcana.',fond:'cerisier',p:s=>[s.perGame.lorcana||0,5]},
+  {fd:1,id:'fdfab',ic:'🌋',n:'Forgé dans le feu',d:'Gagner 5 parties de Flesh and Blood.',fond:'volcan',p:s=>[s.perGame.fab||0,5]},
+  {fd:1,id:'fdmtg',ic:'🔮',n:'Arpenteur',d:'Gagner 10 parties de Magic.',fond:'arcane',p:s=>[s.perGame.magic||0,10]},
+  {fd:1,id:'fdsw',ic:'🚀',n:'As du pilotage',d:'Gagner 5 parties de Star Wars Unlimited.',fond:'hyperespace',p:s=>[s.perGame.sw||0,5]},
+  {fd:1,id:'fdygo',ic:'🐚',n:'Roi des jeux',d:'Gagner 5 parties de Yu-Gi-Oh!.',fond:'abysses',p:s=>[s.perGame.ygo||0,5]},
+  {fd:1,id:'fdrb',ic:'⛪',n:'Conquérant',d:'Gagner 5 parties de Riftbound.',fond:'vitrail',p:s=>[s.perGame.riftbound||0,5]},
+  {fd:1,id:'fdnar',ic:'🍂',n:'Ninja confirmé',d:'Gagner 5 parties de Naruto Mythos.',fond:'automne',p:s=>[s.perGame.naruto||0,5]},
+  {fd:1,id:'fdfoes',ic:'🌈',n:'Sociable',d:'Battre 5 adversaires différents.',fond:'arcenciel',p:s=>[s.foes.size,5]},
+  {fd:1,id:'fdstreak',ic:'🟩',n:'Programmé pour gagner',d:'Gagner 5 parties d\'affilée.',fond:'matrice',p:s=>[s.best,5]},
+  {fd:1,id:'fdclose',ic:'🌑',n:'Funambule',d:'Gagner 3 fois avec 3 PV ou moins (1000 LP ou moins à Yu-Gi-Oh!).',fond:'eclipse',p:s=>[s.close,3]},
+  {fd:1,id:'fdbo3',ic:'⛈️',n:'Tacticien',d:'Remporter 5 matchs BO3.',fond:'orage',p:s=>[s.bo3,5]},
+  {fd:1,id:'fddays30',ic:'🗿',n:'Pilier du club',d:'Jouer sur 30 jours différents.',fond:'marbre',p:s=>[s.days.size,30]},
+  {fd:1,id:'fd100',ic:'🌠',n:'Voyageur des étoiles',d:'Jouer 100 parties.',fond:'galaxie',p:s=>[s.played,100]},
   {ng:1,id:'ngking',ic:'💎',n:'Roi des rois',d:'Obtenir tous les autres trophées New Game +.',p:s=>[TROPHIES.filter(t=>t.ng&&t.id!=='ngking'&&baseDone(t,s)).length,TROPHIES.filter(t=>t.ng).length-1]}
 ];
 const NG_NEED=8;
