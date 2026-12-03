@@ -107,6 +107,17 @@ function ensure(){
 .dk-arts small{display:block;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dk-addz{align-items:center}.dk-addz span{color:var(--muted);font-size:12.5px;font-weight:700;margin-right:2px}
 .dk-views{margin:0 0 8px}
+.dk-sttl{width:100%;background:none;border:0;padding-left:0;padding-right:0;cursor:pointer}
+.dk-stats{background:var(--panel);border-radius:12px;padding:8px 10px 10px;margin-bottom:6px}
+.dk-stats .dk-curve{background:none;padding:4px 0;height:110px}
+.dk-bar{display:flex;flex-direction:column-reverse;width:100%;min-height:2px;border-radius:4px 4px 0 0;overflow:hidden;background:rgba(255,255,255,.08)}
+.dk-bar i{display:block;width:100%;min-height:2px}
+.dk-avg{font-size:12.5px;color:var(--muted);margin-top:4px}.dk-avg b{color:var(--text,#fff)}
+.dk-cols{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.dk-cr{display:grid;grid-template-columns:92px 1fr 70px;align-items:center;gap:8px;font-size:13px;font-weight:700}
+.dk-ct{height:12px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}
+.dk-cf{height:100%;border-radius:6px}
+.dk-cn{color:var(--muted);text-align:right;font-size:12px}
 .dk-own{flex:none;min-width:34px;height:30px;padding:0 6px;border-radius:15px;font-weight:900;font-size:13px;margin-right:6px;background:#3a2326;color:#ff8f8f}
 .dk-own.ok{background:#173a24;color:#7ee29a}.dk-own.part{background:#3a3016;color:var(--gold)}
 .dk-tr .dk-own{margin-right:0;height:26px;min-width:30px}
@@ -510,16 +521,40 @@ function drawSearch(){
   const mr=$('#dkMoreRes');if(mr)mr.onclick=()=>{if(G.mode==='search')onlineSearch(true);else{shown+=60;drawSearch()}};
   bindRows();
 }
+/* ---------- Statistiques : courbe (par couleur) + répartition des couleurs ---------- */
+const colInfo=k=>(G.colors||[]).find(y=>y[0]===k);
+function statsHtml(main,q){
+  const open=load('cdp_dk_stats',true),cm=G.costMax,MULTI='#c9a227',NONE='#8a8f9c';
+  const segOf=c=>{const cs=(c.cols||[]).filter(colInfo);return cs.length>1?['multi',MULTI]:cs.length?[cs[0],colInfo(cs[0])[1]]:['none',NONE]};
+  const inCurve=main.filter(c=>c.c!=null&&c.c!==''&&!isNaN(+c.c)&&!(G.curveSkip&&G.curveSkip(c)));
+  const bins=Array.from({length:cm+1},()=>({n:0,seg:{}}));
+  inCurve.forEach(c=>{const v=Math.max(0,Math.min(cm,Math.floor(+c.c))),[k,col]=segOf(c),b=bins[v];b.n+=q(c);b.seg[k]=b.seg[k]||{n:0,col};b.seg[k].n+=q(c)});
+  const mx=Math.max(1,...bins.map(b=>b.n)),tot=inCurve.reduce((a,c)=>a+q(c),0);
+  const avg=tot?(inCurve.reduce((a,c)=>a+(+c.c)*q(c),0)/tot).toFixed(2):'0';
+  const order=[...(G.colors||[]).map(x=>x[0]),'multi','none'];
+  let h=`<button class="swd-grp dk-sttl" id="dkStats"><span>📊 ${esc(G.curveLabel||'Courbe de coût')}</span><span>${G.deckInfo?G.deckInfo(cur,ctx())+' · ':''}${open?'▲':'▼'}</span></button>`;
+  if(!open)return h;
+  h+=`<div class="dk-stats"><div class="swd-curve dk-curve">${bins.map((b,i)=>`<div>${b.n||''}<span class="dk-bar" style="height:${b.n/mx*70}%">${order.filter(k=>b.seg[k]).map(k=>`<i style="flex:${b.seg[k].n};background:${b.seg[k].col}"></i>`).join('')}</span>${i===cm?i+'+':i}</div>`).join('')}</div>
+    <div class="dk-avg">Coût moyen : <b>${avg}</b>${G.curveSkip&&main.some(G.curveSkip)?' <small>(sans les terrains)</small>':''}</div>`;
+  if(G.colors){
+    const cnt={},all=main.reduce((a,c)=>a+q(c),0);let multi=0,none=0;
+    main.forEach(c=>{const cs=(c.cols||[]).filter(colInfo);if(cs.length>1)multi+=q(c);if(!cs.length)none+=q(c);cs.forEach(k=>cnt[k]=(cnt[k]||0)+q(c))});
+    const rows=G.colors.filter(x=>cnt[x[0]]).map(([k,col,l])=>[l,col,cnt[k]]);
+    if(multi)rows.push(['Multicolores',MULTI,multi]);
+    if(none&&!(G.curveSkip&&main.filter(c=>!(c.cols||[]).filter(colInfo).length).every(G.curveSkip)))rows.push([G.id==='mtg'?'Incolores':'Sans couleur',NONE,none]);
+    const m2=Math.max(1,...rows.map(r=>r[2]));
+    if(rows.length)h+=`<div class="dk-avg" style="margin-top:10px"><b>${esc(G.colorLabel||'Couleurs')}</b>${multi?' <small>(une carte multicolore compte dans chacune de ses couleurs)</small>':''}</div>
+      <div class="dk-cols">${rows.map(([l,col,n])=>`<div class="dk-cr"><div class="dk-cl">${esc(l)}</div><div class="dk-ct"><div class="dk-cf" style="width:${n/m2*100}%;background:${col}"></div></div><div class="dk-cn">${n} · ${Math.round(n/all*100)}%</div></div>`).join('')}</div>`;
+  }
+  return h+'</div>';
+}
 function renderDeck(pb){
   const body=$('#dkBody'),V=view(),zones=[['main','Deck'],...(G.extraZones||[]).map(z=>[z.k,z.label]),['side',ZL.side],['maybe',ZL.maybe]];
   let h=`<div class="swd-chips dk-views">${[['list','☰ Liste'],['grid','▦ Images'],['text','≡ Texte']].map(([k,l])=>`<button class="${V===k?'on':''}" data-vw="${k}">${l}</button>`).join('')}</div>`;
   h+=`<div class="dk-dtags">${cur.tags.map(t=>`<button class="dk-tag" data-tgo>${esc(t)}</button>`).join('')}<button class="dk-tadd" data-tgo>🏷 ${cur.tags.length?'Modifier':'+ Ajouter un tag'}</button></div>`;
   h+=pb.length?`<div class="swd-prob">${pb.map(x=>`<div>⚠️ ${esc(x)}</div>`).join('')}</div>`:`<div class="swd-prob" style="background:#12301b;color:#9ef0ae">✓ Deck valide (${esc(fmt().label)})</div>`;
   const main=Object.keys(cur.zones.main).map(card).filter(Boolean),q=c=>cur.zones.main[c.u];
-  if(main.length&&V!=='text'){
-    const cm=G.costMax,curve=Array.from({length:cm+1},(_,n)=>main.filter(c=>c.c!=null&&c.c!==''&&(n===cm?+c.c>=cm:+c.c===n)).reduce((a,c)=>a+q(c),0)),mx=Math.max(1,...curve);
-    h+=`<div class="swd-grp"><span>Courbe de coût</span><span>${G.deckInfo?G.deckInfo(cur,ctx()):''}</span></div><div class="swd-curve">${curve.map((v,i)=>`<div>${v||''}<i style="height:${v/mx*70}%"></i>${i===cm?i+'+':i}</div>`).join('')}</div>`;
-  }
+  if(main.length)h+=statsHtml(main,q);
   const block=(list,zk)=>{
     if(V==='grid')return `<div class="dk-grid">${list.map(c=>`<button class="dk-gc" data-zoom="${c.u}">${imgTag(c)}<b>${cur.zones[zk][c.u]}</b>${zk!=='maybe'?`<i class="dk-ownb ${ownState(c.u)[0]}">${ownState(c.u)[1]}</i>`:''}</button>`).join('')}</div>`;
     if(V==='text')return `<div class="dk-txtl">${list.map(c=>`<div class="dk-tr">${zk!=='maybe'?ownBtn(c.u):''}<b>${cur.zones[zk][c.u]}</b><span data-zoom="${c.u}">${c.c!=null&&c.c!==''?`<i>${esc(c.c)}</i>`:''}${esc(c.n)}${c.s?` <small>${esc(c.s)}</small>`:''}</span><div class="swd-pm"><button data-m="${c.u}" data-z="${zk}" data-d="-1">−</button><button data-m="${c.u}" data-z="${zk}" data-d="1">+</button></div></div>`).join('')}</div>`;
@@ -540,6 +575,7 @@ function renderDeck(pb){
   h+=`<div class="dk-addside">${fmt().side!==0?'<button data-goz="side">+ Sideboard</button>':''}<button data-goz="maybe">+ Peut-être</button></div>`;
   body.innerHTML=h;bindRows();
   body.querySelectorAll('[data-tgo]').forEach(b=>b.onclick=()=>tagModal());
+  const sb=$('#dkStats');if(sb)sb.onclick=()=>{store('cdp_dk_stats',!load('cdp_dk_stats',true));const y=body.scrollTop;renderEdit();body.scrollTop=y};
   body.querySelectorAll('[data-vw]').forEach(b=>b.onclick=()=>{store('cdp_dk_view',b.dataset.vw);const y=body.scrollTop;renderEdit();body.scrollTop=y});
   body.querySelectorAll('[data-goz]').forEach(b=>b.onclick=()=>{addZ=b.dataset.goz;tab='add';F.slot=null;shown=60;renderEdit();body.scrollTop=0});
 }

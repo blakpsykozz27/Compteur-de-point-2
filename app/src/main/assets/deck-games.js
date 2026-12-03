@@ -66,7 +66,7 @@ function mtgWords(q){
 const mtgLegal=(c,fm)=>c.leg[fm.sf]==='legal'||c.leg[fm.sf]==='restricted';
 function mtgIdentity(ctx){return uniq(ctx.slots('cmd').flatMap(c=>c.idn))}
 D.register({
-  id:'mtg',title:'Magic',sym:'✦',grad:['#3a2a12','#b8862e'],mode:'search',
+  id:'mtg',title:'Magic',sym:'✦',grad:['#3a2a12','#b8862e'],mode:'search',curveLabel:'Courbe de mana',curveSkip:c=>c.t==='Land',colorLabel:'Couleurs',
   note:'Version de test : cartes depuis Scryfall, la base de référence de Magic.',
   langs:[['fr','Français','Cartes imprimées en français'],['en','English','Toutes les cartes']],
   lang:()=>mtgLang,setLang:l=>{mtgLang=l;store('cdp_mtg_lang',l)},
@@ -213,7 +213,7 @@ function fabAllowed(c,hero){
   return words.every(w=>has(hero.ty,w));
 }
 D.register({
-  id:'fab',title:'Flesh and Blood',sym:'⚔',grad:['#3b0d0d','#a3262a'],mode:'download',
+  id:'fab',title:'Flesh and Blood',sym:'⚔',grad:['#3b0d0d','#a3262a'],mode:'download',curveLabel:'Courbe de coût',colorLabel:'Pitch',
   note:'Version de test : cartes depuis la base libre the-fab-cube, en français quand la traduction existe.',size:'Environ 4 à 8 Mo à télécharger une seule fois.',
   formats:FAB_FMT,defaultFormat:'blitz',
   langs:[['fr','Français','Cartes traduites'],['en','English','Texte officiel']],
@@ -322,7 +322,7 @@ function lorTrim(c){
 let lorLang=load('cdp_lor_lang','fr');
 const lorInks=(deck,ctx)=>uniq(Object.keys(deck.zones.main).map(ctx.card).filter(Boolean).flatMap(c=>c.cols));
 D.register({
-  id:'lor',title:'Lorcana',sym:'❖',grad:['#0c2430','#1c8fa8'],mode:'download',
+  id:'lor',title:'Lorcana',sym:'❖',grad:['#0c2430','#1c8fa8'],mode:'download',curveLabel:'Courbe d\'encre',colorLabel:'Encres',
   note:'Version de test : cartes depuis Lorcast, avec les traductions françaises de LorcanaJSON quand elles existent.',size:'Quelques Mo à télécharger une seule fois.',
   formats:LOR_FMT,defaultFormat:'core',
   async download(prog){
@@ -433,7 +433,7 @@ function rbTrim(c){
 const rbLegend=ctx=>ctx.slots('legend')[0];
 const rbDomOk=(c,L)=>!L||!c.cols.length||c.cols.every(d=>L.cols.includes(d));
 D.register({
-  id:'rb',title:'Riftbound',sym:'⬢',grad:['#0a1a33','#1f9fb8'],mode:'download',
+  id:'rb',title:'Riftbound',sym:'⬢',grad:['#0a1a33','#1f9fb8'],mode:'download',curveLabel:'Courbe d\'énergie',colorLabel:'Domaines',
   note:'Version de test : cartes depuis Riftcodex, la base communautaire de Riftbound (en anglais).',size:'Quelques Mo à télécharger une seule fois.',
   formats:{constructed:{label:'Construit',desc:'40 cartes · 12 runes · 3 champs'}},
   async download(prog){
@@ -554,7 +554,7 @@ function opOfficialCard(dl,base){
 }
 const opColOk=(c,L)=>!L||c.cols.some(x=>L.cols.includes(x));
 D.register({
-  id:'op',title:'One Piece',sym:'☠',grad:['#3a0d0d','#d4402f'],mode:'download',
+  id:'op',title:'One Piece',sym:'☠',grad:['#3a0d0d','#d4402f'],mode:'download',curveLabel:'Courbe de coût',colorLabel:'Couleurs',
   note:'Version de test : cartes depuis le site officiel (version anglaise), toutes les extensions.',size:'Une soixantaine de pages à charger une seule fois (Wi-Fi conseillé).',
   formats:{standard:{label:'Standard',desc:'1 Leader · 50 cartes · 4 ex.'}},
   async download(prog){
