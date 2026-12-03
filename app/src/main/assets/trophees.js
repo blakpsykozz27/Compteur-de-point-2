@@ -187,6 +187,20 @@ const BONUS=[
 <path d="M24 20 L22 14 L27 18 Z M40 20 L42 14 L37 18 Z" fill="#f3efe6"/>
 <circle cx="32" cy="32" r="30.5" fill="none" stroke="#f5c542" stroke-width="3"/></svg>`}
 ];
+/* ---------- Fonds d'écran des compteurs (à débloquer) ---------- */
+const FONDS=[
+  {id:'crepuscule',n:'Crépuscule',bg:'linear-gradient(165deg,#ff8a5c 0%,#b2407a 45%,#2a1450 100%)'},
+  {id:'foret',n:'Forêt',bg:'radial-gradient(circle at 30% 15%,#7fd88a55,transparent 45%),radial-gradient(circle at 80% 90%,#0e3a1a,transparent 60%),linear-gradient(160deg,#2a7a3a,#0b2a14)'},
+  {id:'ocean',n:'Océan',bg:'radial-gradient(circle at 70% 15%,#7fe0ff66,transparent 40%),repeating-radial-gradient(circle at 50% 120%,#ffffff10 0 6px,transparent 6px 22px),linear-gradient(175deg,#1677c2,#052a4f)'},
+  {id:'aurore',n:'Aurore',bg:'linear-gradient(115deg,transparent 25%,#38f5a870 42%,#7a5cff60 58%,transparent 75%),radial-gradient(circle at 50% 100%,#0e3a5a,transparent 60%),linear-gradient(180deg,#081028,#141b3d)'},
+  {id:'braises',n:'Braises',bg:'radial-gradient(circle at 50% 115%,#ff7a1a,transparent 58%),radial-gradient(circle at 20% 80%,#ffb02e55,transparent 30%),linear-gradient(180deg,#240805,#5a1408)'},
+  {id:'glace',n:'Glace',bg:'linear-gradient(120deg,transparent 40%,#ffffff30 48%,transparent 56%),linear-gradient(160deg,#8fd3f0,#3a8fc0 50%,#0f3556)'},
+  {id:'damier',n:'Damier',bg:'repeating-conic-gradient(#343a4c 0 25%,#1b1f2a 0 50%) 0 0/36px 36px'},
+  {id:'neon',n:'Néon',bg:'repeating-linear-gradient(90deg,#ff2fd02a 0 2px,transparent 2px 26px),repeating-linear-gradient(0deg,#2ff5ff2a 0 2px,transparent 2px 26px),linear-gradient(160deg,#1a0a34,#05050c)'},
+  {id:'or',n:'Or royal',bg:'radial-gradient(circle at 50% 25%,#fff1b888,transparent 45%),repeating-linear-gradient(45deg,#ffffff0d 0 8px,transparent 8px 16px),linear-gradient(160deg,#d9a52a,#6b4a08)'},
+  {id:'nebuleuse',n:'Nébuleuse',bg:'radial-gradient(circle at 25% 30%,#ff4fd860,transparent 40%),radial-gradient(circle at 75% 65%,#4f9dff60,transparent 45%),radial-gradient(circle,#ffffff40 1px,transparent 1.6px) 0 0/22px 22px,linear-gradient(160deg,#160a2e,#04030c)'}
+];
+window.CDP_FONDS=FONDS;
 const AV=window.AVATARS||(window.AVATARS=[]);
 BONUS.forEach(a=>{if(!AV.some(x=>x.id===a.id))AV.push(a)});
 
@@ -201,11 +215,12 @@ function stats(){
     const winners=String(e.winner||'').split(' & ').map(key),t=tcgOf(e),n=(e.players||[]).length;
     (e.players||[]).forEach(p=>{
       const k=key(p.name);if(!k)return;
-      const s=S[k]||(S[k]={name:p.name,played:0,wins:0,games:new Set(),streak:0,best:0,close:0,flawless:0,big:0,bo3:0,one:0,sweep:0,foes:new Set(),perGame:{},perDay:{}});
-      s.name=p.name;s.played++;
+      const s=S[k]||(S[k]={name:p.name,played:0,wins:0,games:new Set(),streak:0,best:0,close:0,flawless:0,big:0,bo3:0,one:0,sweep:0,foes:new Set(),perGame:{},perDay:{},tcgs:new Set(),days:new Set(),duo:0,multi:0});
+      s.name=p.name;s.played++;s.tcgs.add(t);s.days.add(new Date(e.date).toDateString());
       if(winners.includes(k)){
         s.wins++;s.games.add(t);s.streak++;s.best=Math.max(s.best,s.streak);
         if(n>=4)s.big++;
+        if(n===2)s.duo++;else if(n>=3)s.multi++;
         if(/BO3/.test(e.label||''))s.bo3++;
         if(/BO3 \((2-0|0-2)\)/.test(e.label||''))s.sweep++;
         (e.players||[]).forEach(o=>{const ok=key(o.name);if(ok&&!winners.includes(ok))s.foes.add(ok)});
@@ -246,10 +261,23 @@ const TROPHIES=[
   {ng:1,id:'ng200',ic:'🏔️',n:'Infatigable',d:'Jouer 200 parties.',av:'yeti',p:s=>[s.played,200]},
   {ng:1,id:'ngrate',ic:'👁️',n:'Œil du maître',d:'Avoir au moins 75 % de victoires après 40 parties ou plus.',av:'cyclope',p:s=>[s.played>=40?Math.floor(s.wins/s.played*100):0,75]},
   {ng:1,id:'ngspec',ic:'🦅',n:'Spécialiste',d:'Gagner 25 parties dans un même jeu.',av:'griffon',p:s=>[Math.max(0,...Object.values(s.perGame)),25]},
+  /* ---- Trophées qui débloquent des fonds d'écran ---- */
+  {fd:1,id:'fdplay',ic:'🌇',n:'Premiers pas',d:'Jouer 3 parties.',fond:'crepuscule',p:s=>[s.played,3]},
+  {fd:1,id:'fdwin3',ic:'🌲',n:'Bon départ',d:'Gagner 3 parties.',fond:'foret',p:s=>[s.wins,3]},
+  {fd:1,id:'fdcoll',ic:'🌊',n:'Collectionneur',d:'Obtenir 5 trophées.',fond:'ocean',p:s=>[TROPHIES.filter(x=>!x.fd&&done(x,s)).length,5]},
+  {fd:1,id:'fdtcg',ic:'🌌',n:'Explorateur',d:'Jouer à 4 jeux différents.',fond:'aurore',p:s=>[s.tcgs.size,4]},
+  {fd:1,id:'fdduo',ic:'🔥',n:'Duelliste',d:'Gagner 10 parties en 1 contre 1.',fond:'braises',p:s=>[s.duo,10]},
+  {fd:1,id:'fdmulti',ic:'❄️',n:'Diplomate',d:'Gagner 5 parties à 3 joueurs ou plus.',fond:'glace',p:s=>[s.multi,5]},
+  {fd:1,id:'fddays',ic:'♟️',n:'Fidèle',d:'Jouer sur 7 jours différents.',fond:'damier',p:s=>[s.days.size,7]},
+  {fd:1,id:'fdwin20',ic:'💡',n:'Électrique',d:'Gagner 20 parties.',fond:'neon',p:s=>[s.wins,20]},
+  {fd:1,id:'fdng',ic:'✨',n:'Prestige',d:'Ouvrir la série New Game +.',fond:'or',p:s=>[ngOpen(s)?1:0,1]},
+  {fd:1,id:'fdmyth',ic:'🪐',n:'Mythique',d:'Obtenir 10 trophées New Game +.',fond:'nebuleuse',p:s=>[TROPHIES.filter(x=>x.ng&&done(x,s)).length,10]},
   {ng:1,id:'ngking',ic:'💎',n:'Roi des rois',d:'Obtenir tous les autres trophées New Game +.',p:s=>[TROPHIES.filter(t=>t.ng&&t.id!=='ngking'&&baseDone(t,s)).length,TROPHIES.filter(t=>t.ng).length-1]}
 ];
 const NG_NEED=8;
-const ngOpen=s=>TROPHIES.filter(t=>!t.ng&&baseDone(t,s)).length>=NG_NEED;
+const ORDER=[...TROPHIES.filter(t=>!t.ng&&!t.fd),...TROPHIES.filter(t=>t.fd),...TROPHIES.filter(t=>t.ng)];
+const FLOCK={};TROPHIES.forEach(t=>{if(t.fond)FLOCK[t.fond]=t});
+const ngOpen=s=>TROPHIES.filter(t=>!t.ng&&!t.fd&&baseDone(t,s)).length>=NG_NEED;
 function baseDone(t,s){const [v,g]=t.p(s);return v>=g}
 const done=(t,s)=>baseDone(t,s)&&(!t.ng||ngOpen(s));
 function unlockedFor(name){const s=stats()[key(name)];return s?TROPHIES.filter(t=>done(t,s)).map(t=>t.id):[]}
@@ -266,6 +294,14 @@ css.textContent=`
 .trp-list{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow:auto;margin-bottom:10px}
 .trp{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;background:var(--panel)}
 .trp.off{opacity:.55}
+.trp-fd{background:linear-gradient(135deg,#0d3a4a,#3a1a6a)!important}.trp-fd b{color:#9fe8ff!important}
+.fdsw{width:40px;height:40px;border-radius:10px;flex:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.2)}
+.trp.off .fdsw{filter:grayscale(1) brightness(.6)}
+.fdgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.fdpick{position:relative;aspect-ratio:3/4;border-radius:12px;border:2px solid transparent;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;padding:4px;font-size:10.5px;font-weight:800;color:#fff;text-shadow:0 1px 3px #000}
+.fdpick.on{border-color:var(--gold)}.fdpick.lock{filter:grayscale(.8) brightness(.55)}.fdpick.lock::after{content:'🔒';position:absolute;top:4px;right:5px;font-size:13px}
+.avtabs{display:flex;gap:6px;margin-bottom:10px}.avtabs button{flex:1;padding:9px;border-radius:12px;background:var(--panel);font-weight:800}.avtabs button.on{background:var(--gold);color:#111}
+.inner.fonded:not(.win){box-shadow:inset 0 0 0 4px var(--c1)}
 .trp-ng{margin:10px 0 2px;padding:12px;border-radius:12px;background:linear-gradient(135deg,#4a1a0a,#7a3a0a);text-align:center}
 .trp-ng b{display:block;font-size:17px;color:#ffd34d}.trp-ng small{color:#ffe9c2;font-weight:600}
 .avpick.ngav .av{box-shadow:0 0 0 2px #f5c542}
@@ -296,14 +332,17 @@ function renderTrophies(){
     :'<div class="empty">Aucune partie enregistrée pour l\'instant.<br>Joue une partie en entrant le nom des joueurs !</div>';
   document.querySelectorAll('#trpBody [data-pl]').forEach(b=>b.onclick=()=>playerModal(S[b.dataset.pl]));
 }
+
+function fdT(id){const f=FONDS.find(x=>x.id===id);return f?`<span class="fdsw" style="background:${f.bg}"></span>`:''}
 function playerModal(s){
   const avT=id=>{const a=AV.find(x=>x.id===id);return a?`<span class="av">${a.svg}</span>`:''};
   openModal(`<h3>🏆 ${esc(s.name)}</h3><p class="m">${s.wins} victoire${s.wins>1?'s':''} sur ${s.played} partie${s.played>1?'s':''} · meilleure série : ${s.best}</p>
-    <div class="trp-list">${TROPHIES.map((t,ix)=>{const [v,g]=t.p(s),ok=done(t,s),lockedNg=t.ng&&!ngOpen(s);
-      const head=t.ng&&!TROPHIES[ix-1].ng?`<div class="trp-ng"><b>🔥 New Game +</b><small>${ngOpen(s)?'Débloqué ! Des défis bien plus durs.':`Se débloque après ${NG_NEED} trophées classiques (${TROPHIES.filter(x=>!x.ng&&baseDone(x,s)).length}/${NG_NEED}).`}</small></div>`:'';
+    <div class="trp-list">${ORDER.map((t,ix)=>{const [v,g]=t.p(s),ok=done(t,s),lockedNg=t.ng&&!ngOpen(s);
+      const prev=ORDER[ix-1]||{};
+      const head=(t.fd&&!prev.fd?`<div class="trp-ng trp-fd"><b>🎨 Fonds d'écran</b><small>Chaque trophée débloque un fond pour ton compteur de points de vie.</small></div>`:'')+(t.ng&&!prev.ng?`<div class="trp-ng"><b>🔥 New Game +</b><small>${ngOpen(s)?'Débloqué ! Des défis bien plus durs.':`Se débloque après ${NG_NEED} trophées classiques (${TROPHIES.filter(x=>!x.ng&&!x.fd&&baseDone(x,s)).length}/${NG_NEED}).`}</small></div>`:'');
       if(lockedNg)return head+`<div class="trp off"><span class="ic">❔</span><span class="tx"><b>${t.n}</b><small>${t.d}</small></span>${t.av?avT(t.av):''}</div>`;
       return head+(()=>{
-      return `<div class="trp ${ok?'':'off'}"><span class="ic">${t.ic}</span><span class="tx"><b>${t.n}${ok?' ✓':''}</b><small>${t.d}${t.av?` · débloque l'avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')}`:''}</small>${ok?'':`<span class="bar"><i style="width:${Math.min(100,v/g*100)}%"></i></span><small>${Math.min(v,g)} / ${g}${t.id==='ngrate'?' %':''}</small>`}</span>${t.av?avT(t.av):''}</div>`})()}).join('')}</div>
+      return `<div class="trp ${ok?'':'off'}"><span class="ic">${t.ic}</span><span class="tx"><b>${t.n}${ok?' ✓':''}</b><small>${t.d}${t.av?` · débloque l'avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')}`:''}</small>${ok?'':`<span class="bar"><i style="width:${Math.min(100,v/g*100)}%"></i></span><small>${Math.min(v,g)} / ${g}${t.id==='ngrate'?' %':''}</small>`}</span>${t.av?avT(t.av):''}${t.fond?fdT(t.fond):''}</div>`})()}).join('')}</div>
     <button class="btn ghost" id="trpX">Fermer</button>`);
   $('#trpX').onclick=closeModal;
 }
@@ -325,8 +364,28 @@ window.bindAv=function(box,S,save,rerender){
     avatarModal(S.avatars[i],id=>{S.avatars[i]=id;save();rerender()},nm);
   });
 };
+const FKEY='cdp_fonds';
+const fondOf=name=>{const k=key(name);if(!k)return null;const id=load(FKEY,{})[k];return id&&FONDS.find(f=>f.id===id)&&fdUnlocked(id,name)?id:null};
+function fdUnlocked(id,name){const t=FLOCK[id];if(!t)return true;const s=stats()[key(name)];return !!(s&&done(t,s))}
+function setFond(name,id){const m=load(FKEY,{});if(id)m[key(name)]=id;else delete m[key(name)];store(FKEY,m)}
+function fondModal(name,back){
+  const cur=fondOf(name);
+  openModal(`<h3>Fond d'écran${name?' de '+esc(name):''}</h3>
+    <div class="avtabs"><button id="tAv">Avatar</button><button class="on">Fond d'écran</button></div>
+    <p class="m">Le fond du compteur de points de vie de ${name?esc(name):'ce joueur'}. Les fonds 🔒 se débloquent avec les trophées 🎨.</p>
+    <div class="fdgrid"><button class="fdpick ${cur?'':'on'}" data-fd="" style="background:linear-gradient(160deg,#5a5f70,#2a2e3a)">Couleur du joueur</button>${FONDS.map(f=>{const ok=fdUnlocked(f.id,name);return `<button class="fdpick ${cur===f.id?'on':''} ${ok?'':'lock'}" data-fd="${f.id}" style="background:${f.bg}">${esc(f.n)}</button>`}).join('')}</div>
+    <button class="btn ghost" id="fdNo">Fermer</button>`);
+  $('#tAv').onclick=back;
+  document.querySelectorAll('#modal [data-fd]').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.fd;
+    if(!name){toast('Entre d\'abord le nom du joueur.',2200);return}
+    if(id&&!fdUnlocked(id,name)){const t=FLOCK[id];toast(`🔒 ${esc(t.n)} : ${esc(t.d)}`,3000);return}
+    setFond(name,id);vibrate(6);fondModal(name,back);
+  });
+  $('#fdNo').onclick=closeModal;
+}
 window.avatarModal=function(cur,onPick,name){
-  openModal(`<h3>Choisis ton avatar</h3><p class="m">Il s'affiche à côté de ton nom pendant la partie. Les avatars 🔒 se débloquent avec les trophées${name?` de ${esc(name)}`:' (entre d\'abord ton nom)'}.</p>
+  openModal(`<h3>Choisis ton avatar</h3>${name?'<div class="avtabs"><button class="on">Avatar</button><button id="tFd">Fond d\'écran</button></div>':''}<p class="m">Il s'affiche à côté de ton nom pendant la partie. Les avatars 🔒 se débloquent avec les trophées${name?` de ${esc(name)}`:' (entre d\'abord ton nom)'}.</p>
     <div class="avgrid">${AV.map(a=>{const ok=avUnlocked(a.id,name);return `<button class="avpick ${a.id===cur?'on':''} ${ok?'':'lock'} ${a.ng?'ngav':''}" data-id="${a.id}">${avTag(a.id)}${a.name}</button>`}).join('')}</div>
     <button class="btn ghost" id="avNo">Annuler</button>`);
   document.querySelectorAll('#modal .avpick').forEach(b=>b.onclick=()=>{
@@ -335,7 +394,20 @@ window.avatarModal=function(cur,onPick,name){
     vibrate(6);closeModal();onPick(id);
   });
   $('#avNo').onclick=closeModal;
+  const tf=$('#tFd');if(tf)tf.onclick=()=>fondModal(name,()=>window.avatarModal(cur,onPick,name));
 };
+/* Fond appliqué au compteur de chaque joueur */
+function applyFonds(){
+  if(typeof game==='undefined'||!game||!game.players)return;
+  game.players.forEach((p,i)=>{const id=fondOf(p.name),f=id&&FONDS.find(x=>x.id===id);
+    document.querySelectorAll(`#board .cell[data-p="${i}"] .inner`).forEach(el=>{
+      if(f){el.style.background=`var(--art,none) center/cover no-repeat,${f.bg}`;el.classList.add('fonded')}
+      else{el.style.background='';el.classList.remove('fonded')}
+    });
+  });
+}
+const _rb=window.renderBoard;
+if(_rb)window.renderBoard=function(){const r=_rb.apply(this,arguments);try{applyFonds()}catch(e){}return r};
 /* Victoire enregistrée : infos en plus pour les trophées + annonce des nouveaux trophées */
 const _rec=window.recordWin;
 if(_rec)window.recordWin=function(w){
@@ -348,6 +420,6 @@ if(_rec)window.recordWin=function(w){
   }
   const news=[];
   names.forEach(n=>{const now=unlockedFor(n);now.filter(id=>!before[key(n)].includes(id)).forEach(id=>news.push([n,TROPHIES.find(t=>t.id===id)]))});
-  news.forEach(([n,t],i)=>setTimeout(()=>{vibrate(60);toast(`${t.ic} Nouveau trophée pour ${esc(n)} : <b>${esc(t.n)}</b>${t.av?`<br><small>Avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')} débloqué !</small>`:''}`,3400)},2800+i*3600));
+  news.forEach(([n,t],i)=>setTimeout(()=>{vibrate(60);toast(`${t.ic} Nouveau trophée pour ${esc(n)} : <b>${esc(t.n)}</b>${t.av?`<br><small>Avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')} débloqué !</small>`:''}${t.fond?`<br><small>Fond « ${esc((FONDS.find(f=>f.id===t.fond)||{}).n||'')} » débloqué !</small>`:''}`,3400)},2800+i*3600));
 };
 })();
