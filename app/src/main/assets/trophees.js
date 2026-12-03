@@ -460,12 +460,30 @@ const hb=document.getElementById('histBtn');
 if(hb)hb.insertAdjacentHTML('afterend','<button class="histbtn" id="trpBtn">🏆 Trophées & avatars<small id="trpCount"></small></button>');
 const tb=document.getElementById('trpBtn');if(tb)tb.onclick=()=>show('trophies');
 
+/* Joueurs : ceux de l'historique + ceux ajoutés à la main + ceux entrés dans les configurations */
+const PKEY='cdp_trophy_players';
+function knownPlayers(){
+  const S=stats(),out={};
+  Object.values(S).forEach(s=>out[s.k]=s);
+  const add=n=>{n=String(n||'').trim();const k=key(n);if(k&&!out[k])out[k]=emptyS({k,name:n})};
+  load(PKEY,[]).forEach(add);
+  ['cdp_setup','cdp_fab_setup','cdp_lor_setup','cdp_nar_setup','cdp_naruto_setup','cdp_ygo_setup','cdp_sw_setup','cdp_rb_setup'].forEach(k=>{const v=load(k,null);if(v&&Array.isArray(v.names))v.names.forEach(add)});
+  return out;
+}
 function renderTrophies(){
-  const S=stats(),list=Object.values(S).sort((a,b)=>b.wins-a.wins||b.played-a.played);
-  $('#trpBody').innerHTML=list.length?list.map(s=>{const n=TROPHIES.filter(t=>done(t,s)).length;
-    return `<button class="trp-pl" data-pl="${esc(key(s.name))}"><span><b>${esc(s.name)}</b><small>${s.wins} victoire${s.wins>1?'s':''} · ${s.played} partie${s.played>1?'s':''}</small></span><span class="cnt">🏆 ${n}/${TROPHIES.length}</span></button>`}).join('')
-    :'<div class="empty">Aucune partie enregistrée pour l\'instant.<br>Joue une partie en entrant le nom des joueurs !</div>';
+  const S=knownPlayers(),list=Object.values(S).sort((a,b)=>b.wins-a.wins||b.played-a.played||a.name.localeCompare(b.name));
+  $('#trpBody').innerHTML=`<button class="histbtn" id="trpAdd" style="margin-bottom:10px">➕ Ajouter un joueur<small>pour suivre ses trophées</small></button>`+(list.length?list.map(s=>{const n=TROPHIES.filter(t=>done(t,s)).length;
+    return `<button class="trp-pl" data-pl="${esc(s.k)}"><span><b>${esc(s.name)}</b><small>${s.played?`${s.wins} victoire${s.wins>1?'s':''} · ${s.played} partie${s.played>1?'s':''}`:'Pas encore de partie enregistrée'}</small></span><span class="cnt">🏆 ${n}/${TROPHIES.length}</span></button>`}).join('')
+    :'<div class="empty">Aucun joueur pour l\'instant.<br>Ajoute un joueur ou joue une partie en entrant le nom des joueurs !</div>');
   document.querySelectorAll('#trpBody [data-pl]').forEach(b=>b.onclick=()=>playerModal(S[b.dataset.pl]));
+  $('#trpAdd').onclick=()=>{
+    openModal(`<h3>➕ Nouveau joueur</h3><p class="m">Entre son nom exactement comme il l'écrira en début de partie : ses victoires compteront pour ses trophées.</p>
+      <input class="field" id="npName" maxlength="18" placeholder="Nom du joueur"><button class="btn" id="npOk">Ajouter</button><button class="btn ghost" id="npNo">Annuler</button>`);
+    const go=()=>{const n=$('#npName').value.trim();if(!n){toast('Entre un nom',1500);return}
+      const l=load(PKEY,[]);if(!l.some(x=>key(x)===key(n)))l.push(n);store(PKEY,l);closeModal();renderTrophies();toast(`👤 ${esc(n)} ajouté`,1800)};
+    $('#npOk').onclick=go;$('#npName').onkeydown=e=>{if(e.key==='Enter')go()};$('#npNo').onclick=closeModal;
+    setTimeout(()=>$('#npName').focus(),100);
+  };
 }
 
 function fdT(id){const f=FONDS.find(x=>x.id===id);return f?`<span class="fdsw" style="background:${f.bg}"></span>`:''}
@@ -487,7 +505,7 @@ function playerModal(s){
     <button class="btn ghost" id="trpRs">♻️ Réinitialiser tous les trophées de ${esc(s.name)}</button>
     <button class="btn ghost" id="trpX">Fermer</button>`);
   $('#trpX').onclick=closeModal;
-  const reopen=()=>{MEMO={};const n=stats()[s.k];if(n)playerModal(n);else{closeModal();renderTrophies()}};
+  const reopen=()=>{MEMO={};const n=knownPlayers()[s.k];if(n)playerModal(n);else{closeModal();renderTrophies()}};
   document.querySelectorAll('#modal .trp[data-tid]').forEach(el=>el.onclick=()=>{
     const t=TROPHIES.find(x=>x.id===el.dataset.tid);if(!t||!done(t,s))return;
     openModal(`<h3>🔒 Rebloquer « ${esc(t.n)} » ?</h3><p class="m">${esc(s.name)} devra regagner ce trophée : seules les parties jouées à partir de maintenant compteront pour lui.${t.av||t.fond?' L\'avatar ou le fond qu\'il débloque sera de nouveau verrouillé.':''}</p>
