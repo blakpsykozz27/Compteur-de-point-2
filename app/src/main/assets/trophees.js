@@ -229,6 +229,62 @@ const FONDS=[
 ];
 FONDS.sort((a,b)=>(a.ng?1:0)-(b.ng?1:0));
 window.CDP_FONDS=FONDS;
+/* ---------- Trophées, avatars et fonds propres à chaque jeu ---------- */
+const GAMES=[
+ {id:'magic',n:'Magic',sym:'✦',c:['#3a2a12','#b8862e','#f5c542'],
+  av:[['🧙','Planeswalker'],['🐲','Dragon ancien'],['🧛','Vampire'],['🧝','Elfe sylvain'],['🔮','Oracle']],
+  fd:[['Cinq couleurs','conic-gradient(from 0deg at 50% 50%,#f4ecd2,#3d7fd6,#2a2530,#d6402e,#2e9150,#f4ecd2)',1],['Grimoire','repeating-linear-gradient(90deg,#4a2a12 0 18px,#5a3418 18px 22px,#3a200c 22px 40px)'],['Mana bleu','radial-gradient(circle at 50% 40%,#7fd0ff90,transparent 45%),repeating-radial-gradient(circle at 50% 40%,#ffffff12 0 2px,transparent 2px 16px),linear-gradient(160deg,#1a4f9a,#06142e)'],['Cimetière','radial-gradient(ellipse at 50% 100%,#3a4a3a,transparent 60%),repeating-linear-gradient(90deg,transparent 0 30px,#00000040 30px 34px),linear-gradient(180deg,#1a1d24,#0a0b0f)'],['Plaine dorée','radial-gradient(circle at 50% 20%,#fff6cc,transparent 40%),linear-gradient(180deg,#f0c75a,#b0782a 60%,#5a3a10)']],
+  t:['Apprenti mage','Première étincelle','Lanceur de sorts','Enchaînement','Habitué de l\'arène','Archimage','Briseur de bibliothèques','Maître du match','Maître du multivers','Légende du multivers']},
+ {id:'fab',n:'Flesh and Blood',sym:'⚔',c:['#3b0d0d','#a3262a','#ff8a5a'],
+  av:[['⚔️','Duelliste'],['🛡️','Gardien'],['🏹','Ranger'],['⚙️','Mécanologiste'],['🔥','Pyromancien']],
+  fd:[['Arène de sang','radial-gradient(circle at 50% 50%,#a3262a,transparent 60%),repeating-radial-gradient(circle at 50% 50%,#00000030 0 3px,transparent 3px 20px),linear-gradient(160deg,#3b0d0d,#140303)'],['Pitch','linear-gradient(180deg,#d6402e 0 33%,#e9c440 33% 66%,#3d7fd6 66%)',1],['Forge','radial-gradient(circle at 50% 110%,#ffb02e,transparent 55%),repeating-linear-gradient(0deg,#00000030 0 2px,transparent 2px 10px),linear-gradient(180deg,#1a0e0a,#4a1a08)'],['Acier','repeating-linear-gradient(135deg,#ffffff14 0 2px,transparent 2px 9px),linear-gradient(160deg,#8a94a6,#3a404c 60%,#1a1d24)'],['Rathe','radial-gradient(circle at 30% 30%,#c98a3a60,transparent 40%),radial-gradient(circle at 70% 70%,#3a6a2a60,transparent 45%),linear-gradient(160deg,#4a3a20,#1a140a)']],
+  t:['Recrue de Rathe','Premier sang','Combattant','Combo parfait','Vétéran de l\'arène','Héros de Rathe','Briseur de héros','Champion de match','Seigneur de guerre','Légende de Rathe']},
+ {id:'sw',n:'Star Wars Unlimited',sym:'✧',c:['#0b1530','#2d5bd1','#7cc4ff'],
+  av:[['🚀','Pilote'],['🤖','Droïde'],['👽','Contrebandier'],['🪐','Explorateur'],['☄️','Chasseur de primes']],
+  fd:[['Champ d\'étoiles','radial-gradient(circle,#ffffff70 1px,transparent 1.5px) 0 0/20px 20px,radial-gradient(circle,#ffffff40 1px,transparent 1.5px) 10px 10px/34px 34px,linear-gradient(180deg,#05081a,#000)'],['Sabre bleu','linear-gradient(100deg,transparent 47%,#bfe4ff 49%,#fff 50%,#bfe4ff 51%,transparent 53%),radial-gradient(ellipse at 50% 50%,#2d5bd160,transparent 50%),#030614'],['Sabre rouge','linear-gradient(80deg,transparent 47%,#ffb3b3 49%,#fff 50%,#ffb3b3 51%,transparent 53%),radial-gradient(ellipse at 50% 50%,#d2241a60,transparent 50%),#0a0303'],['Planète désertique','radial-gradient(circle at 30% 25%,#fff3c4 0 6%,transparent 7%),radial-gradient(circle at 45% 22%,#ffd38a 0 4%,transparent 5%),linear-gradient(180deg,#f0a85a,#a0581a 65%,#5a2a08)'],['Base rebelle','repeating-linear-gradient(90deg,#ffffff0d 0 2px,transparent 2px 24px),repeating-linear-gradient(0deg,#ffb02e18 0 2px,transparent 2px 24px),linear-gradient(160deg,#2a3a2a,#0a120a)']],
+  t:['Cadet','Premier saut','Pilote d\'élite','Escadrille','Vétéran de la galaxie','Commandant','Chasseur de bases','Stratège','Amiral','Légende de la galaxie']},
+ {id:'naruto',n:'Naruto Mythos',sym:'◎',c:['#3a1a05','#e0701c','#ffd34d'],
+  av:[['🍥','Narutomaki'],['🦊','Renard'],['🐸','Crapaud'],['🍃','Feuille'],['🌀','Chakra']],
+  fd:[['Chakra','repeating-radial-gradient(circle at 50% 50%,#ffb02e30 0 3px,transparent 3px 16px),radial-gradient(circle,#ff7a1a90,transparent 55%),linear-gradient(160deg,#3a1a05,#120600)'],['Village caché','radial-gradient(ellipse at 50% 100%,#2e9150,transparent 55%),linear-gradient(180deg,#7fc4e8,#3a8fc0 50%,#1a3a20)'],['Rouleau','repeating-linear-gradient(0deg,#00000014 0 2px,transparent 2px 14px),linear-gradient(90deg,#8a2a1a 0 8%,#f0e0b8 8% 92%,#8a2a1a 92%)'],['Lune de sang','radial-gradient(circle at 60% 30%,#ff3a3a 0 14%,#7a0a0a 15%,transparent 26%),linear-gradient(180deg,#1a0505,#000)'],['Feuilles au vent','radial-gradient(ellipse at 20% 30%,#5fbf6a 0 5px,transparent 6px) 0 0/38px 42px,radial-gradient(ellipse at 70% 70%,#3fa063 0 4px,transparent 5px) 0 0/28px 34px,linear-gradient(160deg,#1f5a2a,#0b2412)']],
+  t:['Genin','Premier jutsu','Chunin','Enchaînement de jutsus','Ninja assidu','Jonin','Traqueur','Maître du duel','Kage','Légende des ninjas']},
+ {id:'ygo',n:'Yu-Gi-Oh!',sym:'◈',c:['#1d0f33','#7b3fd0','#e6c2ff'],
+  av:[['🃏','Duelliste'],['🔺','Pyramide'],['🧩','Énigme'],['🗝️','Gardien de clé'],['👁️','Œil mystique']],
+  fd:[['Terrain de duel','repeating-linear-gradient(90deg,#ffffff10 0 2px,transparent 2px 40px),repeating-linear-gradient(0deg,#ffffff10 0 2px,transparent 2px 56px),linear-gradient(160deg,#2a1a50,#0a0418)'],['Dos de carte','radial-gradient(ellipse at 50% 50%,#000 0 18%,#c98a3a 19% 22%,transparent 23%),repeating-linear-gradient(45deg,#6b3a1a 0 6px,#5a2a10 6px 12px)'],['Pyramide','conic-gradient(from 150deg at 50% 25%,#f5c542 0 60deg,transparent 60deg),linear-gradient(180deg,#3a1a6a,#0a0418)'],['Royaume des ombres','radial-gradient(circle at 50% 50%,#7b3fd070,transparent 50%),repeating-conic-gradient(from 0deg at 50% 50%,#00000040 0 15deg,transparent 15deg 30deg),#0a0418'],['Éclair de LP','linear-gradient(110deg,transparent 46%,#fff3a0 47%,#ffd34d 48%,transparent 49.5%),linear-gradient(160deg,#4a1a8a,#12062a)']],
+  t:['Apprenti duelliste','Premier duel gagné','Duelliste confirmé','Combo dévastateur','Habitué des tournois','Roi des duels','Destructeur de decks','Maître du match','Duelliste légendaire','Roi des jeux légendaire']},
+ {id:'lorcana',n:'Lorcana',sym:'❖',c:['#0c2430','#1c8fa8','#9fe8ff'],
+  av:[['✨','Illumineur'],['📖','Conteur'],['🎨','Encreur'],['🏰','Château'],['🧚','Fée']],
+  fd:[['Encre magique','radial-gradient(circle at 30% 30%,#c06ad690,transparent 40%),radial-gradient(circle at 70% 70%,#1c8fa890,transparent 45%),linear-gradient(160deg,#0c2430,#05101a)'],['Six encres','conic-gradient(from 0deg at 50% 50%,#f4b223,#8a4fd6,#2fa36b,#d6402e,#2f7fd6,#9aa6bd,#f4b223)',1],['Grande illumination','repeating-conic-gradient(from 0deg at 50% 0%,#fff1b830 0 4deg,transparent 4deg 14deg),linear-gradient(180deg,#2a4f7a,#0c1a30)'],['Livre ouvert','linear-gradient(90deg,#e8dcc0 0 48%,#a08a60 49% 51%,#e8dcc0 52%)',1],['Ciel féerique','radial-gradient(circle,#ffffff80 1px,transparent 1.6px) 0 0/24px 24px,linear-gradient(180deg,#3a1a6a,#c2416b 70%,#f0a24b)']],
+  t:['Apprenti illumineur','Première histoire','Conteur','Quête enchaînée','Lecteur assidu','Maître illumineur','Rival des histoires','Champion du récit','Gardien de l\'encre','Légende de Lorcana']},
+ {id:'riftbound',n:'Riftbound',sym:'⬢',c:['#0a1a33','#1f9fb8','#7cf0e0'],
+  av:[['🗺️','Cartographe'],['🔱','Champion'],['🧭','Éclaireur'],['🌋','Seigneur de la faille'],['🏆','Conquérant']],
+  fd:[['Faille','linear-gradient(105deg,transparent 46%,#7cf0e0 48%,#fff 49%,#7cf0e0 50%,transparent 52%),radial-gradient(ellipse at 50% 50%,#1f9fb860,transparent 55%),#050c1a'],['Runes','radial-gradient(circle at 50% 50%,#7cf0e050 0 3px,transparent 4px) 0 0/30px 30px,linear-gradient(160deg,#0a2a3a,#02080f)'],['Champ de bataille','repeating-linear-gradient(60deg,#ffffff0c 0 2px,transparent 2px 30px),repeating-linear-gradient(-60deg,#ffffff0c 0 2px,transparent 2px 30px),linear-gradient(180deg,#3a4a2a,#141a0c)'],['Hextech','repeating-linear-gradient(30deg,#5ad1ff22 0 2px,transparent 2px 22px),repeating-linear-gradient(150deg,#f5c54222 0 2px,transparent 2px 22px),linear-gradient(160deg,#0a2a4a,#030a14)'],['Nexus','radial-gradient(circle at 50% 50%,#fff 0 3%,#7cf0e0 6%,#1f9fb8 18%,transparent 40%),#050c1a']],
+  t:['Recrue de la faille','Première conquête','Tacticien','Offensive','Vétéran de Runeterra','Champion de la faille','Chasseur de légendes','Maître du match','Seigneur de guerre de la faille','Légende de Runeterra']}
+];
+const GLINE=[
+  ['Jouer 5 parties.','fd',g=>[g.played,5]],
+  ['Gagner une partie.','av',g=>[g.wins,1]],
+  ['Gagner 5 parties.','fd',g=>[g.wins,5]],
+  ['Gagner 3 parties d\'affilée.','av',g=>[g.best,3]],
+  ['Jouer sur 5 jours différents.','fd',g=>[g.days.size,5]],
+  ['Gagner 15 parties.','av',g=>[g.wins,15]],
+  ['Battre 5 adversaires différents.','fd',g=>[g.foes.size,5]],
+  ['Remporter un match en 3 manches (BO3).','av',g=>[g.bo3,1]],
+  ['Gagner 30 parties.','av',g=>[g.wins,30]],
+  ['Gagner 50 parties.','fd',g=>[g.wins,50]]
+];
+const GM_TROPHIES=[];
+GAMES.forEach(G=>{
+  let ai=0,fi=0;
+  const svgAv=(em,i)=>`<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g${G.id}${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${G.c[1]}"/><stop offset="1" stop-color="${G.c[0]}"/></linearGradient></defs><circle cx="32" cy="32" r="32" fill="url(#g${G.id}${i})"/><circle cx="32" cy="32" r="29" fill="none" stroke="${G.c[2]}" stroke-width="2" stroke-dasharray="4 3" opacity=".8"/><text x="32" y="44" font-size="32" text-anchor="middle">${em}</text></svg>`;
+  G.av.forEach(([em,n],i)=>BONUS.push({id:G.id+'_av'+i,name:n,gm:G.id,svg:svgAv(em,i)}));
+  G.fd.forEach(([n,bg,light],i)=>FONDS.push({id:G.id+'_fd'+i,n,gm:G.id,bg:(light?'linear-gradient(#00000066,#00000066),':'')+bg}));
+  GLINE.forEach(([d,kind,fn],i)=>{
+    const t={gm:G.id,id:'gm_'+G.id+i,ic:G.sym,n:G.t[i],d,p:s=>fn((s.g&&s.g[G.id])||GZ())};
+    if(kind==='av')t.av=G.id+'_av'+(ai++);else t.fond=G.id+'_fd'+(fi++);
+    GM_TROPHIES.push(t);
+  });
+});
+function GZ(){return {played:0,wins:0,best:0,streak:0,bo3:0,foes:new Set(),days:new Set()}}
 const AV=window.AVATARS||(window.AVATARS=[]);
 BONUS.forEach(a=>{if(!AV.some(x=>x.id===a.id))AV.push(a)});
 
@@ -245,8 +301,11 @@ function stats(){
       const k=key(p.name);if(!k)return;
       const s=S[k]||(S[k]={name:p.name,played:0,wins:0,games:new Set(),streak:0,best:0,close:0,flawless:0,big:0,bo3:0,one:0,sweep:0,foes:new Set(),perGame:{},perDay:{},tcgs:new Set(),days:new Set(),duo:0,multi:0});
       s.name=p.name;s.played++;s.tcgs.add(t);s.days.add(new Date(e.date).toDateString());
+      s.g=s.g||{};const g=s.g[t]||(s.g[t]=GZ());g.played++;g.days.add(new Date(e.date).toDateString());
       if(winners.includes(k)){
         s.wins++;s.games.add(t);s.streak++;s.best=Math.max(s.best,s.streak);
+        g.wins++;g.streak++;g.best=Math.max(g.best,g.streak);if(/BO3/.test(e.label||''))g.bo3++;
+        (e.players||[]).forEach(o=>{const ok=key(o.name);if(ok&&!winners.includes(ok))g.foes.add(ok)});
         if(n>=4)s.big++;
         if(n===2)s.duo++;else if(n>=3)s.multi++;
         if(/BO3/.test(e.label||''))s.bo3++;
@@ -257,7 +316,7 @@ function stats(){
         const lim=LIFE_GAMES[t];
         if(lim!=null){const v=e.wl!=null?e.wl:parseInt(p.score,10);if(!isNaN(v)&&v>0&&v<=lim)s.close++;if(!isNaN(v)&&v>0&&v<=(t==='ygo'?100:1))s.one++;
           if(e.wl!=null&&e.ws!=null&&e.wl>=e.ws)s.flawless++}
-      }else s.streak=0;
+      }else{s.streak=0;g.streak=0}
     });
   });
   return S;
@@ -330,10 +389,11 @@ const TROPHIES=[
   {fd:1,ngf:1,id:'nfall',ic:'🏳️‍🌈',n:'Ultime',d:'Obtenir tous les autres fonds New Game +.',fond:'ultime',p:s=>[TROPHIES.filter(x=>x.ngf&&x.id!=='nfall'&&done(x,s)).length,TROPHIES.filter(x=>x.ngf).length-1]},
   {ng:1,id:'ngking',ic:'💎',n:'Roi des rois',d:'Obtenir tous les autres trophées New Game +.',p:s=>[TROPHIES.filter(t=>t.ng&&t.id!=='ngking'&&baseDone(t,s)).length,TROPHIES.filter(t=>t.ng).length-1]}
 ];
+TROPHIES.push(...GM_TROPHIES);
 const NG_NEED=8;
-const ORDER=[...TROPHIES.filter(t=>!t.ng&&!t.fd),...TROPHIES.filter(t=>t.fd&&!t.ngf),...TROPHIES.filter(t=>t.ng),...TROPHIES.filter(t=>t.ngf)];
+const ORDER=[...TROPHIES.filter(t=>!t.ng&&!t.fd&&!t.gm),...TROPHIES.filter(t=>t.fd&&!t.ngf),...TROPHIES.filter(t=>t.ng),...TROPHIES.filter(t=>t.ngf)];
 const FLOCK={};TROPHIES.forEach(t=>{if(t.fond)FLOCK[t.fond]=t});
-const ngOpen=s=>TROPHIES.filter(t=>!t.ng&&!t.fd&&baseDone(t,s)).length>=NG_NEED;
+const ngOpen=s=>TROPHIES.filter(t=>!t.ng&&!t.fd&&!t.gm&&baseDone(t,s)).length>=NG_NEED;
 function baseDone(t,s){const [v,g]=t.p(s);return v>=g}
 const done=(t,s)=>baseDone(t,s)&&(!(t.ng||t.ngf)||ngOpen(s));
 function unlockedFor(name){const s=stats()[key(name)];return s?TROPHIES.filter(t=>done(t,s)).map(t=>t.id):[]}
@@ -350,6 +410,13 @@ css.textContent=`
 .trp-list{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow:auto;margin-bottom:10px}
 .trp{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;background:var(--panel)}
 .trp.off{opacity:.55}
+.trp-gmh{background:linear-gradient(135deg,#1a3a2a,#1a2a4a)!important}.trp-gmh b{color:#9ff5c8!important}
+.trp-gd{border-radius:12px;overflow:hidden;background:var(--panel)}
+.trp-gd summary{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;font-weight:900;cursor:pointer;list-style:none;background:linear-gradient(135deg,var(--g1),var(--g2))}
+.trp-gd summary::-webkit-details-marker{display:none}.trp-gd summary b{color:#fff}
+.trp-gd[open] summary{margin-bottom:6px}.trp-gd .trp{margin:0 6px 6px}
+.avgrid{grid-template-columns:repeat(5,minmax(0,1fr))!important}.avpick{min-width:0;overflow:hidden;overflow-wrap:anywhere;text-align:center;line-height:1.15}
+.avgh{grid-column:1/-1;font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);margin:8px 0 0}
 .trp-fd{background:linear-gradient(135deg,#0d3a4a,#3a1a6a)!important}
 .trp-ngf{background:linear-gradient(135deg,#5a1a0a,#3a1a6a 50%,#0d3a4a)!important}.trp-ngf b{color:#ffd34d!important}
 .fdpick.ngfd{box-shadow:inset 0 0 0 2px #f5c542}.trp-fd b{color:#9fe8ff!important}
@@ -392,15 +459,20 @@ function renderTrophies(){
 }
 
 function fdT(id){const f=FONDS.find(x=>x.id===id);return f?`<span class="fdsw" style="background:${f.bg}"></span>`:''}
+function gmRow(t,s,avT){const [v,g]=t.p(s),ok=done(t,s);
+  return `<div class="trp ${ok?'':'off'}"><span class="ic">${t.ic}</span><span class="tx"><b>${t.n}${ok?' ✓':''}</b><small>${t.d}${t.av?` · avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')}`:''}${t.fond?` · fond ${esc((FONDS.find(f=>f.id===t.fond)||{}).n||'')}`:''}</small>${ok?'':`<span class="bar"><i style="width:${Math.min(100,v/g*100)}%"></i></span><small>${Math.min(v,g)} / ${g}</small>`}</span>${t.av?avT(t.av):''}${t.fond?fdT(t.fond):''}</div>`}
 function playerModal(s){
   const avT=id=>{const a=AV.find(x=>x.id===id);return a?`<span class="av">${a.svg}</span>`:''};
   openModal(`<h3>🏆 ${esc(s.name)}</h3><p class="m">${s.wins} victoire${s.wins>1?'s':''} sur ${s.played} partie${s.played>1?'s':''} · meilleure série : ${s.best}</p>
     <div class="trp-list">${ORDER.map((t,ix)=>{const [v,g]=t.p(s),ok=done(t,s),lockedNg=(t.ng||t.ngf)&&!ngOpen(s);
       const prev=ORDER[ix-1]||{};
-      const head=(t.ngf&&!prev.ngf?`<div class="trp-ng trp-fd trp-ngf"><b>🔥🎨 Fonds New Game +</b><small>${ngOpen(s)?'Débloqué ! Les fonds les plus difficiles à obtenir.':`Se débloquent avec la série New Game + (${TROPHIES.filter(x=>!x.ng&&!x.fd&&baseDone(x,s)).length}/${NG_NEED} trophées classiques).`}</small></div>`:'')+(t.fd&&!t.ngf&&!prev.fd?`<div class="trp-ng trp-fd"><b>🎨 Fonds d'écran</b><small>Chaque trophée débloque un fond pour ton compteur de points de vie.</small></div>`:'')+(t.ng&&!prev.ng?`<div class="trp-ng"><b>🔥 New Game +</b><small>${ngOpen(s)?'Débloqué ! Des défis bien plus durs.':`Se débloque après ${NG_NEED} trophées classiques (${TROPHIES.filter(x=>!x.ng&&!x.fd&&baseDone(x,s)).length}/${NG_NEED}).`}</small></div>`:'');
+      const head=(t.ngf&&!prev.ngf?`<div class="trp-ng trp-fd trp-ngf"><b>🔥🎨 Fonds New Game +</b><small>${ngOpen(s)?'Débloqué ! Les fonds les plus difficiles à obtenir.':`Se débloquent avec la série New Game + (${TROPHIES.filter(x=>!x.ng&&!x.fd&&!x.gm&&baseDone(x,s)).length}/${NG_NEED} trophées classiques).`}</small></div>`:'')+(t.fd&&!t.ngf&&!prev.fd?`<div class="trp-ng trp-fd"><b>🎨 Fonds d'écran</b><small>Chaque trophée débloque un fond pour ton compteur de points de vie.</small></div>`:'')+(t.ng&&!prev.ng?`<div class="trp-ng"><b>🔥 New Game +</b><small>${ngOpen(s)?'Débloqué ! Des défis bien plus durs.':`Se débloque après ${NG_NEED} trophées classiques (${TROPHIES.filter(x=>!x.ng&&!x.fd&&!x.gm&&baseDone(x,s)).length}/${NG_NEED}).`}</small></div>`:'');
       if(lockedNg)return head+`<div class="trp off"><span class="ic">❔</span><span class="tx"><b>${t.n}</b><small>${t.d}</small></span>${t.av?avT(t.av):''}</div>`;
       return head+(()=>{
-      return `<div class="trp ${ok?'':'off'}"><span class="ic">${t.ic}</span><span class="tx"><b>${t.n}${ok?' ✓':''}</b><small>${t.d}${t.av?` · débloque l'avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')}`:''}</small>${ok?'':`<span class="bar"><i style="width:${Math.min(100,v/g*100)}%"></i></span><small>${Math.min(v,g)} / ${g}${t.id==='ngrate'?' %':''}</small>`}</span>${t.av?avT(t.av):''}${t.fond?fdT(t.fond):''}</div>`})()}).join('')}</div>
+      return `<div class="trp ${ok?'':'off'}"><span class="ic">${t.ic}</span><span class="tx"><b>${t.n}${ok?' ✓':''}</b><small>${t.d}${t.av?` · débloque l'avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')}`:''}</small>${ok?'':`<span class="bar"><i style="width:${Math.min(100,v/g*100)}%"></i></span><small>${Math.min(v,g)} / ${g}${t.id==='ngrate'?' %':''}</small>`}</span>${t.av?avT(t.av):''}${t.fond?fdT(t.fond):''}</div>`})()}).join('')}
+      <div class="trp-ng trp-gmh"><b>🎮 Trophées par jeu</b><small>10 défis par jeu, avec des avatars et des fonds à son image. Touche un jeu pour l'ouvrir.</small></div>
+      ${GAMES.map(G=>{const L=GM_TROPHIES.filter(t=>t.gm===G.id),n=L.filter(t=>done(t,s)).length;
+        return `<details class="trp-gd" style="--g1:${G.c[0]};--g2:${G.c[1]}"><summary><span>${G.sym} ${esc(G.n)}</span><b>${n}/10</b></summary>${L.map(t=>gmRow(t,s,avT)).join('')}</details>`}).join('')}</div>
     <button class="btn ghost" id="trpX">Fermer</button>`);
   $('#trpX').onclick=closeModal;
 }
@@ -431,7 +503,7 @@ function fondModal(name,back){
   openModal(`<h3>Fond d'écran${name?' de '+esc(name):''}</h3>
     <div class="avtabs"><button id="tAv">Avatar</button><button class="on">Fond d'écran</button></div>
     <p class="m">Le fond du compteur de points de vie de ${name?esc(name):'ce joueur'}. Les fonds 🔒 se débloquent avec les trophées 🎨.</p>
-    <div class="fdgrid"><button class="fdpick ${cur?'':'on'}" data-fd="" style="background:linear-gradient(160deg,#5a5f70,#2a2e3a)">Couleur du joueur</button>${FONDS.map(f=>{const ok=fdUnlocked(f.id,name);return `<button class="fdpick ${cur===f.id?'on':''} ${ok?'':'lock'} ${f.ng?'ngfd':''}" data-fd="${f.id}" style="background:${f.bg}">${esc(f.n)}</button>`}).join('')}</div>
+    <div class="fdgrid"><button class="fdpick ${cur?'':'on'}" data-fd="" style="background:linear-gradient(160deg,#5a5f70,#2a2e3a)">Couleur du joueur</button>${FONDS.map((f,ix)=>{const ok=fdUnlocked(f.id,name),pg=(FONDS[ix-1]||{}).gm,G=f.gm&&f.gm!==pg&&GAMES.find(x=>x.id===f.gm);return (G?`<div class="avgh">${G.sym} ${esc(G.n)}</div>`:'')+ `<button class="fdpick ${cur===f.id?'on':''} ${ok?'':'lock'} ${f.ng?'ngfd':''}" data-fd="${f.id}" style="background:${f.bg}">${esc(f.n)}</button>`}).join('')}</div>
     <button class="btn ghost" id="fdNo">Fermer</button>`);
   $('#tAv').onclick=back;
   document.querySelectorAll('#modal [data-fd]').forEach(b=>b.onclick=()=>{
@@ -444,7 +516,7 @@ function fondModal(name,back){
 }
 window.avatarModal=function(cur,onPick,name){
   openModal(`<h3>Choisis ton avatar</h3>${name?'<div class="avtabs"><button class="on">Avatar</button><button id="tFd">Fond d\'écran</button></div>':''}<p class="m">Il s'affiche à côté de ton nom pendant la partie. Les avatars 🔒 se débloquent avec les trophées${name?` de ${esc(name)}`:' (entre d\'abord ton nom)'}.</p>
-    <div class="avgrid">${AV.map(a=>{const ok=avUnlocked(a.id,name);return `<button class="avpick ${a.id===cur?'on':''} ${ok?'':'lock'} ${a.ng?'ngav':''}" data-id="${a.id}">${avTag(a.id)}${a.name}</button>`}).join('')}</div>
+    <div class="avgrid">${AV.map((a,ix)=>{const ok=avUnlocked(a.id,name),pg=(AV[ix-1]||{}).gm,G=a.gm&&a.gm!==pg&&GAMES.find(x=>x.id===a.gm);return (G?`<div class="avgh">${G.sym} ${esc(G.n)}</div>`:'')+ `<button class="avpick ${a.id===cur?'on':''} ${ok?'':'lock'} ${a.ng?'ngav':''}" data-id="${a.id}">${avTag(a.id)}${a.name}</button>`}).join('')}</div>
     <button class="btn ghost" id="avNo">Annuler</button>`);
   document.querySelectorAll('#modal .avpick').forEach(b=>b.onclick=()=>{
     const id=b.dataset.id;
