@@ -212,8 +212,22 @@ const FONDS=[
   {id:'matrice',n:'Matrice',bg:'repeating-linear-gradient(90deg,#2aff7a22 0 2px,transparent 2px 14px),repeating-linear-gradient(180deg,#2aff7a33 0 6px,transparent 6px 18px),linear-gradient(180deg,#02140a,#000)'},
   {id:'eclipse',n:'Éclipse',bg:'radial-gradient(circle at 50% 42%,#000 0 22%,#ffd34d 23%,#ff7a1a55 27%,transparent 40%),linear-gradient(180deg,#0a0a18,#1a0a20)'},
   {id:'galaxie',n:'Galaxie',bg:'repeating-conic-gradient(from 0deg at 50% 50%,#ffffff10 0 12deg,transparent 12deg 40deg),radial-gradient(circle,#ffffff55 1px,transparent 1.5px) 0 0/18px 18px,radial-gradient(circle at 50% 50%,#ffe0a8,#c2416b 18%,#2a1a6a 45%,#05030f 75%)'},
+  {ng:1,id:'diamant',n:'Diamant',bg:'repeating-linear-gradient(60deg,#ffffff1c 0 2px,transparent 2px 30px),repeating-linear-gradient(-60deg,#ffffff1c 0 2px,transparent 2px 30px),linear-gradient(160deg,#9fe4ff,#3f9fd0 40%,#132e5e)'},
+  {ng:1,id:'inferno',n:'Inferno',bg:'radial-gradient(circle at 50% 125%,#fff3a0,#ff8a1a 20%,#d2241a 42%,transparent 70%),radial-gradient(circle at 12% 105%,#ff5a1a90,transparent 35%),radial-gradient(circle at 88% 105%,#ff5a1a90,transparent 35%),linear-gradient(180deg,#120202,#3a0606)'},
+  {ng:1,id:'supernova',n:'Supernova',bg:'radial-gradient(circle at 50% 45%,#fff 0 3%,#ffe9a8 6%,#ff6ad5 16%,#7a3aff 30%,transparent 55%),repeating-conic-gradient(from 0deg at 50% 45%,#ffffff22 0 2deg,transparent 2deg 15deg),#06020f'},
+  {ng:1,id:'cristal',n:'Cristal',bg:'linear-gradient(#00000059,#00000059),repeating-linear-gradient(45deg,#ffffff38 0 1px,transparent 1px 22px),conic-gradient(from 45deg at 50% 50%,#c9f0ff,#7ab8ff,#d6c2ff,#9ff5e0,#c9f0ff)'},
+  {ng:1,id:'tsunami',n:'Tsunami',bg:'repeating-radial-gradient(circle at 0% 100%,#7fe0ff45 0 8px,transparent 8px 24px),repeating-radial-gradient(circle at 100% 0%,#ffffff12 0 4px,transparent 4px 20px),linear-gradient(170deg,#0a5a8a,#021a2e)'},
+  {ng:1,id:'spectre',n:'Spectre',bg:'radial-gradient(ellipse at 50% 28%,#bff7e090,transparent 42%),repeating-linear-gradient(180deg,#ffffff09 0 3px,transparent 3px 7px),linear-gradient(180deg,#0a2e2e,#020808)'},
+  {ng:1,id:'dynastie',n:'Dynastie',bg:'radial-gradient(circle,transparent 25%,#000000b0 95%),repeating-conic-gradient(#d9a52a 0 25%,#7a1a1a 0 50%) 0 0/44px 44px'},
+  {ng:1,id:'eternite',n:'Éternité',bg:'repeating-radial-gradient(circle at 50% 50%,#f5c54238 0 2px,transparent 2px 18px),radial-gradient(circle,#2a1a50,#05030f)'},
+  {ng:1,id:'monarque',n:'Monarque',bg:'radial-gradient(circle at 50% 0%,#ffe9a8b0,transparent 42%),repeating-linear-gradient(90deg,#6b1a8a 0 20px,#541068 20px 40px)'},
+  {ng:1,id:'foudre',n:'Foudre',bg:'linear-gradient(115deg,transparent 45%,#e0f4ff 46%,#7cc4ff 47%,transparent 48.5%),linear-gradient(70deg,transparent 58%,#e0f4ffcc 58.5%,transparent 59.5%),linear-gradient(130deg,transparent 30%,#e0f4ff99 30.5%,transparent 31.3%),radial-gradient(circle at 50% 50%,#3a3fa0,#0a0a24)'},
+  {ng:1,id:'hegemonie',n:'Hégémonie',bg:'radial-gradient(circle,#000000cc 0 20%,#00000066 60%,transparent),conic-gradient(from 0deg,#d23b3b,#f5c542,#3fa063,#3d7fd6,#8a4fd6,#d23b3b)'},
+  {ng:1,id:'aube',n:'Aube éternelle',bg:'radial-gradient(circle at 50% 72%,#fff1b8 0 8%,transparent 9%),repeating-linear-gradient(0deg,#00000024 0 4px,transparent 4px 12px),linear-gradient(180deg,#ff9a4a,#c2416b 50%,#2a1040)'},
+  {ng:1,id:'ultime',n:'Ultime',bg:'radial-gradient(circle,#ffffff66 1px,transparent 1.6px) 0 0/16px 16px,radial-gradient(circle,#05030fd0 15%,#05030f60 60%,transparent 80%),conic-gradient(from 0deg at 50% 50%,#ffd34d,#ff4fd8,#4f9dff,#38f5a8,#ffd34d)'},
   {id:'orage',n:'Orage',bg:'linear-gradient(105deg,transparent 48%,#fff6b0 49%,transparent 50.5%),linear-gradient(75deg,transparent 60%,#fff6b0aa 60.5%,transparent 61.5%),radial-gradient(ellipse at 50% 0%,#5a6680,transparent 60%),linear-gradient(180deg,#2a3142,#0c0f17)'}
 ];
+FONDS.sort((a,b)=>(a.ng?1:0)-(b.ng?1:0));
 window.CDP_FONDS=FONDS;
 const AV=window.AVATARS||(window.AVATARS=[]);
 BONUS.forEach(a=>{if(!AV.some(x=>x.id===a.id))AV.push(a)});
@@ -300,14 +314,28 @@ const TROPHIES=[
   {fd:1,id:'fdbo3',ic:'⛈️',n:'Tacticien',d:'Remporter 5 matchs BO3.',fond:'orage',p:s=>[s.bo3,5]},
   {fd:1,id:'fddays30',ic:'🗿',n:'Pilier du club',d:'Jouer sur 30 jours différents.',fond:'marbre',p:s=>[s.days.size,30]},
   {fd:1,id:'fd100',ic:'🌠',n:'Voyageur des étoiles',d:'Jouer 100 parties.',fond:'galaxie',p:s=>[s.played,100]},
+  /* ---- Fonds New Game + (série New Game + ouverte obligatoire) ---- */
+  {fd:1,ngf:1,id:'nf150',ic:'💎',n:'Diamant brut',d:'Gagner 150 parties.',fond:'diamant',p:s=>[s.wins,150]},
+  {fd:1,ngf:1,id:'nfstreak',ic:'🔥',n:'Inferno',d:'Gagner 10 parties d\'affilée.',fond:'inferno',p:s=>[s.best,10]},
+  {fd:1,ngf:1,id:'nffoes',ic:'💥',n:'Supernova',d:'Battre 30 adversaires différents.',fond:'supernova',p:s=>[s.foes.size,30]},
+  {fd:1,ngf:1,id:'nfflaw',ic:'🔷',n:'Cristal',d:'Gagner 10 parties en finissant avec au moins autant de PV qu\'au départ.',fond:'cristal',p:s=>[s.flawless,10]},
+  {fd:1,ngf:1,id:'nfbig',ic:'🌊',n:'Raz-de-marée',d:'Gagner 25 parties à 4 joueurs ou plus.',fond:'tsunami',p:s=>[s.big,25]},
+  {fd:1,ngf:1,id:'nfone',ic:'👻',n:'Revenant',d:'Gagner 3 fois avec exactement 1 PV (100 LP ou moins à Yu-Gi-Oh!).',fond:'spectre',p:s=>[s.one,3]},
+  {fd:1,ngf:1,id:'nfspec',ic:'🏯',n:'Dynastie',d:'Gagner 50 parties dans un même jeu.',fond:'dynastie',p:s=>[Math.max(0,...Object.values(s.perGame)),50]},
+  {fd:1,ngf:1,id:'nfdays',ic:'♾️',n:'Éternel',d:'Jouer sur 100 jours différents.',fond:'eternite',p:s=>[s.days.size,100]},
+  {fd:1,ngf:1,id:'nf5x10',ic:'🎖️',n:'Monarque des jeux',d:'Gagner au moins 10 parties dans 5 jeux différents.',fond:'monarque',p:s=>[Object.values(s.perGame).filter(v=>v>=10).length,5]},
+  {fd:1,ngf:1,id:'nfsweep',ic:'⚡',n:'Foudroyant',d:'Remporter 10 matchs BO3 en 2-0.',fond:'foudre',p:s=>[s.sweep,10]},
+  {fd:1,ngf:1,id:'nfrate',ic:'🌀',n:'Hégémonie',d:'Avoir au moins 85 % de victoires après 60 parties ou plus.',fond:'hegemonie',p:s=>[s.played>=60?Math.floor(s.wins/s.played*100):0,85]},
+  {fd:1,ngf:1,id:'nfday',ic:'🌅',n:'Jusqu\'à l\'aube',d:'Gagner 15 parties dans la même journée.',fond:'aube',p:s=>[Math.max(0,...Object.values(s.perDay)),15]},
+  {fd:1,ngf:1,id:'nfall',ic:'🏳️‍🌈',n:'Ultime',d:'Obtenir tous les autres fonds New Game +.',fond:'ultime',p:s=>[TROPHIES.filter(x=>x.ngf&&x.id!=='nfall'&&done(x,s)).length,TROPHIES.filter(x=>x.ngf).length-1]},
   {ng:1,id:'ngking',ic:'💎',n:'Roi des rois',d:'Obtenir tous les autres trophées New Game +.',p:s=>[TROPHIES.filter(t=>t.ng&&t.id!=='ngking'&&baseDone(t,s)).length,TROPHIES.filter(t=>t.ng).length-1]}
 ];
 const NG_NEED=8;
-const ORDER=[...TROPHIES.filter(t=>!t.ng&&!t.fd),...TROPHIES.filter(t=>t.fd),...TROPHIES.filter(t=>t.ng)];
+const ORDER=[...TROPHIES.filter(t=>!t.ng&&!t.fd),...TROPHIES.filter(t=>t.fd&&!t.ngf),...TROPHIES.filter(t=>t.ng),...TROPHIES.filter(t=>t.ngf)];
 const FLOCK={};TROPHIES.forEach(t=>{if(t.fond)FLOCK[t.fond]=t});
 const ngOpen=s=>TROPHIES.filter(t=>!t.ng&&!t.fd&&baseDone(t,s)).length>=NG_NEED;
 function baseDone(t,s){const [v,g]=t.p(s);return v>=g}
-const done=(t,s)=>baseDone(t,s)&&(!t.ng||ngOpen(s));
+const done=(t,s)=>baseDone(t,s)&&(!(t.ng||t.ngf)||ngOpen(s));
 function unlockedFor(name){const s=stats()[key(name)];return s?TROPHIES.filter(t=>done(t,s)).map(t=>t.id):[]}
 const LOCK={};TROPHIES.forEach(t=>{if(t.av)LOCK[t.av]=t});
 const avUnlocked=(id,name)=>!LOCK[id]||(name&&unlockedFor(name).includes(LOCK[id].id));
@@ -322,7 +350,9 @@ css.textContent=`
 .trp-list{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow:auto;margin-bottom:10px}
 .trp{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;background:var(--panel)}
 .trp.off{opacity:.55}
-.trp-fd{background:linear-gradient(135deg,#0d3a4a,#3a1a6a)!important}.trp-fd b{color:#9fe8ff!important}
+.trp-fd{background:linear-gradient(135deg,#0d3a4a,#3a1a6a)!important}
+.trp-ngf{background:linear-gradient(135deg,#5a1a0a,#3a1a6a 50%,#0d3a4a)!important}.trp-ngf b{color:#ffd34d!important}
+.fdpick.ngfd{box-shadow:inset 0 0 0 2px #f5c542}.trp-fd b{color:#9fe8ff!important}
 .fdsw{width:40px;height:40px;border-radius:10px;flex:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.2)}
 .trp.off .fdsw{filter:grayscale(1) brightness(.6)}
 .fdgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
@@ -365,9 +395,9 @@ function fdT(id){const f=FONDS.find(x=>x.id===id);return f?`<span class="fdsw" s
 function playerModal(s){
   const avT=id=>{const a=AV.find(x=>x.id===id);return a?`<span class="av">${a.svg}</span>`:''};
   openModal(`<h3>🏆 ${esc(s.name)}</h3><p class="m">${s.wins} victoire${s.wins>1?'s':''} sur ${s.played} partie${s.played>1?'s':''} · meilleure série : ${s.best}</p>
-    <div class="trp-list">${ORDER.map((t,ix)=>{const [v,g]=t.p(s),ok=done(t,s),lockedNg=t.ng&&!ngOpen(s);
+    <div class="trp-list">${ORDER.map((t,ix)=>{const [v,g]=t.p(s),ok=done(t,s),lockedNg=(t.ng||t.ngf)&&!ngOpen(s);
       const prev=ORDER[ix-1]||{};
-      const head=(t.fd&&!prev.fd?`<div class="trp-ng trp-fd"><b>🎨 Fonds d'écran</b><small>Chaque trophée débloque un fond pour ton compteur de points de vie.</small></div>`:'')+(t.ng&&!prev.ng?`<div class="trp-ng"><b>🔥 New Game +</b><small>${ngOpen(s)?'Débloqué ! Des défis bien plus durs.':`Se débloque après ${NG_NEED} trophées classiques (${TROPHIES.filter(x=>!x.ng&&!x.fd&&baseDone(x,s)).length}/${NG_NEED}).`}</small></div>`:'');
+      const head=(t.ngf&&!prev.ngf?`<div class="trp-ng trp-fd trp-ngf"><b>🔥🎨 Fonds New Game +</b><small>${ngOpen(s)?'Débloqué ! Les fonds les plus difficiles à obtenir.':`Se débloquent avec la série New Game + (${TROPHIES.filter(x=>!x.ng&&!x.fd&&baseDone(x,s)).length}/${NG_NEED} trophées classiques).`}</small></div>`:'')+(t.fd&&!t.ngf&&!prev.fd?`<div class="trp-ng trp-fd"><b>🎨 Fonds d'écran</b><small>Chaque trophée débloque un fond pour ton compteur de points de vie.</small></div>`:'')+(t.ng&&!prev.ng?`<div class="trp-ng"><b>🔥 New Game +</b><small>${ngOpen(s)?'Débloqué ! Des défis bien plus durs.':`Se débloque après ${NG_NEED} trophées classiques (${TROPHIES.filter(x=>!x.ng&&!x.fd&&baseDone(x,s)).length}/${NG_NEED}).`}</small></div>`:'');
       if(lockedNg)return head+`<div class="trp off"><span class="ic">❔</span><span class="tx"><b>${t.n}</b><small>${t.d}</small></span>${t.av?avT(t.av):''}</div>`;
       return head+(()=>{
       return `<div class="trp ${ok?'':'off'}"><span class="ic">${t.ic}</span><span class="tx"><b>${t.n}${ok?' ✓':''}</b><small>${t.d}${t.av?` · débloque l'avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')}`:''}</small>${ok?'':`<span class="bar"><i style="width:${Math.min(100,v/g*100)}%"></i></span><small>${Math.min(v,g)} / ${g}${t.id==='ngrate'?' %':''}</small>`}</span>${t.av?avT(t.av):''}${t.fond?fdT(t.fond):''}</div>`})()}).join('')}</div>
@@ -401,13 +431,13 @@ function fondModal(name,back){
   openModal(`<h3>Fond d'écran${name?' de '+esc(name):''}</h3>
     <div class="avtabs"><button id="tAv">Avatar</button><button class="on">Fond d'écran</button></div>
     <p class="m">Le fond du compteur de points de vie de ${name?esc(name):'ce joueur'}. Les fonds 🔒 se débloquent avec les trophées 🎨.</p>
-    <div class="fdgrid"><button class="fdpick ${cur?'':'on'}" data-fd="" style="background:linear-gradient(160deg,#5a5f70,#2a2e3a)">Couleur du joueur</button>${FONDS.map(f=>{const ok=fdUnlocked(f.id,name);return `<button class="fdpick ${cur===f.id?'on':''} ${ok?'':'lock'}" data-fd="${f.id}" style="background:${f.bg}">${esc(f.n)}</button>`}).join('')}</div>
+    <div class="fdgrid"><button class="fdpick ${cur?'':'on'}" data-fd="" style="background:linear-gradient(160deg,#5a5f70,#2a2e3a)">Couleur du joueur</button>${FONDS.map(f=>{const ok=fdUnlocked(f.id,name);return `<button class="fdpick ${cur===f.id?'on':''} ${ok?'':'lock'} ${f.ng?'ngfd':''}" data-fd="${f.id}" style="background:${f.bg}">${esc(f.n)}</button>`}).join('')}</div>
     <button class="btn ghost" id="fdNo">Fermer</button>`);
   $('#tAv').onclick=back;
   document.querySelectorAll('#modal [data-fd]').forEach(b=>b.onclick=()=>{
     const id=b.dataset.fd;
     if(!name){toast('Entre d\'abord le nom du joueur.',2200);return}
-    if(id&&!fdUnlocked(id,name)){const t=FLOCK[id];toast(`🔒 ${esc(t.n)} : ${esc(t.d)}`,3000);return}
+    if(id&&!fdUnlocked(id,name)){const t=FLOCK[id];toast(`🔒 ${esc(t.n)} : ${esc(t.d)}${t.ngf?'<br><small>Fond New Game + : la série New Game + doit être ouverte.</small>':''}`,3200);return}
     setFond(name,id);vibrate(6);fondModal(name,back);
   });
   $('#fdNo').onclick=closeModal;
