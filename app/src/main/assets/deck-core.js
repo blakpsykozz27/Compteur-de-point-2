@@ -13,7 +13,7 @@ let cur=null,tab='deck',shown=60,back='deckHub';
 let F={q:'',type:'all',color:null,cost:null,slot:null,subs:[]};
 let res={list:[],next:null,total:0,loading:false,err:null,key:''};
 const ZL={side:'Sideboard',maybe:'Peut-être'};
-let addZ='main',LF={fmt:null,tag:null};
+let addZ='main',LF={fmt:null,tag:null},DF=null;
 const view=()=>load('cdp_dk_view','list');
 
 
@@ -107,6 +107,12 @@ function ensure(){
 .dk-arts small{display:block;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dk-addz{align-items:center}.dk-addz span{color:var(--muted);font-size:12.5px;font-weight:700;margin-right:2px}
 .dk-views{margin:0 0 8px}
+.dk-ctag{display:inline-block;margin-right:5px;padding:1px 7px;border-radius:9px;background:#2a3350;color:#9fb4ff;font-size:11px;font-weight:800;vertical-align:middle}
+.dk-ctf{align-items:center;margin-bottom:6px}.dk-ctf span{color:var(--muted);font-size:12.5px;font-weight:700;margin-right:2px}
+.dk-tgrp span:first-child{color:#9fb4ff}
+.dk-ztags{background:var(--panel);border-radius:12px;padding:10px;margin-bottom:8px}
+.dk-ztags b{display:block;margin-bottom:6px;font-size:13.5px}
+.dk-ztags .dk-tags{margin-bottom:8px}
 .dk-sttl{width:100%;background:none;border:0;padding-left:0;padding-right:0;cursor:pointer}
 .dk-stats{background:var(--panel);border-radius:12px;padding:8px 10px 10px;margin-bottom:6px}
 .dk-stats .dk-curve{background:none;padding:4px 0;height:110px}
@@ -279,11 +285,11 @@ function place(d,c,qty,section){
   if(!z)return;
   d.zones[z][c.u]=(d.zones[z][c.u]||0)+qty;
 }
-function fixDeck(d){d.slots=d.slots||{};d.zones=d.zones||{main:{},side:{}};G.slots.forEach(x=>d.slots[x.k]=d.slots[x.k]||[]);(G.extraZones||[]).forEach(z=>d.zones[z.k]=d.zones[z.k]||{});d.zones.side=d.zones.side||{};d.zones.maybe=d.zones.maybe||{};d.tags=d.tags||[];d.have=d.have||{};return d}
+function fixDeck(d){d.slots=d.slots||{};d.zones=d.zones||{main:{},side:{}};G.slots.forEach(x=>d.slots[x.k]=d.slots[x.k]||[]);(G.extraZones||[]).forEach(z=>d.zones[z.k]=d.zones[z.k]||{});d.zones.side=d.zones.side||{};d.zones.maybe=d.zones.maybe||{};d.tags=d.tags||[];d.have=d.have||{};d.ctags=d.ctags||{};return d}
 function openDeck(id){
   cur=st().decks.find(d=>d.id===id);if(!cur)return;fixDeck(cur);
   const missing=activeSlots().find(x=>cur.slots[x.k].length<(x.min||x.n));
-  addZ='main';tab=missing||!sum(cur.zones.main)?'add':'deck';F={q:'',type:'all',color:null,cost:null,slot:missing?missing.k:null,subs:[]};res.key='';
+  addZ='main';DF=null;tab=missing||!sum(cur.zones.main)?'add':'deck';F={q:'',type:'all',color:null,cost:null,slot:missing?missing.k:null,subs:[]};res.key='';
   show('dkEdit');$('#dkName').value=cur.name;renderEdit();
 }
 function touch(){cur.updated=Date.now();saveDecks()}
@@ -367,7 +373,7 @@ function cardRow(c,zone){
   const issues=G.issues?G.issues(c,cur,ctx()):[];
   const tags=issues.map(([t,cls])=>`<span class="swd-tag ${cls==='info'?'soft':(cls||'bad')}">${esc(t)}</span>`).join('');
   const dots=(c.cols||[]).map(k=>{const x=(G.colors||[]).find(y=>y[0]===k);return x?`<i class="swd-adot" style="background:${x[1]}"></i>`:''}).join('');
-  const meta=[c.tn,dots,c.stats,c.set&&c.num?`${c.set} ${c.num}`:c.set].filter(Boolean).join(' · ');
+  const meta=(zone&&zone!=='search'?ctagsOf(c.u).map(t=>`<span class="dk-ctag">#${esc(t)}</span>`).join(''):'')+[c.tn,dots,c.stats,c.set&&c.num?`${c.set} ${c.num}`:c.set].filter(Boolean).join(' · ');
   let right='';
   const sk=F.slot&&tab==='add'?activeSlots().find(x=>x.k===F.slot):null;
   const asSlot=sk&&sk.accepts(c,cur,ctx())?sk:(!zone||zone==='search')&&!G.zoneFor(c,cur)?slotOf(c):null;
@@ -551,6 +557,10 @@ function statsHtml(main,q){
 function renderDeck(pb){
   const body=$('#dkBody'),V=view(),zones=[['main','Deck'],...(G.extraZones||[]).map(z=>[z.k,z.label]),['side',ZL.side],['maybe',ZL.maybe]];
   let h=`<div class="swd-chips dk-views">${[['list','☰ Liste'],['grid','▦ Images'],['text','≡ Texte']].map(([k,l])=>`<button class="${V===k?'on':''}" data-vw="${k}">${l}</button>`).join('')}</div>`;
+  const ct=deckCardTags();if(DF&&!ct.includes(DF))DF=null;
+  const GM=ct.length?load('cdp_dk_group','type'):'type';
+  if(ct.length)h+=`<div class="swd-chips dk-ctf"><span>Trier</span><button class="${GM==='type'?'on':''}" data-gm="type">Par type</button><button class="${GM==='tag'?'on':''}" data-gm="tag">Par tag</button></div>
+    <div class="swd-chips dk-ctf"><span>Voir</span><button class="${DF?'':'on'}" data-df="">Toutes</button>${ct.map(t=>`<button class="${DF===t?'on':''}" data-df="${esc(t)}">#${esc(t)}</button>`).join('')}</div>`;
   h+=`<div class="dk-dtags">${cur.tags.map(t=>`<button class="dk-tag" data-tgo>${esc(t)}</button>`).join('')}<button class="dk-tadd" data-tgo>🏷 ${cur.tags.length?'Modifier':'+ Ajouter un tag'}</button></div>`;
   h+=pb.length?`<div class="swd-prob">${pb.map(x=>`<div>⚠️ ${esc(x)}</div>`).join('')}</div>`:`<div class="swd-prob" style="background:#12301b;color:#9ef0ae">✓ Deck valide (${esc(fmt().label)})</div>`;
   const main=Object.keys(cur.zones.main).map(card).filter(Boolean),q=c=>cur.zones.main[c.u];
@@ -561,9 +571,14 @@ function renderDeck(pb){
     return list.map(c=>cardRow(c,zk)).join('');
   };
   zones.forEach(([zk,zl])=>{
-    const ids=Object.keys(cur.zones[zk]||{}).map(card).filter(Boolean);if(!ids.length)return;
+    const ids=Object.keys(cur.zones[zk]||{}).map(card).filter(c=>c&&(!DF||ctagsOf(c.u).includes(DF)));if(!ids.length)return;
     const qq=c=>cur.zones[zk][c.u],sorter=(a,b)=>((+a.c||0)-(+b.c||0))||a.n.localeCompare(b.n);
-    if(zk==='main'){
+    if(zk==='main'&&GM==='tag'){
+      ct.filter(t=>!DF||t===DF).forEach(t=>{const g=ids.filter(c=>ctagsOf(c.u).includes(t)).sort(sorter);
+        if(g.length)h+=`<div class="swd-grp dk-tgrp"><span>#${esc(t)}</span><span>${g.reduce((a,c)=>a+qq(c),0)}</span></div>${block(g,zk)}`});
+      const rest=ids.filter(c=>!ctagsOf(c.u).length).sort(sorter);
+      if(rest.length)h+=`<div class="swd-grp"><span>Sans tag</span><span>${rest.reduce((a,c)=>a+qq(c),0)}</span></div>${block(rest,zk)}`;
+    }else if(zk==='main'){
       const groups=G.groups||[['all','Cartes',()=>true]],done=new Set();
       groups.forEach(([gk,gl,fn])=>{const g=ids.filter(c=>!done.has(c.u)&&fn(c)).sort(sorter);g.forEach(c=>done.add(c.u));
         if(g.length)h+=`<div class="swd-grp"><span>${gl}</span><span>${g.reduce((a,c)=>a+qq(c),0)}</span></div>${block(g,zk)}`});
@@ -575,6 +590,8 @@ function renderDeck(pb){
   h+=`<div class="dk-addside">${fmt().side!==0?'<button data-goz="side">+ Sideboard</button>':''}<button data-goz="maybe">+ Peut-être</button></div>`;
   body.innerHTML=h;bindRows();
   body.querySelectorAll('[data-tgo]').forEach(b=>b.onclick=()=>tagModal());
+  body.querySelectorAll('[data-gm]').forEach(b=>b.onclick=()=>{store('cdp_dk_group',b.dataset.gm);const y=body.scrollTop;renderEdit();body.scrollTop=y});
+  body.querySelectorAll('[data-df]').forEach(b=>b.onclick=()=>{DF=b.dataset.df||null;const y=body.scrollTop;renderEdit();body.scrollTop=y});
   const sb=$('#dkStats');if(sb)sb.onclick=()=>{store('cdp_dk_stats',!load('cdp_dk_stats',true));const y=body.scrollTop;renderEdit();body.scrollTop=y};
   body.querySelectorAll('[data-vw]').forEach(b=>b.onclick=()=>{store('cdp_dk_view',b.dataset.vw);const y=body.scrollTop;renderEdit();body.scrollTop=y});
   body.querySelectorAll('[data-goz]').forEach(b=>b.onclick=()=>{addZ=b.dataset.goz;tab='add';F.slot=null;shown=60;renderEdit();body.scrollTop=0});
@@ -586,11 +603,17 @@ function zoom(c){
     ${imgTag(c,'class="swd-big"')}${c.ib?`<img class="swd-big" src="${esc(c.ib)}" alt="">`:''}
     ${c.txt?`<div class="swd-txt">${esc(c.txt)}</div>`:''}
     ${zs.map(([k,l])=>`<div class="dk-zl"><span>${l}</span><div class="swd-pm"><button data-zz="${k}" data-d="-1">−</button><b>${cur.zones[k][c.u]||0}</b><button data-zz="${k}" data-d="1">+</button></div></div>`).join('')}
+    ${inDeck(c.u)?`<div class="dk-ztags"><b>🏷 Tags de la carte</b><div class="dk-tags">${ctagsOf(c.u).map(t=>`<button class="dk-tag on" data-ct="${esc(t)}">${esc(t)} ✕</button>`).join('')}${tagPool().filter(t=>!ctagsOf(c.u).includes(t)).map(t=>`<button class="dk-tag" data-ct="${esc(t)}">+ ${esc(t)}</button>`).join('')}</div>
+      <div style="display:flex;gap:6px"><input class="field" id="ctIn" maxlength="24" placeholder="Nouveau tag (ex. Pioche, Anti-aggro…)" style="margin:0;flex:1"><button class="btn" id="ctAdd" style="width:auto;margin:0;padding:0 16px">+</button></div></div>`:''}
     ${needOf(c.u)?`<div class="dk-zl"><span>📦 J'en ai</span><div class="swd-pm"><button data-hv="-1">−</button><b>${haveOf(c.u)}/${needOf(c.u)}</b><button data-hv="1">+</button></div></div>`:''}
     ${G.printings&&inDeck(c.u)?'<button class="btn ghost" id="zArt">🎨 Choisir l\'illustration</button>':''}
     <button class="btn ghost" id="zCover">${cur.cover===c.u?'⭐ Image du deck':'☆ Utiliser comme image du deck'}</button>
     <button class="btn ghost" id="zClose">Fermer</button>`);
   const za=$('#zArt');if(za)za.onclick=()=>artPicker(c);
+  const reZ=()=>{const y=$('#dkBody').scrollTop;renderEdit();$('#dkBody').scrollTop=y;const m=$('#modal');const my=m?m.scrollTop:0;zoom(c);if($('#modal'))$('#modal').scrollTop=my};
+  document.querySelectorAll('#modal [data-ct]').forEach(b=>b.onclick=()=>{const t=b.dataset.ct;setCtag(c.u,t,!ctagsOf(c.u).includes(t));reZ()});
+  const ctAdd=()=>{const i=$('#ctIn'),t=i&&i.value.trim();if(!t)return;const ex=tagPool().find(x=>norm(x)===norm(t));setCtag(c.u,ex||t,true);reZ()};
+  if($('#ctAdd')){$('#ctAdd').onclick=ctAdd;$('#ctIn').onkeydown=e=>{if(e.key==='Enter')ctAdd()}}
   document.querySelectorAll('#modal [data-hv]').forEach(b=>b.onclick=()=>{const n=Math.max(0,Math.min(needOf(c.u),haveOf(c.u)+ +b.dataset.hv));if(n)cur.have[c.u]=n;else delete cur.have[c.u];touch();const y=$('#dkBody').scrollTop;renderEdit();$('#dkBody').scrollTop=y;zoom(c)});
   $('#zCover').onclick=()=>{cur.cover=cur.cover===c.u?null:c.u;touch();toast(cur.cover?'⭐ Image du deck choisie':'Image du deck automatique',1600);zoom(c)};
   document.querySelectorAll('#modal [data-zz]').forEach(b=>b.onclick=()=>{
@@ -626,7 +649,14 @@ function swapPrint(a,b){
   Object.values(cur.slots).forEach(arr=>arr.forEach((u,i)=>{if(u===a)arr[i]=b}));
   Object.values(cur.zones).forEach(z=>{if(z[a]){z[b]=(z[b]||0)+z[a];delete z[a]}});
   if(cur.cover===a)cur.cover=b;
+  if(cur.ctags&&cur.ctags[a]){cur.ctags[b]=[...new Set([...(cur.ctags[b]||[]),...cur.ctags[a]])];delete cur.ctags[a]}
+  if(cur.have&&cur.have[a]){cur.have[b]=(cur.have[b]||0)+cur.have[a];delete cur.have[a]}
 }
+/* ---------- Tags des cartes (dans un deck) ---------- */
+const ctagsOf=u=>(cur.ctags&&cur.ctags[u])||[];
+function tagPool(){const s=new Set();st().decks.forEach(d=>{(d.tags||[]).forEach(t=>s.add(t));Object.values(d.ctags||{}).forEach(a=>a.forEach(t=>s.add(t)))});return [...s].sort((a,b)=>COLL.compare(a,b))}
+function deckCardTags(){const s=new Set();Object.values(cur.ctags||{}).forEach(a=>a.forEach(t=>s.add(t)));return [...s].sort((a,b)=>COLL.compare(a,b))}
+function setCtag(u,t,on){const a=(cur.ctags[u]=cur.ctags[u]||[]),i=a.indexOf(t);if(on&&i<0)a.push(t);if(!on&&i>=0)a.splice(i,1);if(!a.length)delete cur.ctags[u];touch()}
 /* ---------- Tags (aussi depuis « Mon deck ») ---------- */
 function tagModal(back){
   const draw=()=>{
