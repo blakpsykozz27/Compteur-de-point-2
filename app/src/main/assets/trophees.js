@@ -293,13 +293,19 @@ const key=n=>String(n||'').trim().toLowerCase();
 const TCG_OF=[['Flesh and Blood','fab'],['Lorcana','lorcana'],['Riftbound','riftbound'],['Naruto','naruto'],['Yu-Gi-Oh','ygo'],['Star Wars','sw'],['Magic','magic']];
 const tcgOf=e=>e.tcg||(TCG_OF.find(([p])=>(e.label||'').startsWith(p))||[])[1]||'magic';
 const LIFE_GAMES={magic:3,fab:3,sw:3,ygo:1000};
-function stats(){
+/* Remise à zéro : par joueur (tous ses trophées) ou par trophée (il faut le regagner) */
+const RKEY='cdp_trophy_reset',LKEY='cdp_trophy_relock';
+let MEMO={};
+function stats(since){
+  const resets=load(RKEY,{}),memoKey=(since||0)+'|'+load('cdp_history',[]).length+'|'+JSON.stringify(resets);
+  if(MEMO[memoKey])return MEMO[memoKey];
   const h=load('cdp_history',[]).slice().reverse(),S={};
   h.forEach(e=>{
     const winners=String(e.winner||'').split(' & ').map(key),t=tcgOf(e),n=(e.players||[]).length;
     (e.players||[]).forEach(p=>{
       const k=key(p.name);if(!k)return;
-      const s=S[k]||(S[k]={name:p.name,played:0,wins:0,games:new Set(),streak:0,best:0,close:0,flawless:0,big:0,bo3:0,one:0,sweep:0,foes:new Set(),perGame:{},perDay:{},tcgs:new Set(),days:new Set(),duo:0,multi:0});
+      if(e.date<Math.max(resets[k]||0,since||0)){if(!since&&!S[k])S[k]=emptyS({k,name:p.name});return}
+      const s=S[k]||(S[k]={k,name:p.name,played:0,wins:0,games:new Set(),streak:0,best:0,close:0,flawless:0,big:0,bo3:0,one:0,sweep:0,foes:new Set(),perGame:{},perDay:{},tcgs:new Set(),days:new Set(),duo:0,multi:0});
       s.name=p.name;s.played++;s.tcgs.add(t);s.days.add(new Date(e.date).toDateString());
       s.g=s.g||{};const g=s.g[t]||(s.g[t]=GZ());g.played++;g.days.add(new Date(e.date).toDateString());
       if(winners.includes(k)){
@@ -319,8 +325,12 @@ function stats(){
       }else{s.streak=0;g.streak=0}
     });
   });
-  return S;
+  if(Object.keys(MEMO).length>30)MEMO={};
+  MEMO[memoKey]=S;return S;
 }
+function emptyS(s){return {k:s.k,name:s.name,played:0,wins:0,games:new Set(),streak:0,best:0,close:0,flawless:0,big:0,bo3:0,one:0,sweep:0,foes:new Set(),perGame:{},perDay:{},tcgs:new Set(),days:new Set(),duo:0,multi:0,g:{}}}
+function relockTs(t,s){const m=load(LKEY,{});return m[s.k]&&m[s.k][t.id]||0}
+function prog(t,s){const ts=relockTs(t,s);if(!ts)return t.p(s);return t.p(stats(ts)[s.k]||emptyS(s))}
 /* ---------- Trophées ---------- */
 const TROPHIES=[
   {id:'first',ic:'🥇',n:'Première victoire',d:'Gagner une partie.',av:'couronne',p:s=>[s.wins,1]},
@@ -394,7 +404,7 @@ const NG_NEED=8;
 const ORDER=[...TROPHIES.filter(t=>!t.ng&&!t.fd&&!t.gm),...TROPHIES.filter(t=>t.fd&&!t.ngf),...TROPHIES.filter(t=>t.ng),...TROPHIES.filter(t=>t.ngf)];
 const FLOCK={};TROPHIES.forEach(t=>{if(t.fond)FLOCK[t.fond]=t});
 const ngOpen=s=>TROPHIES.filter(t=>!t.ng&&!t.fd&&!t.gm&&baseDone(t,s)).length>=NG_NEED;
-function baseDone(t,s){const [v,g]=t.p(s);return v>=g}
+function baseDone(t,s){const [v,g]=prog(t,s);return v>=g}
 const done=(t,s)=>baseDone(t,s)&&(!(t.ng||t.ngf)||ngOpen(s));
 function unlockedFor(name){const s=stats()[key(name)];return s?TROPHIES.filter(t=>done(t,s)).map(t=>t.id):[]}
 const LOCK={};TROPHIES.forEach(t=>{if(t.av)LOCK[t.av]=t});
@@ -459,22 +469,38 @@ function renderTrophies(){
 }
 
 function fdT(id){const f=FONDS.find(x=>x.id===id);return f?`<span class="fdsw" style="background:${f.bg}"></span>`:''}
-function gmRow(t,s,avT){const [v,g]=t.p(s),ok=done(t,s);
-  return `<div class="trp ${ok?'':'off'}"><span class="ic">${t.ic}</span><span class="tx"><b>${t.n}${ok?' ✓':''}</b><small>${t.d}${t.av?` · avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')}`:''}${t.fond?` · fond ${esc((FONDS.find(f=>f.id===t.fond)||{}).n||'')}`:''}</small>${ok?'':`<span class="bar"><i style="width:${Math.min(100,v/g*100)}%"></i></span><small>${Math.min(v,g)} / ${g}</small>`}</span>${t.av?avT(t.av):''}${t.fond?fdT(t.fond):''}</div>`}
+function gmRow(t,s,avT){const [v,g]=prog(t,s),ok=done(t,s);
+  return `<div class="trp ${ok?'':'off'}" data-tid="${t.id}"><span class="ic">${t.ic}</span><span class="tx"><b>${t.n}${ok?' ✓':''}</b><small>${t.d}${t.av?` · avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')}`:''}${t.fond?` · fond ${esc((FONDS.find(f=>f.id===t.fond)||{}).n||'')}`:''}</small>${ok?'':`<span class="bar"><i style="width:${Math.min(100,v/g*100)}%"></i></span><small>${Math.min(v,g)} / ${g}</small>`}</span>${t.av?avT(t.av):''}${t.fond?fdT(t.fond):''}</div>`}
 function playerModal(s){
   const avT=id=>{const a=AV.find(x=>x.id===id);return a?`<span class="av">${a.svg}</span>`:''};
   openModal(`<h3>🏆 ${esc(s.name)}</h3><p class="m">${s.wins} victoire${s.wins>1?'s':''} sur ${s.played} partie${s.played>1?'s':''} · meilleure série : ${s.best}</p>
-    <div class="trp-list">${ORDER.map((t,ix)=>{const [v,g]=t.p(s),ok=done(t,s),lockedNg=(t.ng||t.ngf)&&!ngOpen(s);
+    <div class="trp-list">${ORDER.map((t,ix)=>{const [v,g]=prog(t,s),ok=done(t,s),lockedNg=(t.ng||t.ngf)&&!ngOpen(s);
       const prev=ORDER[ix-1]||{};
       const head=(t.ngf&&!prev.ngf?`<div class="trp-ng trp-fd trp-ngf"><b>🔥🎨 Fonds New Game +</b><small>${ngOpen(s)?'Débloqué ! Les fonds les plus difficiles à obtenir.':`Se débloquent avec la série New Game + (${TROPHIES.filter(x=>!x.ng&&!x.fd&&!x.gm&&baseDone(x,s)).length}/${NG_NEED} trophées classiques).`}</small></div>`:'')+(t.fd&&!t.ngf&&!prev.fd?`<div class="trp-ng trp-fd"><b>🎨 Fonds d'écran</b><small>Chaque trophée débloque un fond pour ton compteur de points de vie.</small></div>`:'')+(t.ng&&!prev.ng?`<div class="trp-ng"><b>🔥 New Game +</b><small>${ngOpen(s)?'Débloqué ! Des défis bien plus durs.':`Se débloque après ${NG_NEED} trophées classiques (${TROPHIES.filter(x=>!x.ng&&!x.fd&&!x.gm&&baseDone(x,s)).length}/${NG_NEED}).`}</small></div>`:'');
       if(lockedNg)return head+`<div class="trp off"><span class="ic">❔</span><span class="tx"><b>${t.n}</b><small>${t.d}</small></span>${t.av?avT(t.av):''}</div>`;
       return head+(()=>{
-      return `<div class="trp ${ok?'':'off'}"><span class="ic">${t.ic}</span><span class="tx"><b>${t.n}${ok?' ✓':''}</b><small>${t.d}${t.av?` · débloque l'avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')}`:''}</small>${ok?'':`<span class="bar"><i style="width:${Math.min(100,v/g*100)}%"></i></span><small>${Math.min(v,g)} / ${g}${t.id==='ngrate'?' %':''}</small>`}</span>${t.av?avT(t.av):''}${t.fond?fdT(t.fond):''}</div>`})()}).join('')}
+      return `<div class="trp ${ok?'':'off'}" data-tid="${t.id}"><span class="ic">${t.ic}</span><span class="tx"><b>${t.n}${ok?' ✓':''}</b><small>${t.d}${t.av?` · débloque l'avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')}`:''}</small>${ok?'':`<span class="bar"><i style="width:${Math.min(100,v/g*100)}%"></i></span><small>${Math.min(v,g)} / ${g}${t.id==='ngrate'?' %':''}</small>`}</span>${t.av?avT(t.av):''}${t.fond?fdT(t.fond):''}</div>`})()}).join('')}
       <div class="trp-ng trp-gmh"><b>🎮 Trophées par jeu</b><small>10 défis par jeu, avec des avatars et des fonds à son image. Touche un jeu pour l'ouvrir.</small></div>
       ${GAMES.map(G=>{const L=GM_TROPHIES.filter(t=>t.gm===G.id),n=L.filter(t=>done(t,s)).length;
         return `<details class="trp-gd" style="--g1:${G.c[0]};--g2:${G.c[1]}"><summary><span>${G.sym} ${esc(G.n)}</span><b>${n}/10</b></summary>${L.map(t=>gmRow(t,s,avT)).join('')}</details>`}).join('')}</div>
+    <p class="m" style="margin-top:8px">Touche un trophée obtenu (✓) pour le rebloquer : il faudra le regagner avec les prochaines parties.</p>
+    <button class="btn ghost" id="trpRs">♻️ Réinitialiser tous les trophées de ${esc(s.name)}</button>
     <button class="btn ghost" id="trpX">Fermer</button>`);
   $('#trpX').onclick=closeModal;
+  const reopen=()=>{MEMO={};const n=stats()[s.k];if(n)playerModal(n);else{closeModal();renderTrophies()}};
+  document.querySelectorAll('#modal .trp[data-tid]').forEach(el=>el.onclick=()=>{
+    const t=TROPHIES.find(x=>x.id===el.dataset.tid);if(!t||!done(t,s))return;
+    openModal(`<h3>🔒 Rebloquer « ${esc(t.n)} » ?</h3><p class="m">${esc(s.name)} devra regagner ce trophée : seules les parties jouées à partir de maintenant compteront pour lui.${t.av||t.fond?' L\'avatar ou le fond qu\'il débloque sera de nouveau verrouillé.':''}</p>
+      <button class="btn danger" id="rlOk">Rebloquer</button><button class="btn ghost" id="rlNo">Annuler</button>`);
+    $('#rlOk').onclick=()=>{const m=load(LKEY,{});(m[s.k]=m[s.k]||{})[t.id]=Date.now();store(LKEY,m);toast(`🔒 « ${esc(t.n)} » rebloqué`,2000);reopen()};
+    $('#rlNo').onclick=reopen;
+  });
+  $('#trpRs').onclick=()=>{
+    openModal(`<h3>♻️ Réinitialiser les trophées de ${esc(s.name)} ?</h3><p class="m">Tous ses trophées, avatars et fonds débloqués seront de nouveau verrouillés. Les parties déjà jouées ne compteront plus pour ses trophées (l'historique des parties, lui, est conservé).</p>
+      <button class="btn danger" id="rsOk">Tout réinitialiser</button><button class="btn ghost" id="rsNo">Annuler</button>`);
+    $('#rsOk').onclick=()=>{const r=load(RKEY,{});r[s.k]=Date.now();store(RKEY,r);const m=load(LKEY,{});delete m[s.k];store(LKEY,m);MEMO={};toast(`♻️ Trophées de ${esc(s.name)} réinitialisés`,2200);closeModal();renderTrophies()};
+    $('#rsNo').onclick=reopen;
+  };
 }
 function updCount(){const c=$('#trpCount');if(!c)return;const S=stats();let n=0;Object.values(S).forEach(s=>n+=TROPHIES.filter(t=>done(t,s)).length);c.textContent=n?n+' trophée'+(n>1?'s':'')+' gagné'+(n>1?'s':''):''}
 updCount();

@@ -385,6 +385,15 @@ const pcT=document.getElementById('pcToggle');
 if(pcT)pcT.onclick=()=>{setup.planechase=!setup.planechase;saveSetup();$('#pcSw').classList.toggle('on',!!setup.planechase)};
 const _renderSetup=window.renderSetup;
 window.renderSetup=function(){_renderSetup.apply(this,arguments);
+  if(setup.format==='archenemy'){
+    const n=setup.count;if(!(setup.archIdx>=0&&setup.archIdx<n))setup.archIdx=0;
+    let box=$('#archWho');if(!box){$('#archBox').insertAdjacentHTML('beforeend','<h2>Qui est l\'Archenemy ?</h2><div class="chips" id="archWho"></div>');box=$('#archWho')}
+    box.innerHTML=Array.from({length:n},(_,i)=>`<button class="chip ${i===setup.archIdx?'on':''}" data-ai="${i}">${esc((setup.names[i]||'').trim()||'Joueur '+(i+1))}</button>`).join('')+`<button class="chip" data-ai="r">🎲 Au hasard</button>`;
+    box.querySelectorAll('[data-ai]').forEach(b=>b.onclick=()=>{setup.archIdx=b.dataset.ai==='r'?rnd(n):+b.dataset.ai;saveSetup();renderSetup();if(b.dataset.ai==='r')toast(`😈 Archenemy : ${esc((setup.names[setup.archIdx]||'').trim()||'Joueur '+(setup.archIdx+1))}`,2000)});
+    document.querySelectorAll('#names .role').forEach(r=>r.remove());
+    const row=document.querySelectorAll('#names .prow')[setup.archIdx];if(row)row.insertAdjacentHTML('beforeend','<span class="role">ARCHENEMY</span>');
+    document.querySelectorAll('#names input[data-i]').forEach(inp=>inp.addEventListener('input',()=>{const c=box.querySelector(`[data-ai="${inp.dataset.i}"]`);if(c)c.textContent=inp.value.trim()||'Joueur '+(+inp.dataset.i+1)}));
+  }
   const s=$('#pcSw');if(s)s.classList.toggle('on',!!setup.planechase);
   const n=$('#trNote');if(n)n.style.display=setup.format==='treachery'?'block':'none';
 };
@@ -397,6 +406,11 @@ if(sb&&_start)sb.onclick=function(){
   if(tr)setup.random=false;
   try{_start.apply(this,arguments)}finally{setup.random=r}
   if(setup.planechase)game.pc={deck:null,i:0,rolls:0,last:null};
+  if(setup.format==='archenemy'){
+    const a=setup.archIdx>=0&&setup.archIdx<game.players.length?setup.archIdx:0;game.archIdx=a;
+    game.players.forEach((p,i)=>{const l=i===a?setup.archLife:setup.life;p.life=p.start=l});
+    renderBoard();
+  }
   if(tr)trDeal();
   saveGame();updateBadges();renderMenu();
   if(tr)setTimeout(()=>trPass(0),350);
@@ -421,6 +435,10 @@ const _badges=window.updateBadges;
 window.updateBadges=function(){
   _badges.apply(this,arguments);
   if(!game)return;
+  if(game.format==='archenemy'&&game.archIdx>0){
+    const b0=$('#badges0');if(b0){const x=b0.querySelector('.badge.arch');if(x)x.remove()}
+    const ba=$('#badges'+game.archIdx);if(ba&&!ba.querySelector('.badge.arch'))ba.insertAdjacentHTML('afterbegin','<span class="badge arch">Archenemy</span>');
+  }
   game.players.forEach((p,i)=>{const el=$('#badges'+i);if(!el)return;
     let h=trBadge(i);
     if(i===0&&game.pc&&game.pc.deck){const c=game.pc.deck[game.pc.i%game.pc.deck.length];h+=`<span class="badge plane">🌀 ${esc(c.n)}</span>`}
