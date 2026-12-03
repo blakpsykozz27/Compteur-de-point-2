@@ -117,18 +117,18 @@ function react(i,delta){
   if(!game||!on())return;
   const M=mode();if(M==='up'&&delta<0||M==='down'&&delta>0)return;
   const C=CFG[game.tcg];if(!C)return;
-  const now=Date.now();if(now-last<15000)return;
+  const now=Date.now();if(now-last<6000)return;
   const p=game.players[i];if(!p)return;
   const amt=Math.abs(delta),big=amt>=C.big,av=String(p.avatar||'').split('_')[0];
   let good,pool,taunt,chance;
   if(C.type==='life'){
     good=delta>0;
-    if(!good){pool=p.life<=0?'dead':p.life<=C.low?'low':big?'hurtBig':'hurt';taunt='tauntHurt';chance=p.life<=0?1:big||p.life<=C.low?.7:.4}
-    else{pool=p.life<=C.low?'healLow':big?'healBig':'heal';taunt='tauntHeal';chance=big?.6:.35}
+    if(!good){pool=p.life<=0?'dead':p.life<=C.low?'low':big?'hurtBig':'hurt';taunt='tauntHurt';chance=p.life<=0?1:big||p.life<=C.low?.9:.6}
+    else{pool=p.life<=C.low?'healLow':big?'healBig':'heal';taunt='tauntHeal';chance=big?.85:.55}
   }else{
     good=delta>0;const nr=C.near(game);
-    if(good){pool=nr!=null&&p.life>=nr?'near':big?'scoreBig':'score';taunt='tauntScore';chance=pool==='near'?.75:big?.6:.35}
-    else{pool='lose';taunt='tauntLose';chance=.5}
+    if(good){pool=nr!=null&&p.life>=nr?'near':big?'scoreBig':'score';taunt='tauntScore';chance=pool==='near'?.9:big?.8:.55}
+    else{pool='lose';taunt='tauntLose';chance=.7}
   }
   if(Math.random()>chance)return;
   last=now;
