@@ -107,6 +107,14 @@ function ensure(){
 .dk-arts small{display:block;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dk-addz{align-items:center}.dk-addz span{color:var(--muted);font-size:12.5px;font-weight:700;margin-right:2px}
 .dk-views{margin:0 0 8px}
+.dk-own{flex:none;min-width:34px;height:30px;padding:0 6px;border-radius:15px;font-weight:900;font-size:13px;margin-right:6px;background:#3a2326;color:#ff8f8f}
+.dk-own.ok{background:#173a24;color:#7ee29a}.dk-own.part{background:#3a3016;color:var(--gold)}
+.dk-tr .dk-own{margin-right:0;height:26px;min-width:30px}
+.dk-ownb{position:absolute;left:4px;top:4px;font-style:normal;min-width:24px;height:22px;border-radius:11px;font-size:11.5px;font-weight:900;display:grid;place-items:center;padding:0 5px;background:#3a2326;color:#ff8f8f}
+.dk-ownb.ok{background:#173a24;color:#7ee29a}.dk-ownb.part{background:#3a3016;color:var(--gold)}
+.dk-slots .swd-slot{position:relative}.dk-slots .dk-ownb{left:auto;right:6px;top:6px;min-width:30px;height:26px;font-size:13px;z-index:2}
+.dk-ownst{background:#3a2326;color:#ff8f8f;border-radius:14px;padding:6px 10px;font-weight:800}
+.dk-ownst.ok{background:#173a24;color:#7ee29a}
 .dk-sug{align-items:center;margin-top:-2px}
 .dk-sug span{color:var(--muted);font-size:12.5px;font-weight:700}
 .dk-sug button{border:1.5px dashed var(--gold);color:var(--gold);background:transparent}
@@ -203,7 +211,7 @@ function deckListHtml(s,has){
   if(tags.length)h+=`<div class="swd-chips">${tags.map(t=>`<button class="${LF.tag===t?'on':''}" data-lf="tag:${esc(t)}">🏷 ${esc(t)}</button>`).join('')}</div>`;
   const row=d=>{const first=coverOf(d),pb=has?problems(d):[];
     return `<button class="swd-deck" data-d="${d.id}">${first?imgTag(first):'<img alt="">'}<span><b>${esc(d.name)}</b>${deckShared.colorChips(deckColors(d))}
-      <small>${sum(d.zones.main)} cartes${sum(d.zones.side)?` + ${sum(d.zones.side)} en sideboard`:''}${sum((d.zones||{}).maybe)?` · ${sum(d.zones.maybe)} peut-être`:''}</small>
+      <small>${sum(d.zones.main)} cartes${sum(d.zones.side)?` + ${sum(d.zones.side)} en sideboard`:''}${sum((d.zones||{}).maybe)?` · ${sum(d.zones.maybe)} peut-être`:''}${(()=>{fixDeck(d);const o=ownSummary(d);return o.need&&Object.keys(d.have).length?` · 📦 ${o.have}/${o.need}`:''})()}</small>
       ${d.tags.length?`<span class="dk-tags">${d.tags.map(t=>`<i class="dk-tag">${esc(t)}</i>`).join('')}</span>`:'<br>'}
       <small class="${pb.length?'swd-ko':'swd-ok'}">${pb.length?'⚠️ '+pb.length+' point'+(pb.length>1?'s':'')+' à corriger':'✓ Deck valide'}</small></span></button>`};
   const list=s.decks.filter(d=>(!LF.fmt||d.format===LF.fmt)&&(!LF.tag||d.tags.includes(LF.tag)));
@@ -260,7 +268,7 @@ function place(d,c,qty,section){
   if(!z)return;
   d.zones[z][c.u]=(d.zones[z][c.u]||0)+qty;
 }
-function fixDeck(d){d.slots=d.slots||{};d.zones=d.zones||{main:{},side:{}};G.slots.forEach(x=>d.slots[x.k]=d.slots[x.k]||[]);(G.extraZones||[]).forEach(z=>d.zones[z.k]=d.zones[z.k]||{});d.zones.side=d.zones.side||{};d.zones.maybe=d.zones.maybe||{};d.tags=d.tags||[];return d}
+function fixDeck(d){d.slots=d.slots||{};d.zones=d.zones||{main:{},side:{}};G.slots.forEach(x=>d.slots[x.k]=d.slots[x.k]||[]);(G.extraZones||[]).forEach(z=>d.zones[z.k]=d.zones[z.k]||{});d.zones.side=d.zones.side||{};d.zones.maybe=d.zones.maybe||{};d.tags=d.tags||[];d.have=d.have||{};return d}
 function openDeck(id){
   cur=st().decks.find(d=>d.id===id);if(!cur)return;fixDeck(cur);
   const missing=activeSlots().find(x=>cur.slots[x.k].length<(x.min||x.n));
@@ -304,11 +312,13 @@ function renderEdit(){
   const pb=problems(cur),f=fmt(),sl=activeSlots();
   const nSlots=sl.reduce((a,x)=>a+x.n,0);
   const head=sl.map(x=>{const a=cur.slots[x.k];const cells=[];for(let i=0;i<x.n;i++){const c=card(a[i]);
-    cells.push(`<button class="swd-slot${c?'':' empty'}" data-sk="${x.k}" data-si="${i}">${c?`${imgTag(c)}<span>${nSlots<=2?`<small>${esc(x.label)}</small>`:''}${esc(c.n)}</span>`:'+ '+esc(x.label)}</button>`)}return cells.join('')}).join('');
+    cells.push(`<button class="swd-slot${c?'':' empty'}" data-sk="${x.k}" data-si="${i}">${c?`${imgTag(c)}<span>${nSlots<=2?`<small>${esc(x.label)}</small>`:''}${esc(c.n)}</span><i class="dk-ownb ${ownState(c.u)[0]}" data-own="${c.u}">${ownState(c.u)[1]}</i>`:'+ '+esc(x.label)}</button>`)}return cells.join('')}).join('');
   const zones=G.zoneStats?G.zoneStats(cur,ctx()):[];
   $('#dkHead').innerHTML=(nSlots?`<div class="dk-slots${nSlots<=2?' row':''}" style="grid-template-columns:repeat(${Math.min(nSlots,4)},1fr)">${head}</div>`:'')+
     (G.headExtra?G.headExtra(cur,ctx()):'')+
-    `<div class="swd-stat">${zones.map(([t,ok])=>`<span class="${ok?'g':'w'}">${t}</span>`).join('')}${Object.keys(G.formats).length>1?`<button class="dk-fmt" id="dkFmt">${esc(f.label)} ▾</button>`:`<span>${esc(f.label)}</span>`}<span class="${pb.length?'w':'g'}">${pb.length?'⚠️ '+pb.length:'✓ Valide'}</span></div>`;
+    `<div class="swd-stat">${zones.map(([t,ok])=>`<span class="${ok?'g':'w'}">${t}</span>`).join('')}${(()=>{const o=ownSummary();return o.need?`<button class="dk-ownst ${o.have>=o.need?'ok':''}" id="dkOwn">📦 ${o.have}/${o.need}</button>`:''})()}${Object.keys(G.formats).length>1?`<button class="dk-fmt" id="dkFmt">${esc(f.label)} ▾</button>`:`<span>${esc(f.label)}</span>`}<span class="${pb.length?'w':'g'}">${pb.length?'⚠️ '+pb.length:'✓ Valide'}</span></div>`;
+  const ob=$('#dkOwn');if(ob)ob.onclick=ownMenu;
+  document.querySelectorAll('#dkHead [data-own]').forEach(e=>e.onclick=ev=>{ev.stopPropagation();toggleOwn(e.dataset.own);renderEdit()});
   const fb=$('#dkFmt');if(fb)fb.onclick=()=>deckShared.pickFormat(G.formats,cur.format,k=>{cur.format=k;fixDeck(cur);touch();res.key='';renderEdit()});
   document.querySelectorAll('#dkHead [data-sk]').forEach(b=>{
     const c=card(cur.slots[b.dataset.sk][+b.dataset.si]);if(c)deckShared.bindPeek(b,()=>c);
@@ -318,6 +328,30 @@ function renderEdit(){
   if(tab==='add')renderSearch();else renderDeck(pb);
 }
 function slotOf(c){return activeSlots().find(x=>x.accepts(c,cur,ctx()))}
+/* ---------- Cartes possédées ou non ---------- */
+function needOf(u,d=cur){let n=0;Object.entries(d.zones).forEach(([k,z])=>{if(k!=='maybe')n+=z[u]||0});Object.values(d.slots).forEach(a=>{if(a.includes(u))n++});return n}
+function haveOf(u,d=cur){return Math.min((d.have||{})[u]||0,needOf(u,d))}
+function ownState(u){const n=needOf(u),h=haveOf(u);return h>=n?['ok','✓']:h?['part',h+'/'+n]:['no','✗']}
+function ownBtn(u){const [cls,t]=ownState(u);return `<button class="dk-own ${cls}" data-own="${u}" title="${cls==='ok'?'Je l\'ai':'Il me manque'}">${t}</button>`}
+function ownSummary(d=cur){
+  const ids=new Set();Object.entries(d.zones).forEach(([k,z])=>{if(k!=='maybe')Object.keys(z).forEach(u=>ids.add(u))});Object.values(d.slots).forEach(a=>a.forEach(u=>ids.add(u)));
+  let need=0,have=0;ids.forEach(u=>{need+=needOf(u,d);have+=haveOf(u,d)});
+  return {ids:[...ids],need,have};
+}
+function toggleOwn(u){const n=needOf(u);if(haveOf(u)>=n)delete cur.have[u];else cur.have[u]=n;touch();vibrate(6)}
+function ownMenu(){
+  const s=ownSummary(),miss=s.ids.map(u=>[card(u),needOf(u)-haveOf(u)]).filter(([c,m])=>c&&m>0);
+  openModal(`<h3>📦 Mes cartes</h3><p class="m">${s.have} carte${s.have>1?'s':''} sur ${s.need} en ma possession${miss.length?` · il en manque ${s.need-s.have}`:' · il ne manque rien 🎉'}.<br>Touche ✓ / ✗ à côté d'une carte pour dire si tu l'as.</p>
+    <button class="btn" id="oAll">✓ J'ai toutes les cartes</button>
+    <button class="btn ghost" id="oNone">✗ Je n'ai aucune carte</button>
+    ${miss.length?'<button class="btn ghost" id="oList">📋 Liste des cartes manquantes</button>':''}
+    <button class="btn ghost" id="oClose">Fermer</button>`);
+  const redo=()=>{touch();const y=$('#dkBody').scrollTop;renderEdit();$('#dkBody').scrollTop=y;ownMenu()};
+  $('#oAll').onclick=()=>{s.ids.forEach(u=>cur.have[u]=needOf(u));redo()};
+  $('#oNone').onclick=()=>{cur.have={};redo()};
+  const ol=$('#oList');if(ol)ol.onclick=()=>deckIO.exportModal('Cartes manquantes',miss.map(([c,m])=>`${m} ${c.n}${c.s?' - '+c.s:''}${c.set&&c.num?` (${c.set} ${c.num})`:''}`).join('\n'),'À copier pour ta liste d\'achats ou d\'échanges.');
+  $('#oClose').onclick=closeModal;
+}
 function cardRow(c,zone){
   const issues=G.issues?G.issues(c,cur,ctx()):[];
   const tags=issues.map(([t,cls])=>`<span class="swd-tag ${cls==='info'?'soft':(cls||'bad')}">${esc(t)}</span>`).join('');
@@ -336,6 +370,7 @@ function cardRow(c,zone){
       right=`<div class="swd-pm"><button data-m="${c.u}" data-z="${z}" data-d="-1">−</button><b>${n}</b><button data-m="${c.u}" data-z="${z}" data-d="1">+</button></div>`;}
   }
   const bad=issues.some(x=>!x[1]||x[1]==='bad');
+  if(zone&&zone!=='search'&&zone!=='maybe')right=ownBtn(c.u)+right;
   return `<div class="swd-row ${bad?'ill':''}">${c.c!=null&&c.c!==''?`<span class="swd-cost">${esc(c.c)}</span>`:''}${imgTag(c,`data-zoom="${c.u}"`)}
     <span class="i" data-zoom="${c.u}"><b>${esc(c.n)}${c.s?` <small style="display:inline;color:var(--muted)">${esc(c.s)}</small>`:''}${tags}</b><small>${meta}</small></span>${right}</div>`;
 }
@@ -354,6 +389,7 @@ function bindRows(){
     if(a.length>=(sk.min||sk.n)){const next=activeSlots().find(x=>cur.slots[x.k].length<(x.min||x.n));F.slot=next?next.k:null;res.key=''}
     renderEdit();
   });
+  body.querySelectorAll('[data-own]').forEach(b=>b.onclick=e=>{e.stopPropagation();toggleOwn(b.dataset.own);const y=body.scrollTop;renderEdit();body.scrollTop=y});
   body.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{
     const c=card(b.dataset.m),z=cur.zones[b.dataset.z],d=+b.dataset.d,n=(z[c.u]||0)+d;
     if(d>0&&b.dataset.z!=='maybe'){const mx=G.maxCopies?G.maxCopies(c,cur,ctx()):null;if(mx!=null&&copiesOf(c)>=mx){toast(`${mx} exemplaire${mx>1?'s':''} maximum`,1800);return}}
@@ -485,8 +521,8 @@ function renderDeck(pb){
     h+=`<div class="swd-grp"><span>Courbe de coût</span><span>${G.deckInfo?G.deckInfo(cur,ctx()):''}</span></div><div class="swd-curve">${curve.map((v,i)=>`<div>${v||''}<i style="height:${v/mx*70}%"></i>${i===cm?i+'+':i}</div>`).join('')}</div>`;
   }
   const block=(list,zk)=>{
-    if(V==='grid')return `<div class="dk-grid">${list.map(c=>`<button class="dk-gc" data-zoom="${c.u}">${imgTag(c)}<b>${cur.zones[zk][c.u]}</b></button>`).join('')}</div>`;
-    if(V==='text')return `<div class="dk-txtl">${list.map(c=>`<div class="dk-tr"><b>${cur.zones[zk][c.u]}</b><span data-zoom="${c.u}">${c.c!=null&&c.c!==''?`<i>${esc(c.c)}</i>`:''}${esc(c.n)}${c.s?` <small>${esc(c.s)}</small>`:''}</span><div class="swd-pm"><button data-m="${c.u}" data-z="${zk}" data-d="-1">−</button><button data-m="${c.u}" data-z="${zk}" data-d="1">+</button></div></div>`).join('')}</div>`;
+    if(V==='grid')return `<div class="dk-grid">${list.map(c=>`<button class="dk-gc" data-zoom="${c.u}">${imgTag(c)}<b>${cur.zones[zk][c.u]}</b>${zk!=='maybe'?`<i class="dk-ownb ${ownState(c.u)[0]}">${ownState(c.u)[1]}</i>`:''}</button>`).join('')}</div>`;
+    if(V==='text')return `<div class="dk-txtl">${list.map(c=>`<div class="dk-tr">${zk!=='maybe'?ownBtn(c.u):''}<b>${cur.zones[zk][c.u]}</b><span data-zoom="${c.u}">${c.c!=null&&c.c!==''?`<i>${esc(c.c)}</i>`:''}${esc(c.n)}${c.s?` <small>${esc(c.s)}</small>`:''}</span><div class="swd-pm"><button data-m="${c.u}" data-z="${zk}" data-d="-1">−</button><button data-m="${c.u}" data-z="${zk}" data-d="1">+</button></div></div>`).join('')}</div>`;
     return list.map(c=>cardRow(c,zk)).join('');
   };
   zones.forEach(([zk,zl])=>{
@@ -514,10 +550,12 @@ function zoom(c){
     ${imgTag(c,'class="swd-big"')}${c.ib?`<img class="swd-big" src="${esc(c.ib)}" alt="">`:''}
     ${c.txt?`<div class="swd-txt">${esc(c.txt)}</div>`:''}
     ${zs.map(([k,l])=>`<div class="dk-zl"><span>${l}</span><div class="swd-pm"><button data-zz="${k}" data-d="-1">−</button><b>${cur.zones[k][c.u]||0}</b><button data-zz="${k}" data-d="1">+</button></div></div>`).join('')}
+    ${needOf(c.u)?`<div class="dk-zl"><span>📦 J'en ai</span><div class="swd-pm"><button data-hv="-1">−</button><b>${haveOf(c.u)}/${needOf(c.u)}</b><button data-hv="1">+</button></div></div>`:''}
     ${G.printings&&inDeck(c.u)?'<button class="btn ghost" id="zArt">🎨 Choisir l\'illustration</button>':''}
     <button class="btn ghost" id="zCover">${cur.cover===c.u?'⭐ Image du deck':'☆ Utiliser comme image du deck'}</button>
     <button class="btn ghost" id="zClose">Fermer</button>`);
   const za=$('#zArt');if(za)za.onclick=()=>artPicker(c);
+  document.querySelectorAll('#modal [data-hv]').forEach(b=>b.onclick=()=>{const n=Math.max(0,Math.min(needOf(c.u),haveOf(c.u)+ +b.dataset.hv));if(n)cur.have[c.u]=n;else delete cur.have[c.u];touch();const y=$('#dkBody').scrollTop;renderEdit();$('#dkBody').scrollTop=y;zoom(c)});
   $('#zCover').onclick=()=>{cur.cover=cur.cover===c.u?null:c.u;touch();toast(cur.cover?'⭐ Image du deck choisie':'Image du deck automatique',1600);zoom(c)};
   document.querySelectorAll('#modal [data-zz]').forEach(b=>b.onclick=()=>{
     const zk=b.dataset.zz,d=+b.dataset.d,zo=cur.zones[zk],n=(zo[c.u]||0)+d;
