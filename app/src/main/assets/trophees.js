@@ -457,10 +457,28 @@ const BT_T=[
   {bt:'cosmique',id:'bt12',ic:'🌌',n:'Au-delà des étoiles',d:'Ouvrir la série New Game +.',p:s=>[ngOpen(s)?1:0,1]}
 ];
 TROPHIES.push(...BT_T);
+/* ---------- Animations au toucher des boutons + et − ---------- */
+const ANIMS=[
+  {id:'rebond',n:'Rebond'},{id:'secousse',n:'Secousse'},{id:'onde',n:'Onde'},{id:'eclats',n:'Éclats'},{id:'coeurs',n:'Cœurs'},
+  {id:'flash',n:'Flash'},{id:'etoiles',n:'Étoiles'},{id:'pixels',n:'Pixels'},{id:'fumee',n:'Fumée & lumière'},{id:'confettis',n:'Confettis'}
+];
+const AN_T=[
+  {an:'rebond',id:'an1',ic:'🏀',n:'Premier geste',d:'Jouer une partie.',p:s=>[s.played,1]},
+  {an:'onde',id:'an2',ic:'🌊',n:'Vagues',d:'Jouer 5 parties.',p:s=>[s.played,5]},
+  {an:'secousse',id:'an3',ic:'🫨',n:'Secoué',d:'Perdre 3 parties (ça forge le caractère).',p:s=>[s.played-s.wins,3]},
+  {an:'pixels',id:'an4',ic:'🕹️',n:'Rétro gamer',d:'Jouer à 2 jeux différents.',p:s=>[s.tcgs.size,2]},
+  {an:'flash',id:'an5',ic:'📸',n:'Flash',d:'Gagner 2 parties en 1 contre 1.',p:s=>[s.duo,2]},
+  {an:'eclats',id:'an6',ic:'💥',n:'Éclatant',d:'Gagner 3 parties.',p:s=>[s.wins,3]},
+  {an:'coeurs',id:'an7',ic:'💗',n:'Cœur tendre',d:'Jouer 8 parties.',p:s=>[s.played,8]},
+  {an:'fumee',id:'an8',ic:'💨',n:'Fumigène',d:'Passer 2 fois en zone critique (n\'importe quel jeu).',p:s=>[Object.values(s.dz||{}).reduce((a,z)=>a+(z.n||0),0),2]},
+  {an:'etoiles',id:'an9',ic:'🌟',n:'Étoile montante',d:'Gagner 6 parties.',p:s=>[s.wins,6]},
+  {an:'confettis',id:'an10',ic:'🎉',n:'C\'est la fête',d:'Gagner 20 parties.',p:s=>[s.wins,20]}
+];
+TROPHIES.push(...AN_T);
 const NG_NEED=8;
-const ORDER=[...TROPHIES.filter(t=>!t.ng&&!t.fd&&!t.gm&&!t.dz&&!t.bt),...TROPHIES.filter(t=>t.fd&&!t.ngf),...TROPHIES.filter(t=>t.ng),...TROPHIES.filter(t=>t.ngf)];
+const ORDER=[...TROPHIES.filter(t=>!t.ng&&!t.fd&&!t.gm&&!t.dz&&!t.bt&&!t.an),...TROPHIES.filter(t=>t.fd&&!t.ngf),...TROPHIES.filter(t=>t.ng),...TROPHIES.filter(t=>t.ngf)];
 const FLOCK={};TROPHIES.forEach(t=>{if(t.fond)FLOCK[t.fond]=t});
-const ngOpen=s=>TROPHIES.filter(t=>!t.ng&&!t.fd&&!t.gm&&!t.dz&&!t.bt&&baseDone(t,s)).length>=NG_NEED;
+const ngOpen=s=>TROPHIES.filter(t=>!t.ng&&!t.fd&&!t.gm&&!t.dz&&!t.bt&&!t.an&&baseDone(t,s)).length>=NG_NEED;
 function baseDone(t,s){const [v,g]=prog(t,s);return v>=g}
 const done=(t,s)=>baseDone(t,s)&&(!(t.ng||t.ngf)||ngOpen(s));
 function unlockedFor(name){const s=stats()[key(name)];return s?TROPHIES.filter(t=>done(t,s)).map(t=>t.id):[]}
@@ -477,6 +495,34 @@ css.textContent=`
 .trp-list{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow:auto;margin-bottom:10px}
 .trp{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;background:var(--panel)}
 .trp.off{opacity:.55}
+.trp-anh{background:linear-gradient(135deg,#3a1a4a,#1a4a4a)!important}.trp-anh b{color:#a8ffe8!important}
+.avtabs button{font-size:12.5px;padding:9px 2px}
+.angrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.anpick{padding:10px 4px;border-radius:12px;background:#2a2e3a;border:2px solid transparent;font-size:12px;font-weight:800;position:relative}
+.anpick.on{border-color:var(--gold)}.anpick.lock{opacity:.5}.anpick.lock::after{content:'🔒';position:absolute;top:2px;right:4px;font-size:11px}
+.anstage{position:relative;display:flex;align-items:center;justify-content:space-between;padding:18px 16px;border-radius:14px;background:linear-gradient(160deg,#c0392b,#5a1414);margin-bottom:10px;overflow:hidden}
+.anstage .anbtn{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:30px;font-weight:900;color:#fff;background:rgba(0,0,0,.38);box-shadow:0 0 0 2px rgba(255,255,255,.55);cursor:pointer}
+.anstage .annum{font-size:46px;font-weight:900;color:#fff;display:inline-block}
+.an-box{position:absolute;width:0;height:0;pointer-events:none;z-index:7;font-style:normal}
+.an-p{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;animation:anP .75s cubic-bezier(.2,.8,.3,1) forwards}
+.an-p.sq{border-radius:1px;width:9px;height:9px}.an-p.conf{border-radius:2px;width:7px;height:12px}
+.an-p.em{background:none!important;width:auto;height:auto;left:-10px;top:-12px;font-size:20px;line-height:1}
+@keyframes anP{0%{transform:translate(0,0) scale(.4) rotate(0);opacity:1}70%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1) rotate(var(--rot));opacity:0}}
+.an-ring{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;border:4px solid #b9ffc4;animation:anRing .6s ease-out forwards}
+.an-ring.down{border-color:#ffb3b3}
+@keyframes anRing{0%{transform:scale(.5);opacity:1}100%{transform:scale(2.6);opacity:0}}
+.an-puff{position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;background:radial-gradient(circle,#cfd3dccc,transparent 70%);animation:anPuff .9s ease-out forwards}
+.an-puff.up{background:radial-gradient(circle,#fff6b0ee,#ffd34d55 50%,transparent 70%)}
+@keyframes anPuff{0%{transform:translate(0,0) scale(.5);opacity:.9}100%{transform:translate(var(--dx),var(--dy)) scale(2.2);opacity:0}}
+.an-flash{position:absolute;inset:0;pointer-events:none;z-index:7;animation:anFlash .45s ease-out forwards;background:rgba(255,60,60,.45)}
+.an-flash.up{background:rgba(80,255,140,.4)}
+@keyframes anFlash{0%{opacity:1}100%{opacity:0}}
+.an-bounce{animation:anBounce .4s cubic-bezier(.2,1.6,.4,1)}
+@keyframes anBounce{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+.an-jump{animation:anJump .4s ease-out}
+@keyframes anJump{0%,100%{transform:translateY(0)}40%{transform:translateY(-14%)}}
+.an-shake{animation:anShake .35s linear}
+@keyframes anShake{0%,100%{translate:0 0}20%{translate:-6px 0}40%{translate:6px 0}60%{translate:-4px 0}80%{translate:4px 0}}
 .trp-bth{background:linear-gradient(135deg,#1a2a4a,#4a2a7a)!important}.trp-bth b{color:#c9b8ff!important}
 .pmprev{display:flex;gap:6px;justify-content:center;align-items:center;padding:4px 0}
 .pmprev>span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:17px;font-weight:900;line-height:1;color:#fff;background:rgba(0,0,0,.38);box-shadow:0 0 0 2px rgba(255,255,255,.55);background-color:rgba(0,0,0,.38)}
@@ -585,19 +631,21 @@ function renderTrophies(){
 
 function fdT(id){const f=FONDS.find(x=>x.id===id);return f?`<span class="fdsw" style="background:${f.bg}"></span>`:''}
 function gmRow(t,s,avT){const [v,g]=prog(t,s),ok=done(t,s);
-  return `<div class="trp ${ok?'':'off'}" data-tid="${t.id}"><span class="ic">${t.ic}</span><span class="tx"><b>${t.n}${ok?' ✓':''}</b><small>${t.d}${t.fx?` · effet ${esc((FX.find(x=>x.id===t.fx)||{}).n||'')}`:''}${t.bt?` · boutons ${esc((BTNS.find(x=>x.id===t.bt)||{}).n||'')}`:''}${t.av?` · avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')}`:''}${t.fond?` · fond ${esc((FONDS.find(f=>f.id===t.fond)||{}).n||'')}`:''}</small>${ok?'':`<span class="bar"><i style="width:${Math.min(100,v/g*100)}%"></i></span><small>${Math.min(v,g)} / ${g}</small>`}</span>${t.av?avT(t.av):''}${t.fond?fdT(t.fond):''}${t.bt?btPrev(t.bt):''}</div>`}
+  return `<div class="trp ${ok?'':'off'}" data-tid="${t.id}"><span class="ic">${t.ic}</span><span class="tx"><b>${t.n}${ok?' ✓':''}</b><small>${t.d}${t.fx?` · effet ${esc((FX.find(x=>x.id===t.fx)||{}).n||'')}`:''}${t.bt?` · boutons ${esc((BTNS.find(x=>x.id===t.bt)||{}).n||'')}`:''}${t.an?` · animation ${esc((ANIMS.find(x=>x.id===t.an)||{}).n||'')}`:''}${t.av?` · avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')}`:''}${t.fond?` · fond ${esc((FONDS.find(f=>f.id===t.fond)||{}).n||'')}`:''}</small>${ok?'':`<span class="bar"><i style="width:${Math.min(100,v/g*100)}%"></i></span><small>${Math.min(v,g)} / ${g}</small>`}</span>${t.av?avT(t.av):''}${t.fond?fdT(t.fond):''}${t.bt?btPrev(t.bt):''}</div>`}
 function btPrev(id){const b=BTNS.find(x=>x.id===id);return b?`<span class="pmprev pmb-${id}"><span class="mi">${b.g[0]}</span><span class="pl">${b.g[1]}</span></span>`:''}
 function playerModal(s){
   const avT=id=>{const a=AV.find(x=>x.id===id);return a?`<span class="av">${a.svg}</span>`:''};
   openModal(`<h3>🏆 ${esc(s.name)}</h3><p class="m">${s.wins} victoire${s.wins>1?'s':''} sur ${s.played} partie${s.played>1?'s':''} · meilleure série : ${s.best}</p>
     <div class="trp-list">${ORDER.map((t,ix)=>{const [v,g]=prog(t,s),ok=done(t,s),lockedNg=(t.ng||t.ngf)&&!ngOpen(s);
       const prev=ORDER[ix-1]||{};
-      const head=(t.ngf&&!prev.ngf?`<div class="trp-ng trp-fd trp-ngf"><b>🔥🎨 Fonds New Game +</b><small>${ngOpen(s)?'Débloqué ! Les fonds les plus difficiles à obtenir.':`Se débloquent avec la série New Game + (${TROPHIES.filter(x=>!x.ng&&!x.fd&&!x.gm&&!x.dz&&!x.bt&&baseDone(x,s)).length}/${NG_NEED} trophées classiques).`}</small></div>`:'')+(t.fd&&!t.ngf&&!prev.fd?`<div class="trp-ng trp-fd"><b>🎨 Fonds d'écran</b><small>Chaque trophée débloque un fond pour ton compteur de points de vie.</small></div>`:'')+(t.ng&&!prev.ng?`<div class="trp-ng"><b>🔥 New Game +</b><small>${ngOpen(s)?'Débloqué ! Des défis bien plus durs.':`Se débloque après ${NG_NEED} trophées classiques (${TROPHIES.filter(x=>!x.ng&&!x.fd&&!x.gm&&!x.dz&&!x.bt&&baseDone(x,s)).length}/${NG_NEED}).`}</small></div>`:'');
+      const head=(t.ngf&&!prev.ngf?`<div class="trp-ng trp-fd trp-ngf"><b>🔥🎨 Fonds New Game +</b><small>${ngOpen(s)?'Débloqué ! Les fonds les plus difficiles à obtenir.':`Se débloquent avec la série New Game + (${TROPHIES.filter(x=>!x.ng&&!x.fd&&!x.gm&&!x.dz&&!x.bt&&!x.an&&baseDone(x,s)).length}/${NG_NEED} trophées classiques).`}</small></div>`:'')+(t.fd&&!t.ngf&&!prev.fd?`<div class="trp-ng trp-fd"><b>🎨 Fonds d'écran</b><small>Chaque trophée débloque un fond pour ton compteur de points de vie.</small></div>`:'')+(t.ng&&!prev.ng?`<div class="trp-ng"><b>🔥 New Game +</b><small>${ngOpen(s)?'Débloqué ! Des défis bien plus durs.':`Se débloque après ${NG_NEED} trophées classiques (${TROPHIES.filter(x=>!x.ng&&!x.fd&&!x.gm&&!x.dz&&!x.bt&&!x.an&&baseDone(x,s)).length}/${NG_NEED}).`}</small></div>`:'');
       if(lockedNg)return head+`<div class="trp off"><span class="ic">❔</span><span class="tx"><b>${t.n}</b><small>${t.d}</small></span>${t.av?avT(t.av):''}</div>`;
       return head+(()=>{
       return `<div class="trp ${ok?'':'off'}" data-tid="${t.id}"><span class="ic">${t.ic}</span><span class="tx"><b>${t.n}${ok?' ✓':''}</b><small>${t.d}${t.av?` · débloque l'avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')}`:''}</small>${ok?'':`<span class="bar"><i style="width:${Math.min(100,v/g*100)}%"></i></span><small>${Math.min(v,g)} / ${g}${t.id==='ngrate'?' %':''}</small>`}</span>${t.av?avT(t.av):''}${t.fond?fdT(t.fond):''}</div>`})()}).join('')}
       <div class="trp-ng trp-bth"><b>🔘 Boutons + et −</b><small>Chaque trophée débloque un style de boutons pour ton compteur.</small></div>
       <details class="trp-gd" style="--g1:#1a2a4a;--g2:#4a2a7a"><summary><span>🔘 Boutons</span><b>${BT_T.filter(t=>done(t,s)).length}/${BT_T.length}</b></summary>${BT_T.map(t=>gmRow(t,s,avT)).join('')}</details>
+      <div class="trp-ng trp-anh"><b>✨ Animations</b><small>Une animation quand tu touches + ou − sur ton compteur.</small></div>
+      <details class="trp-gd" style="--g1:#3a1a4a;--g2:#1a4a4a"><summary><span>✨ Animations</span><b>${AN_T.filter(t=>done(t,s)).length}/${AN_T.length}</b></summary>${AN_T.map(t=>gmRow(t,s,avT)).join('')}</details>
       <div class="trp-ng trp-dzh"><b>🚨 Zone critique</b><small>3 défis par jeu quand tout va mal (ex. 10 PV ou moins à Magic). Ils débloquent des effets pour ton compteur.</small></div>
       ${GAMES.filter(G=>DZ[G.id]).map(G=>{const L=DZ_T.filter(t=>t.dz===G.id),n=L.filter(t=>done(t,s)).length;
         return `<details class="trp-gd" style="--g1:#3a0a0a;--g2:${G.c[1]}"><summary><span>${G.sym} ${esc(G.n)}</span><b>${n}/3</b></summary>${L.map(t=>gmRow(t,s,avT)).join('')}</details>`}).join('')}
@@ -648,10 +696,71 @@ function setFond(name,id){const m=load(FKEY,{});if(id)m[key(name)]=id;else delet
 const BKEY='cdp_pmbtn';
 function btUnlocked(id,name){const t=BT_T.find(x=>x.bt===id);if(!t)return true;const s=stats()[key(name)];return !!(s&&done(t,s))}
 const btOf=name=>{const id=load(BKEY,{})[key(name)];return id&&btUnlocked(id,name)?id:null};
-const TABS=(on)=>`<div class="avtabs">${[['tAv3','Avatar'],['tFd3','Fond'],['tFx3','Effet'],['tBt3','Boutons']].map(([id,l])=>l===on?`<button class="on">${l}</button>`:`<button id="${id}">${l}</button>`).join('')}</div>`;
+const TABS=(on)=>`<div class="avtabs">${[['tAv3','Avatar'],['tFd3','Fond'],['tFx3','Effet'],['tBt3','Boutons'],['tAn3','Anim']].map(([id,l])=>l===on?`<button class="on">${l}</button>`:`<button id="${id}">${l}</button>`).join('')}</div>`;
 function bindTabs(name,back){
   const t=(id,f)=>{const b=document.getElementById(id);if(b)b.onclick=f};
-  t('tAv3',back);t('tFd3',()=>fondModal(name,back));t('tFx3',()=>fxModal(name,back));t('tBt3',()=>btModal(name,back));
+  t('tAv3',back);t('tFd3',()=>fondModal(name,back));t('tFx3',()=>fxModal(name,back));t('tBt3',()=>btModal(name,back));t('tAn3',()=>anModal(name,back));
+}
+const AKEY='cdp_anim';
+function anUnlocked(id,name){const t=AN_T.find(x=>x.an===id);if(!t)return true;const s=stats()[key(name)];return !!(s&&done(t,s))}
+const anOf=name=>{const id=load(AKEY,{})[key(name)];return id&&anUnlocked(id,name)?id:null};
+function anModal(name,back){
+  const cur=anOf(name);
+  openModal(`<h3>Animation${name?' de '+esc(name):''}</h3>${TABS('Anim')}
+    <p class="m">Elle se joue quand tu touches + ou − sur ton compteur. Touche − ou + ci-dessous pour l'essayer. Les animations 🔒 se débloquent avec les trophées ✨ Animations.</p>
+    <div class="angrid"><button class="anpick ${cur?'':'on'}" data-an="">Aucune</button>${ANIMS.map(a=>`<button class="anpick ${cur===a.id?'on':''} ${anUnlocked(a.id,name)?'':'lock'}" data-an="${a.id}">${esc(a.n)}</button>`).join('')}</div>
+    <div class="anstage"><span class="anbtn mi">−</span><b class="annum">20</b><span class="anbtn pl">+</span></div>
+    <button class="btn ghost" id="anNo">Fermer</button>`);
+  bindTabs(name,back);
+  const stage=document.querySelector('#modal .anstage');let v=20,sel=cur;
+  stage.querySelectorAll('.anbtn').forEach(b=>b.onclick=()=>{const d=b.classList.contains('pl')?1:-1;v+=d;stage.querySelector('.annum').textContent=v;if(sel)playAnim(sel,stage,b,stage.querySelector('.annum'),d)});
+  document.querySelectorAll('#modal [data-an]').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.an;if(!name){toast('Entre d\'abord le nom du joueur.',2200);return}
+    if(id&&!anUnlocked(id,name)){const t=AN_T.find(x=>x.an===id);toast(`🔒 ${esc(t.n)} : ${esc(t.d)}`,3000);sel=id;const pb=stage.querySelector(Math.random()<.5?'.mi':'.pl');playAnim(id,stage,pb,stage.querySelector('.annum'),pb.classList.contains('pl')?1:-1);return}
+    const m=load(AKEY,{});if(id)m[key(name)]=id;else delete m[key(name)];store(AKEY,m);vibrate(6);anModal(name,back);
+  });
+  $('#anNo').onclick=closeModal;
+}
+/* Joue l'animation : host = conteneur, btn = bouton touché, num = chiffre, d = sens */
+function playAnim(id,host,btn,num,d){
+  const up=d>0,cls=up?'up':'down';
+  const re=(el,c)=>{if(!el)return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c);setTimeout(()=>el.classList.remove(c),700)};
+  if(id==='rebond'){re(num,'an-bounce');return}
+  if(id==='secousse'){re(up?num:host,up?'an-jump':'an-shake');return}
+  if(id==='flash'){const f=document.createElement('i');f.className='an-flash '+cls;host.appendChild(f);setTimeout(()=>f.remove(),500);return}
+  if(!btn)return;
+  /* position du bouton dans le conteneur (repère non tourné) */
+  let x=0,y=0,el=btn;while(el&&el!==host){x+=el.offsetLeft;y+=el.offsetTop;el=el.offsetParent}
+  x+=btn.offsetWidth/2;y+=btn.offsetHeight/2;
+  const box=document.createElement('i');box.className='an-box';box.style.left=x+'px';box.style.top=y+'px';host.appendChild(box);
+  setTimeout(()=>box.remove(),1300);
+  if(id==='onde'){const r=document.createElement('i');r.className='an-ring '+cls;box.appendChild(r);return}
+  if(id==='fumee'){for(let k=0;k<6;k++){const p=document.createElement('i');p.className='an-puff '+cls;p.style.setProperty('--dx',(rnd(80)-40)+'px');p.style.setProperty('--dy',(up?-1:1)*(30+rnd(40))+'px');p.style.animationDelay=(k*40)+'ms';box.appendChild(p)}return}
+  const sets={eclats:{n:10,txt:null,col:up?['#7ee29a','#b9ffc4','#fff']:['#ff5a5a','#ffb3b3','#fff']},
+    coeurs:{n:6,txt:up?['❤️','💖','💗']:['💔','🖤']},etoiles:{n:8,txt:up?['⭐','✨','🌟']:['💫','✦']},
+    pixels:{n:12,txt:null,col:up?['#7cff8a','#2ff5ff','#fff']:['#ff2fd0','#ff5a5a','#ffd34d'],sq:1},
+    confettis:{n:16,txt:null,col:['#ff4fd8','#4f9dff','#38f5a8','#ffd34d','#ff7a1a'],conf:1}}[id];
+  if(!sets)return;
+  for(let k=0;k<sets.n;k++){
+    const p=document.createElement('i'),a=(Math.PI*2*k/sets.n)+Math.random()*.5,dist=40+rnd(45);
+    p.className='an-p'+(sets.sq?' sq':'')+(sets.conf?' conf':'');
+    if(sets.txt){p.textContent=sets.txt[rnd(sets.txt.length)];p.classList.add('em')}else p.style.background=sets.col[rnd(sets.col.length)];
+    const dy=id==='coeurs'?(up?-(50+rnd(40)):30+rnd(40)):Math.sin(a)*dist;
+    p.style.setProperty('--dx',(id==='coeurs'?(rnd(60)-30):Math.cos(a)*dist)+'px');p.style.setProperty('--dy',dy+'px');
+    p.style.setProperty('--rot',(rnd(720)-360)+'deg');box.appendChild(p);
+  }
+}
+const lastAn={};
+function animFor(i,d,k){
+  if(typeof game==='undefined'||!game||!game.players[i]||!d)return;
+  const id=anOf(game.players[i].name);if(!id)return;
+  const now=Date.now();if(lastAn[i]&&now-lastAn[i]<110)return;lastAn[i]=now;
+  const sel=k&&k!=='life'?`[data-k="${k}"]`:'';
+  const zone=document.querySelector(`#board .cell[data-p="${i}"] .zone.${d>0?'plus':'minus'}${sel}`)||document.querySelector(`#board .zone.${d>0?'plus':'minus'}[data-i="${i}"]`);
+  const inner=zone?zone.closest('.inner')||zone.parentElement:document.querySelector(`#board .cell[data-p="${i}"] .inner`);
+  if(!inner)return;
+  const num=document.getElementById((k&&k!=='life'?k:'life')+i);
+  playAnim(id,inner,zone?zone.querySelector('span'):null,num,d);
 }
 function btModal(name,back){
   const cur=btOf(name);
@@ -743,7 +852,7 @@ function applyDanger(){
   if(ch)saveGame();
 }
 const _cl=window.changeLife;
-window.changeLife=function(){const r=_cl.apply(this,arguments);try{applyDanger()}catch(e){}return r};
+window.changeLife=function(i,d,k){const before=game&&game.players[i]?game.players[i][k||'life']:0;const r=_cl.apply(this,arguments);try{applyDanger();const now=game&&game.players[i]?game.players[i][k||'life']:0;animFor(i,now-before,k)}catch(e){}return r};
 const _rbs=window.resetBoardState;
 if(_rbs)window.resetBoardState=function(){const r=_rbs.apply(this,arguments);try{if(game)game.players.forEach(p=>{delete p.dz})}catch(e){}return r};
 const _rb=window.renderBoard;
@@ -761,6 +870,6 @@ if(_rec)window.recordWin=function(w){
   }
   const news=[];
   names.forEach(n=>{const now=unlockedFor(n);now.filter(id=>!before[key(n)].includes(id)).forEach(id=>news.push([n,TROPHIES.find(t=>t.id===id)]))});
-  news.forEach(([n,t],i)=>setTimeout(()=>{vibrate(60);toast(`${t.ic} Nouveau trophée pour ${esc(n)} : <b>${esc(t.n)}</b>${t.av?`<br><small>Avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')} débloqué !</small>`:''}${t.fond?`<br><small>Fond « ${esc((FONDS.find(f=>f.id===t.fond)||{}).n||'')} » débloqué !</small>`:''}${t.fx?`<br><small>Effet « ${esc((FX.find(x=>x.id===t.fx)||{}).n||'')} » débloqué !</small>`:''}${t.bt?`<br><small>Boutons « ${esc((BTNS.find(x=>x.id===t.bt)||{}).n||'')} » débloqués !</small>`:''}`,3400)},2800+i*3600));
+  news.forEach(([n,t],i)=>setTimeout(()=>{vibrate(60);toast(`${t.ic} Nouveau trophée pour ${esc(n)} : <b>${esc(t.n)}</b>${t.av?`<br><small>Avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')} débloqué !</small>`:''}${t.fond?`<br><small>Fond « ${esc((FONDS.find(f=>f.id===t.fond)||{}).n||'')} » débloqué !</small>`:''}${t.fx?`<br><small>Effet « ${esc((FX.find(x=>x.id===t.fx)||{}).n||'')} » débloqué !</small>`:''}${t.bt?`<br><small>Boutons « ${esc((BTNS.find(x=>x.id===t.bt)||{}).n||'')} » débloqués !</small>`:''}${t.an?`<br><small>Animation « ${esc((ANIMS.find(x=>x.id===t.an)||{}).n||'')} » débloquée !</small>`:''}`,3400)},2800+i*3600));
 };
 })();
