@@ -475,10 +475,28 @@ const AN_T=[
   {an:'confettis',id:'an10',ic:'🎉',n:'C\'est la fête',d:'Gagner 20 parties.',p:s=>[s.wins,20]}
 ];
 TROPHIES.push(...AN_T);
+/* ---------- Style des chiffres du compteur ---------- */
+const NUMS=[
+  {id:'contour',n:'Contour'},{id:'neon',n:'Néon'},{id:'relief',n:'3D'},{id:'retro',n:'Rétro'},{id:'manuscrit',n:'Manuscrit'},
+  {id:'glace',n:'Glace'},{id:'feu',n:'Feu'},{id:'gothique',n:'Gothique'},{id:'or',n:'Doré'},{id:'arc',n:'Arc-en-ciel'}
+];
+const NB_T=[
+  {nb:'contour',id:'nb1',ic:'✏️',n:'Premier trait',d:'Jouer 3 parties.',p:s=>[s.played,3]},
+  {nb:'neon',id:'nb2',ic:'🔆',n:'Lumineux',d:'Gagner 4 parties.',p:s=>[s.wins,4]},
+  {nb:'relief',id:'nb3',ic:'🧊',n:'En relief',d:'Jouer 10 parties.',p:s=>[s.played,10]},
+  {nb:'retro',id:'nb4',ic:'📟',n:'Calculatrice',d:'Jouer à 4 jeux différents.',p:s=>[s.tcgs.size,4]},
+  {nb:'manuscrit',id:'nb5',ic:'🖋️',n:'Belle plume',d:'Jouer sur 5 jours différents.',p:s=>[s.days.size,5]},
+  {nb:'glace',id:'nb6',ic:'❄️',n:'Sang-froid',d:'Gagner 5 parties à 3 joueurs ou plus.',p:s=>[s.multi,5]},
+  {nb:'feu',id:'nb7',ic:'🔥',n:'En feu',d:'Gagner 3 parties d\'affilée.',p:s=>[s.best,3]},
+  {nb:'gothique',id:'nb8',ic:'🦇',n:'Ténébreux',d:'Battre 10 adversaires différents.',p:s=>[s.foes.size,10]},
+  {nb:'or',id:'nb9',ic:'🥇',n:'Chiffres d\'or',d:'Gagner 25 parties.',p:s=>[s.wins,25]},
+  {nb:'arc',id:'nb10',ic:'🌈',n:'Grand collectionneur',d:'Obtenir 30 trophées (hors trophées de personnalisation).',p:s=>[TROPHIES.filter(x=>!x.nb&&!x.fd&&!x.bt&&!x.an&&done(x,s)).length,30]}
+];
+TROPHIES.push(...NB_T);
 const NG_NEED=8;
-const ORDER=[...TROPHIES.filter(t=>!t.ng&&!t.fd&&!t.gm&&!t.dz&&!t.bt&&!t.an),...TROPHIES.filter(t=>t.fd&&!t.ngf),...TROPHIES.filter(t=>t.ng),...TROPHIES.filter(t=>t.ngf)];
+const ORDER=[...TROPHIES.filter(t=>!t.ng&&!t.fd&&!t.gm&&!t.dz&&!t.bt&&!t.an&&!t.nb),...TROPHIES.filter(t=>t.fd&&!t.ngf),...TROPHIES.filter(t=>t.ng),...TROPHIES.filter(t=>t.ngf)];
 const FLOCK={};TROPHIES.forEach(t=>{if(t.fond)FLOCK[t.fond]=t});
-const ngOpen=s=>TROPHIES.filter(t=>!t.ng&&!t.fd&&!t.gm&&!t.dz&&!t.bt&&!t.an&&baseDone(t,s)).length>=NG_NEED;
+const ngOpen=s=>TROPHIES.filter(t=>!t.ng&&!t.fd&&!t.gm&&!t.dz&&!t.bt&&!t.an&&!t.nb&&baseDone(t,s)).length>=NG_NEED;
 function baseDone(t,s){const [v,g]=prog(t,s);return v>=g}
 const done=(t,s)=>baseDone(t,s)&&(!(t.ng||t.ngf)||ngOpen(s));
 function unlockedFor(name){const s=stats()[key(name)];return s?TROPHIES.filter(t=>done(t,s)).map(t=>t.id):[]}
@@ -495,6 +513,25 @@ css.textContent=`
 .trp-list{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow:auto;margin-bottom:10px}
 .trp{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;background:var(--panel)}
 .trp.off{opacity:.55}
+.trp-nbh{background:linear-gradient(135deg,#2a2a10,#5a4a1a)!important}.trp-nbh b{color:#ffe69a!important}
+.avtabs{display:grid!important;grid-template-columns:repeat(3,1fr);gap:6px}
+.nbgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.nbpick{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px 8px;border-radius:12px;background:linear-gradient(160deg,#c0392b,#5a1414);border:2px solid transparent;font-size:11.5px;font-weight:800;position:relative}
+.nbpick.on{border-color:var(--gold)}.nbpick.lock{opacity:.45}.nbpick.lock::after{content:'🔒';position:absolute;top:3px;right:5px;font-size:12px}
+.nbprev b{display:block;font-size:34px;font-weight:900;line-height:1.1;color:#fff}
+.trp .nbprev{flex:none;width:56px;height:40px;border-radius:10px;background:linear-gradient(160deg,#c0392b,#5a1414);display:grid;place-items:center}.trp .nbprev b{font-size:24px}
+.inner.nbs-contour .life,.nbprev.nbs-contour b{color:transparent!important;-webkit-text-stroke:max(2px,.6cqmin) #fff}
+.nbprev.nbs-contour b{-webkit-text-stroke:1.6px #fff}
+.inner.nbs-neon .life,.nbprev.nbs-neon b{color:#e9fbff!important;text-shadow:0 0 6px #2ff5ff,0 0 18px #2ff5ff,0 0 36px #2fa0ff!important}
+.inner.nbs-relief .life,.nbprev.nbs-relief b{color:#fff!important;text-shadow:1px 1px 0 #c9c9c9,2px 2px 0 #aaa,3px 3px 0 #888,4px 4px 0 #666,6px 6px 10px rgba(0,0,0,.6)!important}
+.inner.nbs-retro .life,.nbprev.nbs-retro b{font-family:'Courier New',monospace!important;color:#7cff8a!important;letter-spacing:-.04em;text-shadow:0 0 10px #2aff5a90!important}
+.inner.nbs-manuscrit .life,.nbprev.nbs-manuscrit b{font-family:'Dancing Script','Brush Script MT',cursive!important;font-weight:700!important;font-style:italic}
+.inner.nbs-glace .life,.nbprev.nbs-glace b{background:linear-gradient(180deg,#ffffff,#bfe8ff 45%,#4fb3ff);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 2px 6px rgba(79,179,255,.6))}
+.inner.nbs-feu .life,.nbprev.nbs-feu b{background:linear-gradient(0deg,#ff3d1a,#ff9a1a 45%,#fff3a0);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 0 10px rgba(255,122,26,.7))}
+.inner.nbs-gothique .life,.nbprev.nbs-gothique b{font-family:'Noto Serif',Georgia,serif!important;font-style:italic;color:#e8e0ff!important;text-shadow:0 0 12px #6b2fa3,0 3px 0 #2a1040!important}
+.inner.nbs-or .life,.nbprev.nbs-or b{background:linear-gradient(180deg,#fff6cc,#f5c542 40%,#b07a12 60%,#ffe08a);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}
+.inner.nbs-arc .life,.nbprev.nbs-arc b{background:linear-gradient(90deg,#ff4f4f,#ffb02e,#f5e642,#3fd06b,#3fa0ff,#9a5cff,#ff4f4f);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:nbArc 3s linear infinite}
+@keyframes nbArc{to{background-position:200% 0}}
 .trp-anh{background:linear-gradient(135deg,#3a1a4a,#1a4a4a)!important}.trp-anh b{color:#a8ffe8!important}
 .avtabs button{font-size:12.5px;padding:9px 2px}
 .angrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
@@ -631,19 +668,21 @@ function renderTrophies(){
 
 function fdT(id){const f=FONDS.find(x=>x.id===id);return f?`<span class="fdsw" style="background:${f.bg}"></span>`:''}
 function gmRow(t,s,avT){const [v,g]=prog(t,s),ok=done(t,s);
-  return `<div class="trp ${ok?'':'off'}" data-tid="${t.id}"><span class="ic">${t.ic}</span><span class="tx"><b>${t.n}${ok?' ✓':''}</b><small>${t.d}${t.fx?` · effet ${esc((FX.find(x=>x.id===t.fx)||{}).n||'')}`:''}${t.bt?` · boutons ${esc((BTNS.find(x=>x.id===t.bt)||{}).n||'')}`:''}${t.an?` · animation ${esc((ANIMS.find(x=>x.id===t.an)||{}).n||'')}`:''}${t.av?` · avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')}`:''}${t.fond?` · fond ${esc((FONDS.find(f=>f.id===t.fond)||{}).n||'')}`:''}</small>${ok?'':`<span class="bar"><i style="width:${Math.min(100,v/g*100)}%"></i></span><small>${Math.min(v,g)} / ${g}</small>`}</span>${t.av?avT(t.av):''}${t.fond?fdT(t.fond):''}${t.bt?btPrev(t.bt):''}</div>`}
+  return `<div class="trp ${ok?'':'off'}" data-tid="${t.id}"><span class="ic">${t.ic}</span><span class="tx"><b>${t.n}${ok?' ✓':''}</b><small>${t.d}${t.fx?` · effet ${esc((FX.find(x=>x.id===t.fx)||{}).n||'')}`:''}${t.bt?` · boutons ${esc((BTNS.find(x=>x.id===t.bt)||{}).n||'')}`:''}${t.an?` · animation ${esc((ANIMS.find(x=>x.id===t.an)||{}).n||'')}`:''}${t.nb?` · chiffres ${esc((NUMS.find(x=>x.id===t.nb)||{}).n||'')}`:''}${t.av?` · avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')}`:''}${t.fond?` · fond ${esc((FONDS.find(f=>f.id===t.fond)||{}).n||'')}`:''}</small>${ok?'':`<span class="bar"><i style="width:${Math.min(100,v/g*100)}%"></i></span><small>${Math.min(v,g)} / ${g}</small>`}</span>${t.av?avT(t.av):''}${t.fond?fdT(t.fond):''}${t.bt?btPrev(t.bt):''}${t.nb?`<span class="nbprev nbs-${t.nb}"><b>20</b></span>`:''}</div>`}
 function btPrev(id){const b=BTNS.find(x=>x.id===id);return b?`<span class="pmprev pmb-${id}"><span class="mi">${b.g[0]}</span><span class="pl">${b.g[1]}</span></span>`:''}
 function playerModal(s){
   const avT=id=>{const a=AV.find(x=>x.id===id);return a?`<span class="av">${a.svg}</span>`:''};
   openModal(`<h3>🏆 ${esc(s.name)}</h3><p class="m">${s.wins} victoire${s.wins>1?'s':''} sur ${s.played} partie${s.played>1?'s':''} · meilleure série : ${s.best}</p>
     <div class="trp-list">${ORDER.map((t,ix)=>{const [v,g]=prog(t,s),ok=done(t,s),lockedNg=(t.ng||t.ngf)&&!ngOpen(s);
       const prev=ORDER[ix-1]||{};
-      const head=(t.ngf&&!prev.ngf?`<div class="trp-ng trp-fd trp-ngf"><b>🔥🎨 Fonds New Game +</b><small>${ngOpen(s)?'Débloqué ! Les fonds les plus difficiles à obtenir.':`Se débloquent avec la série New Game + (${TROPHIES.filter(x=>!x.ng&&!x.fd&&!x.gm&&!x.dz&&!x.bt&&!x.an&&baseDone(x,s)).length}/${NG_NEED} trophées classiques).`}</small></div>`:'')+(t.fd&&!t.ngf&&!prev.fd?`<div class="trp-ng trp-fd"><b>🎨 Fonds d'écran</b><small>Chaque trophée débloque un fond pour ton compteur de points de vie.</small></div>`:'')+(t.ng&&!prev.ng?`<div class="trp-ng"><b>🔥 New Game +</b><small>${ngOpen(s)?'Débloqué ! Des défis bien plus durs.':`Se débloque après ${NG_NEED} trophées classiques (${TROPHIES.filter(x=>!x.ng&&!x.fd&&!x.gm&&!x.dz&&!x.bt&&!x.an&&baseDone(x,s)).length}/${NG_NEED}).`}</small></div>`:'');
+      const head=(t.ngf&&!prev.ngf?`<div class="trp-ng trp-fd trp-ngf"><b>🔥🎨 Fonds New Game +</b><small>${ngOpen(s)?'Débloqué ! Les fonds les plus difficiles à obtenir.':`Se débloquent avec la série New Game + (${TROPHIES.filter(x=>!x.ng&&!x.fd&&!x.gm&&!x.dz&&!x.bt&&!x.an&&!x.nb&&baseDone(x,s)).length}/${NG_NEED} trophées classiques).`}</small></div>`:'')+(t.fd&&!t.ngf&&!prev.fd?`<div class="trp-ng trp-fd"><b>🎨 Fonds d'écran</b><small>Chaque trophée débloque un fond pour ton compteur de points de vie.</small></div>`:'')+(t.ng&&!prev.ng?`<div class="trp-ng"><b>🔥 New Game +</b><small>${ngOpen(s)?'Débloqué ! Des défis bien plus durs.':`Se débloque après ${NG_NEED} trophées classiques (${TROPHIES.filter(x=>!x.ng&&!x.fd&&!x.gm&&!x.dz&&!x.bt&&!x.an&&!x.nb&&baseDone(x,s)).length}/${NG_NEED}).`}</small></div>`:'');
       if(lockedNg)return head+`<div class="trp off"><span class="ic">❔</span><span class="tx"><b>${t.n}</b><small>${t.d}</small></span>${t.av?avT(t.av):''}</div>`;
       return head+(()=>{
       return `<div class="trp ${ok?'':'off'}" data-tid="${t.id}"><span class="ic">${t.ic}</span><span class="tx"><b>${t.n}${ok?' ✓':''}</b><small>${t.d}${t.av?` · débloque l'avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')}`:''}</small>${ok?'':`<span class="bar"><i style="width:${Math.min(100,v/g*100)}%"></i></span><small>${Math.min(v,g)} / ${g}${t.id==='ngrate'?' %':''}</small>`}</span>${t.av?avT(t.av):''}${t.fond?fdT(t.fond):''}</div>`})()}).join('')}
       <div class="trp-ng trp-bth"><b>🔘 Boutons + et −</b><small>Chaque trophée débloque un style de boutons pour ton compteur.</small></div>
       <details class="trp-gd" style="--g1:#1a2a4a;--g2:#4a2a7a"><summary><span>🔘 Boutons</span><b>${BT_T.filter(t=>done(t,s)).length}/${BT_T.length}</b></summary>${BT_T.map(t=>gmRow(t,s,avT)).join('')}</details>
+      <div class="trp-ng trp-nbh"><b>🔢 Chiffres</b><small>Le style des chiffres de ton compteur.</small></div>
+      <details class="trp-gd" style="--g1:#2a2a10;--g2:#5a4a1a"><summary><span>🔢 Chiffres</span><b>${NB_T.filter(t=>done(t,s)).length}/${NB_T.length}</b></summary>${NB_T.map(t=>gmRow(t,s,avT)).join('')}</details>
       <div class="trp-ng trp-anh"><b>✨ Animations</b><small>Une animation quand tu touches + ou − sur ton compteur.</small></div>
       <details class="trp-gd" style="--g1:#3a1a4a;--g2:#1a4a4a"><summary><span>✨ Animations</span><b>${AN_T.filter(t=>done(t,s)).length}/${AN_T.length}</b></summary>${AN_T.map(t=>gmRow(t,s,avT)).join('')}</details>
       <div class="trp-ng trp-dzh"><b>🚨 Zone critique</b><small>3 défis par jeu quand tout va mal (ex. 10 PV ou moins à Magic). Ils débloquent des effets pour ton compteur.</small></div>
@@ -696,10 +735,27 @@ function setFond(name,id){const m=load(FKEY,{});if(id)m[key(name)]=id;else delet
 const BKEY='cdp_pmbtn';
 function btUnlocked(id,name){const t=BT_T.find(x=>x.bt===id);if(!t)return true;const s=stats()[key(name)];return !!(s&&done(t,s))}
 const btOf=name=>{const id=load(BKEY,{})[key(name)];return id&&btUnlocked(id,name)?id:null};
-const TABS=(on)=>`<div class="avtabs">${[['tAv3','Avatar'],['tFd3','Fond'],['tFx3','Effet'],['tBt3','Boutons'],['tAn3','Anim']].map(([id,l])=>l===on?`<button class="on">${l}</button>`:`<button id="${id}">${l}</button>`).join('')}</div>`;
+const TABS=(on)=>`<div class="avtabs">${[['tAv3','Avatar'],['tFd3','Fond'],['tFx3','Effet'],['tBt3','Boutons'],['tAn3','Anim'],['tNb3','Chiffres']].map(([id,l])=>l===on?`<button class="on">${l}</button>`:`<button id="${id}">${l}</button>`).join('')}</div>`;
 function bindTabs(name,back){
   const t=(id,f)=>{const b=document.getElementById(id);if(b)b.onclick=f};
-  t('tAv3',back);t('tFd3',()=>fondModal(name,back));t('tFx3',()=>fxModal(name,back));t('tBt3',()=>btModal(name,back));t('tAn3',()=>anModal(name,back));
+  t('tAv3',back);t('tFd3',()=>fondModal(name,back));t('tFx3',()=>fxModal(name,back));t('tBt3',()=>btModal(name,back));t('tAn3',()=>anModal(name,back));t('tNb3',()=>nbModal(name,back));
+}
+const NKEY='cdp_nums';
+function nbUnlocked(id,name){const t=NB_T.find(x=>x.nb===id);if(!t)return true;const s=stats()[key(name)];return !!(s&&done(t,s))}
+const nbOf=name=>{const id=load(NKEY,{})[key(name)];return id&&nbUnlocked(id,name)?id:null};
+function nbModal(name,back){
+  const cur=nbOf(name);
+  openModal(`<h3>Chiffres${name?' de '+esc(name):''}</h3>${TABS('Chiffres')}
+    <p class="m">Le style des chiffres de ton compteur. Les styles 🔒 se débloquent avec les trophées 🔢 Chiffres.</p>
+    <div class="nbgrid"><button class="nbpick ${cur?'':'on'}" data-nb=""><span class="nbprev"><b>20</b></span>Classique</button>${NUMS.map(x=>`<button class="nbpick ${cur===x.id?'on':''} ${nbUnlocked(x.id,name)?'':'lock'}" data-nb="${x.id}"><span class="nbprev nbs-${x.id}"><b>20</b></span>${esc(x.n)}</button>`).join('')}</div>
+    <button class="btn ghost" id="nbNo">Fermer</button>`);
+  bindTabs(name,back);
+  document.querySelectorAll('#modal [data-nb]').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.nb;if(!name){toast('Entre d\'abord le nom du joueur.',2200);return}
+    if(id&&!nbUnlocked(id,name)){const t=NB_T.find(x=>x.nb===id);toast(`🔒 ${esc(t.n)} : ${esc(t.d)}`,3000);return}
+    const m=load(NKEY,{});if(id)m[key(name)]=id;else delete m[key(name)];store(NKEY,m);vibrate(6);nbModal(name,back);
+  });
+  $('#nbNo').onclick=closeModal;
 }
 const AKEY='cdp_anim';
 function anUnlocked(id,name){const t=AN_T.find(x=>x.an===id);if(!t)return true;const s=stats()[key(name)];return !!(s&&done(t,s))}
@@ -842,6 +898,12 @@ function applyButtons(){
     });
   });
 }
+function applyNums(){
+  if(typeof game==='undefined'||!game||!game.players)return;
+  game.players.forEach((p,i)=>{const id=nbOf(p.name);
+    document.querySelectorAll(`#board .cell[data-p="${i}"] .inner`).forEach(el=>{NUMS.forEach(x=>el.classList.remove('nbs-'+x.id));if(id)el.classList.add('nbs-'+id)});
+  });
+}
 function applyDanger(){
   if(typeof game==='undefined'||!game||!game.players||!DZ[game.tcg])return;
   let ch=false;
@@ -856,7 +918,7 @@ window.changeLife=function(i,d,k){const before=game&&game.players[i]?game.player
 const _rbs=window.resetBoardState;
 if(_rbs)window.resetBoardState=function(){const r=_rbs.apply(this,arguments);try{if(game)game.players.forEach(p=>{delete p.dz})}catch(e){}return r};
 const _rb=window.renderBoard;
-if(_rb)window.renderBoard=function(){const r=_rb.apply(this,arguments);try{applyFonds();applyDanger();applyButtons()}catch(e){}return r};
+if(_rb)window.renderBoard=function(){const r=_rb.apply(this,arguments);try{applyFonds();applyDanger();applyButtons();applyNums()}catch(e){}return r};
 /* Victoire enregistrée : infos en plus pour les trophées + annonce des nouveaux trophées */
 const _rec=window.recordWin;
 if(_rec)window.recordWin=function(w){
@@ -870,6 +932,6 @@ if(_rec)window.recordWin=function(w){
   }
   const news=[];
   names.forEach(n=>{const now=unlockedFor(n);now.filter(id=>!before[key(n)].includes(id)).forEach(id=>news.push([n,TROPHIES.find(t=>t.id===id)]))});
-  news.forEach(([n,t],i)=>setTimeout(()=>{vibrate(60);toast(`${t.ic} Nouveau trophée pour ${esc(n)} : <b>${esc(t.n)}</b>${t.av?`<br><small>Avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')} débloqué !</small>`:''}${t.fond?`<br><small>Fond « ${esc((FONDS.find(f=>f.id===t.fond)||{}).n||'')} » débloqué !</small>`:''}${t.fx?`<br><small>Effet « ${esc((FX.find(x=>x.id===t.fx)||{}).n||'')} » débloqué !</small>`:''}${t.bt?`<br><small>Boutons « ${esc((BTNS.find(x=>x.id===t.bt)||{}).n||'')} » débloqués !</small>`:''}${t.an?`<br><small>Animation « ${esc((ANIMS.find(x=>x.id===t.an)||{}).n||'')} » débloquée !</small>`:''}`,3400)},2800+i*3600));
+  news.forEach(([n,t],i)=>setTimeout(()=>{vibrate(60);toast(`${t.ic} Nouveau trophée pour ${esc(n)} : <b>${esc(t.n)}</b>${t.av?`<br><small>Avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')} débloqué !</small>`:''}${t.fond?`<br><small>Fond « ${esc((FONDS.find(f=>f.id===t.fond)||{}).n||'')} » débloqué !</small>`:''}${t.fx?`<br><small>Effet « ${esc((FX.find(x=>x.id===t.fx)||{}).n||'')} » débloqué !</small>`:''}${t.bt?`<br><small>Boutons « ${esc((BTNS.find(x=>x.id===t.bt)||{}).n||'')} » débloqués !</small>`:''}${t.an?`<br><small>Animation « ${esc((ANIMS.find(x=>x.id===t.an)||{}).n||'')} » débloquée !</small>`:''}${t.nb?`<br><small>Chiffres « ${esc((NUMS.find(x=>x.id===t.nb)||{}).n||'')} » débloqués !</small>`:''}`,3400)},2800+i*3600));
 };
 })();
