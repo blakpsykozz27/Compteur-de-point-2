@@ -39,11 +39,11 @@ function mtgTrim(c){
     pw:/Legendary/.test(tl)&&/Planeswalker/.test(tl),restricted:{},
     search:c.name+' '+tl};
 }
-const MTG_SUBS=[['leg','Légendaire','','t:legendary'],['equip','Équipement','','t:equipment'],['aura','Aura','','t:aura'],['veh','Véhicule','','t:vehicle'],['saga','Saga','','t:saga'],
+const MTG_SUBS=[['#Types'],['leg','Légendaire','','t:legendary'],['equip','Équipement','','t:equipment'],['aura','Aura','','t:aura'],['veh','Véhicule','','t:vehicle'],['saga','Saga','','t:saga'],
   ['basic','Terrain de base','','t:basic'],['nbl','Terrain non-base','','t:land -t:basic'],['tok','Crée des jetons','','o:"create" o:token'],
-  ['fly','Vol','','kw:flying'],['haste','Célérité','','kw:haste'],['dt','Contact mortel','','kw:deathtouch'],['ll','Lien de vie','','kw:lifelink'],['tr','Piétinement','','kw:trample'],
+  ['#Capacités'],['fly','Vol','','kw:flying'],['haste','Célérité','','kw:haste'],['dt','Contact mortel','','kw:deathtouch'],['ll','Lien de vie','','kw:lifelink'],['tr','Piétinement','','kw:trample'],
   ['flash','Flash','','kw:flash'],['vig','Vigilance','','kw:vigilance'],['fs','Initiative','','kw:"first strike"'],['ward','Ward','','kw:ward'],['ind','Indestructible','','kw:indestructible'],
-  ['sld','Secret Lair','','e:sld'],['c','Commune','','r:common'],['u','Inhabituelle','','r:uncommon'],['r','Rare','','r:rare'],['m','Mythique','','r:mythic']].map(x=>[x[0],x[1],()=>true,x[3]]);
+  ['#Éditions et raretés'],['sld','Secret Lair','','e:sld'],['c','Commune','','r:common'],['u','Inhabituelle','','r:uncommon'],['r','Rare','','r:rare'],['m','Mythique','','r:mythic']].map(x=>[x[0],x[1],()=>true,x[3]]);
 const mtgLegal=(c,fm)=>c.leg[fm.sf]==='legal'||c.leg[fm.sf]==='restricted';
 function mtgIdentity(ctx){return uniq(ctx.slots('cmd').flatMap(c=>c.idn))}
 D.register({
@@ -73,11 +73,13 @@ D.register({
       if(sk)p.push(fm.pw?'(is:commander or (t:legendary t:planeswalker))':'is:commander');
       else if(F.type!=='all')p.push('t:'+F.type.toLowerCase());
       if(F.color)p.push(F.color==='C'?'c:c':'c:'+F.color.toLowerCase());
-      const sub=!sk&&F.sub&&MTG_SUBS.find(x=>x[0]===F.sub);if(sub)p.push(sub[3]);
+      const sel=sk?[]:ctx.subGroups(MTG_SUBS);
+      sel.forEach(g=>p.push(g.length>1?'('+g.map(x=>x[3]).join(' or ')+')':g[0][3]));
+      const sld=sel.some(g=>g.some(x=>x[0]==='sld'));
       if(F.cost!=null)p.push(F.cost>=7?'mv>=7':'mv='+F.cost);
       if(fm.cmd&&!sk){const id=mtgIdentity(ctx);if(ctx.slots('cmd').length)p.push(id.length?'id<='+id.join('').toLowerCase():'id:c')}
       /* en français : la version française si elle existe, sinon l'anglaise (Secret Lair, cartes jamais traduites…) */
-      if(mtgLang==='fr'&&!(sub&&sub[0]==='sld'))p.push('(lang:fr or (lang:en -in:fr))');
+      if(mtgLang==='fr'&&!sld)p.push('(lang:fr or (lang:en -in:fr))');
       next='https://api.scryfall.com/cards/search?order=name&unique=cards&q='+encodeURIComponent(p.join(' '));
     }
     let j;
@@ -229,12 +231,12 @@ D.register({
     return t;
   },
   slots:[{k:'hero',label:'Héros',n:1,accepts:(c,deck)=>c.t==='Hero'&&c.young===FAB_FMT[deck.format].young}],
-  subs:[['Generic','Générique'],['Warrior','Guerrier'],['Ninja','Ninja'],['Guardian','Gardien'],['Brute','Brute'],['Wizard','Sorcier'],['Mechanologist','Mécanologiste'],['Ranger','Ranger'],
+  subs:[['#Classes'],['Generic','Générique'],['Warrior','Guerrier'],['Ninja','Ninja'],['Guardian','Gardien'],['Brute','Brute'],['Wizard','Sorcier'],['Mechanologist','Mécanologiste'],['Ranger','Ranger'],
     ['Runeblade','Runeblade'],['Illusionist','Illusionniste'],['Assassin','Assassin'],['Necromancer','Nécromancien'],['Thief','Voleur'],['Pirate','Pirate'],['Bard','Barde'],['Merchant','Marchand'],['Shapeshifter','Métamorphe'],['Adjudicator','Adjudicator'],
-    ['Draconic','Draconique'],['Earth','Terre'],['Ice','Glace'],['Lightning','Foudre'],['Elemental','Élémentaire'],['Light','Lumière'],['Shadow','Ombre'],['Mystic','Mystique'],['Royal','Royal'],
-    ['Aura','Aura'],['Item','Objet'],['Ally','Allié'],['Arrow','Flèche'],['Off-Hand','Main secondaire'],['Trap','Piège'],['Affliction','Affliction'],['Landmark','Lieu'],['Token','Jeton']]
+    ['#Talents'],['Draconic','Draconique'],['Earth','Terre'],['Ice','Glace'],['Lightning','Foudre'],['Elemental','Élémentaire'],['Light','Lumière'],['Shadow','Ombre'],['Mystic','Mystique'],['Royal','Royal'],
+    ['#Sous-types'],['Aura','Aura'],['Item','Objet'],['Ally','Allié'],['Arrow','Flèche'],['Off-Hand','Main secondaire'],['Trap','Piège'],['Affliction','Affliction'],['Landmark','Lieu'],['Token','Jeton']]
     .map(([k,l])=>[k,l,c=>has(c.ty,k)])
-    .concat([['goagain','Go again',c=>/go again/i.test((c.txtEn||c.txt||''))],['dominate','Dominate',c=>/dominate/i.test((c.txtEn||c.txt||''))],['ambush','Ambush',c=>/ambush/i.test((c.txtEn||c.txt||''))],['blade','Arcane',c=>/arcane damage/i.test((c.txtEn||c.txt||''))]]),
+    .concat([['#Mots-clés'],['goagain','Go again',c=>/go again/i.test((c.txtEn||c.txt||''))],['dominate','Dominate',c=>/dominate/i.test((c.txtEn||c.txt||''))],['ambush','Ambush',c=>/ambush/i.test((c.txtEn||c.txt||''))],['blade','Arcane',c=>/arcane damage/i.test((c.txtEn||c.txt||''))]]),
   types:[['all','Tout'],['Hero','Héros'],['Weapon','Armes'],['Equipment','Équipements'],['Attack','Attaques'],['Action','Actions'],['Instant','Instantanés'],['DefRe','Réactions déf.'],['AtkRe','Réactions att.']],
   colors:[['1','#d6402e','Rouge'],['2','#e9c440','Jaune'],['3','#3d7fd6','Bleu']],
   costMax:4,
@@ -362,10 +364,10 @@ D.register({
   exportText(deck,ctx){return Object.entries(deck.zones.main).map(([u,n])=>{const c=ctx.card(u);return c&&`${n} ${c.nEn||c.n}${(c.sEn||c.s)?' - '+(c.sEn||c.s):''}`}).filter(Boolean).join('\n')+
     (ctx.sum(deck.zones.side)?'\n\nSideboard\n'+Object.entries(deck.zones.side).map(([u,n])=>{const c=ctx.card(u);return c&&`${n} ${c.nEn||c.n}${(c.sEn||c.s)?' - '+(c.sEn||c.s):''}`}).filter(Boolean).join('\n'):'')},
   types:[['all','Tout'],['Character','Personnages'],['Action','Actions'],['Item','Objets'],['Location','Lieux']],
-  subs:[['song','Chanson',c=>/\bSong\b|Chanson/.test((c.ty||[]).join(' ')+' '+c.tn)],['ink','Encrable',c=>c.ink===true],['noink','Non encrable',c=>c.ink===false],
-    ...[['Storyborn','Storyborn'],['Dreamborn','Dreamborn'],['Floodborn','Floodborn'],['Hero','Héros'],['Villain','Méchant'],['Princess','Princesse'],['Prince','Prince'],['Queen','Reine'],['King','Roi'],['Ally','Allié'],['Mentor','Mentor'],['Pirate','Pirate'],['Captain','Capitaine'],['Sorcerer','Sorcier'],['Knight','Chevalier'],['Inventor','Inventeur'],['Detective','Détective'],['Fairy','Fée'],['Deity','Divinité'],['Puppy','Chiot'],['Musketeer','Mousquetaire'],['Seven Dwarfs','Sept Nains'],['Alien','Alien'],['Racer','Pilote'],['Broom','Balai'],['Titan','Titan']]
+  subs:[['#Cartes'],['song','Chanson',c=>/\bSong\b|Chanson/.test((c.ty||[]).join(' ')+' '+c.tn)],['ink','Encrable',c=>c.ink===true],['noink','Non encrable',c=>c.ink===false],
+    ['#Classifications'],...[['Storyborn','Storyborn'],['Dreamborn','Dreamborn'],['Floodborn','Floodborn'],['Hero','Héros'],['Villain','Méchant'],['Princess','Princesse'],['Prince','Prince'],['Queen','Reine'],['King','Roi'],['Ally','Allié'],['Mentor','Mentor'],['Pirate','Pirate'],['Captain','Capitaine'],['Sorcerer','Sorcier'],['Knight','Chevalier'],['Inventor','Inventeur'],['Detective','Détective'],['Fairy','Fée'],['Deity','Divinité'],['Puppy','Chiot'],['Musketeer','Mousquetaire'],['Seven Dwarfs','Sept Nains'],['Alien','Alien'],['Racer','Pilote'],['Broom','Balai'],['Titan','Titan']]
       .map(([k,l])=>[k,l,c=>new RegExp('\\b'+k+'\\b').test(c.search0||c.search||'')]),
-    ...[['Shift','Alter'],['Singer','Chanteur'],['Sing Together','Chanter ensemble'],['Bodyguard','Garde du corps'],['Evasive','Insaisissable'],['Challenger','Challenger'],['Rush','Rush'],['Ward','Ward'],['Reckless','Imprudent'],['Resist','Résistance'],['Support','Soutien'],['Vanish','Vanish'],['Boost','Boost']]
+    ['#Mots-clés'],...[['Shift','Alter'],['Singer','Chanteur'],['Sing Together','Chanter ensemble'],['Bodyguard','Garde du corps'],['Evasive','Insaisissable'],['Challenger','Challenger'],['Rush','Rush'],['Ward','Ward'],['Reckless','Imprudent'],['Resist','Résistance'],['Support','Soutien'],['Vanish','Vanish'],['Boost','Boost']]
       .map(([k,l])=>['kw'+k,l,c=>new RegExp('\\b'+k+'\\b').test((c.search0||'')+' '+(c.txtEn||c.txt||''))])],
   colors:LOR_INKS,costMax:8,
   groups:[['Character','Personnages',c=>c.t==='Character'],['Action','Actions',c=>c.t==='Action'],['Item','Objets',c=>c.t==='Item'],['Location','Lieux',c=>c.t==='Location']],
@@ -454,8 +456,8 @@ D.register({
     if(ctx.sum(deck.zones.side))t+='\n\nSideboard:\n'+z('side');
     return t;
   },
-  subs:[['champ','Champion',c=>c.sup==='Champion'],['sig','Signature',c=>c.sup==='Signature'],
-    ...['Accelerate','Action','Reaction','Assault','Deflect','Ganking','Hidden','Legion','Shield','Tank','Temporary','Deathknell','Vision','Equip','Weaponmaster','Quick-Draw','Repeat','Level','Mighty']
+  subs:[['#Cartes'],['champ','Champion',c=>c.sup==='Champion'],['sig','Signature',c=>c.sup==='Signature'],
+    ['#Mots-clés'],...['Accelerate','Action','Reaction','Assault','Deflect','Ganking','Hidden','Legion','Shield','Tank','Temporary','Deathknell','Vision','Equip','Weaponmaster','Quick-Draw','Repeat','Level','Mighty']
       .map(k=>['kw'+k,k,c=>new RegExp('\\['+k,'i').test(c.txt||'')])],
   types:[['all','Tout'],['Unit','Unités'],['Spell','Sorts'],['Gear','Équipements'],['Rune','Runes'],['Legend','Légendes'],['Battlefield','Champs de bataille']],
   colors:RB_DOM,costMax:7,
@@ -555,11 +557,11 @@ D.register({
   exportHelp:'Format OPTCG Sim / onepiece.gg (Leader en premier).',
   exportText(deck,ctx){const L=ctx.slots('leader')[0];return (L?`1x${L.num}\n`:'')+Object.entries(deck.zones.main).map(([u,n])=>`${n}x${u}`).join('\n')},
   types:[['all','Tout'],['Leader','Leaders'],['Character','Personnages'],['Event','Événements'],['Stage','Lieux']],
-  subs:[['trig','Trigger',c=>/\[Trigger\]|Trigger\]/i.test(c.txt||'')],['c1','Contre +1000',c=>/\+1000\b/.test(c.stats||'')],['c2','Contre +2000',c=>/\+2000\b/.test(c.stats||'')],['c0','Sans contre',c=>c.t==='Character'&&!/\+\d/.test(c.stats||'')],
-    ...[['Rush','Rush'],['Blocker','Bloqueur'],['Double Attack','Double attaque'],['Banish','Bannissement'],['Counter','Event Contre'],['On Play','Jouée'],['When Attacking','En attaque'],['On K.O.','K.O.'],['Activate: Main','Activation'],['Unblockable','Imblocable']]
+  subs:[['#Cartes'],['trig','Trigger',c=>/\[Trigger\]|Trigger\]/i.test(c.txt||'')],['c1','Contre +1000',c=>/\+1000\b/.test(c.stats||'')],['c2','Contre +2000',c=>/\+2000\b/.test(c.stats||'')],['c0','Sans contre',c=>c.t==='Character'&&!/\+\d/.test(c.stats||'')],
+    ['#Effets'],...[['Rush','Rush'],['Blocker','Bloqueur'],['Double Attack','Double attaque'],['Banish','Bannissement'],['Counter','Event Contre'],['On Play','Jouée'],['When Attacking','En attaque'],['On K.O.','K.O.'],['Activate: Main','Activation'],['Unblockable','Imblocable']]
       .map(([k,l])=>['kw'+k,l,c=>(c.txt||'').includes('['+k)]),
-    ...[['Slash','Tranchant'],['Strike','Frappe'],['Ranged','Distance'],['Special','Spécial'],['Wisdom','Sagesse']].map(([k,l])=>['at'+k,l,c=>new RegExp('\\b'+k+'\\b','i').test(c.search||'')]),
-    ...['Straw Hat Crew','Navy','Supernovas','Whitebeard Pirates','Big Mom Pirates','Animal Kingdom Pirates','Revolutionary Army','The Seven Warlords of the Sea','CP9','Celestial Dragons','Egghead','Wano Country','Dressrosa','Baroque Works','Red-Haired Pirates','Heart Pirates','Kid Pirates','Thriller Bark Pirates','Impel Down','Alabasta','Sky Island','Fish-Man','Minks','Donquixote Pirates','Blackbeard Pirates','FILM']
+    ['#Attributs'],...[['Slash','Tranchant'],['Strike','Frappe'],['Ranged','Distance'],['Special','Spécial'],['Wisdom','Sagesse']].map(([k,l])=>['at'+k,l,c=>new RegExp('\\b'+k+'\\b','i').test(c.search||'')]),
+    ['#Équipages et familles'],...['Straw Hat Crew','Navy','Supernovas','Whitebeard Pirates','Big Mom Pirates','Animal Kingdom Pirates','Revolutionary Army','The Seven Warlords of the Sea','CP9','Celestial Dragons','Egghead','Wano Country','Dressrosa','Baroque Works','Red-Haired Pirates','Heart Pirates','Kid Pirates','Thriller Bark Pirates','Impel Down','Alabasta','Sky Island','Fish-Man','Minks','Donquixote Pirates','Blackbeard Pirates','FILM']
       .map(k=>['ft'+k,k,c=>(c.tn||'').includes(k)])],
   colors:OP_COL,costMax:8,
   hideInAll:c=>c.t==='Leader',

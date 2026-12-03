@@ -10,7 +10,7 @@ const GAMES={};            /* adaptateurs enregistrés */
 let G=null;                /* jeu ouvert */
 const S={};                /* état par jeu : cartes, cache, decks */
 let cur=null,tab='deck',shown=60,back='deckHub';
-let F={q:'',type:'all',color:null,cost:null,slot:null,sub:null};
+let F={q:'',type:'all',color:null,cost:null,slot:null,subs:[]};
 let res={list:[],next:null,total:0,loading:false,err:null,key:''};
 const ZL={side:'Sideboard',maybe:'Peut-être'};
 let addZ='main',LF={fmt:null,tag:null};
@@ -109,6 +109,17 @@ function ensure(){
 .dk-views{margin:0 0 8px}
 .dk-subs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .dk-subs::-webkit-scrollbar{display:none}.dk-subs button{flex:none}
+.dk-subs .dk-fbtn{border:1.5px solid var(--gold);color:var(--gold);background:transparent}
+.dk-subs .dk-fbtn.on{background:var(--gold);color:#111}
+.dk-fmenu{max-height:56vh;overflow:auto;margin:0 -4px 10px;padding:0 4px}
+.dk-fmenu h4{margin:12px 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--gold)}
+.dk-fmenu h4:first-child{margin-top:2px}
+.dk-fgrp{display:flex;flex-wrap:wrap;gap:6px}
+.dk-fgrp button{padding:8px 12px;border-radius:16px;background:var(--panel);font-weight:700;font-size:13.5px;border:1.5px solid transparent}
+.dk-fgrp button.on{background:var(--gold);color:#111}
+.dk-dtags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+.dk-dtags .dk-tag{padding:6px 11px;font-size:13px}
+.dk-dtags button.dk-tadd{padding:6px 12px;border-radius:14px;border:1px dashed rgba(255,255,255,.25);color:var(--muted);font-weight:800;font-size:13px}
 .dk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px}
 .dk-gc{position:relative;padding:0;border-radius:8px;overflow:hidden;background:var(--panel);aspect-ratio:63/88}
 .dk-gc img{width:100%;height:100%;object-fit:cover;display:block}
@@ -198,7 +209,7 @@ function deckListHtml(s,has){
     h+=`<div class="swd-grp"><span>${esc(G.formats[k].label)}</span><span>${g.length}</span></div>`+g.map(row).join('')});
   return h;
 }
-const imgTag=(c,extra='')=>`<img src="${esc(c.im||'')}" alt="" loading="lazy" ${extra}>`;
+const imgTag=(c,extra='')=>`<img src="${esc(c.im||'')}" alt="" loading="lazy" decoding="async" ${extra}>`;
 
 /* ---------- Decks ---------- */
 function newDeck(){
@@ -250,7 +261,7 @@ function fixDeck(d){d.slots=d.slots||{};d.zones=d.zones||{main:{},side:{}};G.slo
 function openDeck(id){
   cur=st().decks.find(d=>d.id===id);if(!cur)return;fixDeck(cur);
   const missing=activeSlots().find(x=>cur.slots[x.k].length<(x.min||x.n));
-  addZ='main';tab=missing||!sum(cur.zones.main)?'add':'deck';F={q:'',type:'all',color:null,cost:null,slot:missing?missing.k:null,sub:null};res.key='';
+  addZ='main';tab=missing||!sum(cur.zones.main)?'add':'deck';F={q:'',type:'all',color:null,cost:null,slot:missing?missing.k:null,subs:[]};res.key='';
   show('dkEdit');$('#dkName').value=cur.name;renderEdit();
 }
 function touch(){cur.updated=Date.now();saveDecks()}
@@ -258,7 +269,7 @@ const activeSlots=()=>G.slots.filter(x=>!x.formats||x.formats.includes(cur.forma
 const fmt=()=>G.formats[cur.format];
 function copiesOf(c){let n=0;const k=keyOf(c);Object.entries(cur.zones).forEach(([zk,z])=>{if(zk==='maybe')return;for(const u in z){const v=card(u);if(v&&keyOf(v)===k)n+=z[u]}});
   Object.values(cur.slots).forEach(a=>a.forEach(u=>{const v=card(u);if(v&&keyOf(v)===k&&G.slotsCountCopies)n++}));return n}
-const ctx=()=>({card,sum,keyOf,fmt:fmt(),slots:k=>(cur.slots[k]||[]).map(card).filter(Boolean),zone:k=>cur.zones[k]||{},copiesOf});
+const ctx=()=>({card,sum,keyOf,fmt:fmt(),slots:k=>(cur.slots[k]||[]).map(card).filter(Boolean),zone:k=>cur.zones[k]||{},copiesOf,subGroups});
 /* Image du deck : celle choisie, sinon la carte « chef », sinon la carte la plus jouée (la plus chère à égalité) */
 function coverOf(d){
   const c=card(d.cover);if(c)return c;
@@ -350,15 +361,48 @@ function bindRows(){
 }
 
 /* Recherche : locale (cartes téléchargées) ou en ligne */
+const COLL=new Intl.Collator('fr'),HAY=new WeakMap();
+function hay(c){
+  const src=c.n+' '+c.s+' '+(c.search||'')+' '+(c.txt||''),h=HAY.get(c);
+  if(h&&h[0]===src)return h[1];
+  const v=norm(src);HAY.set(c,[src,v]);return v;
+}
+/* Filtres choisis, groupés par rubrique */
+function subGroups(subs){
+  if(!subs||!F.subs||!F.subs.length)return [];
+  const groups=[];let g=null;
+  subs.forEach(x=>{if(x[0][0]==='#'){g=[];groups.push(g);return}if(!g){g=[];groups.push(g)}if(F.subs.includes(x[0]))g.push(x)});
+  return groups.filter(x=>x.length);
+}
+function filterMenu(){
+  const sel=new Set(F.subs);
+  const draw=()=>{
+    let h='<h3>⚙️ Filtres</h3><p class="m">Plusieurs choix dans une même rubrique : l\'un ou l\'autre. Dans des rubriques différentes : les deux à la fois.</p><div class="dk-fmenu">';
+    let open=false;
+    G.subs.forEach(([k,l])=>{
+      if(k[0]==='#'){if(open)h+='</div>';h+=`<h4>${esc(k.slice(1))}</h4><div class="dk-fgrp">`;open=true;return}
+      if(!open){h+='<div class="dk-fgrp">';open=true}
+      h+=`<button class="${sel.has(k)?'on':''}" data-fk="${esc(k)}">${esc(l)}</button>`;
+    });
+    if(open)h+='</div>';
+    h+=`</div><div style="display:flex;gap:8px"><button class="btn ghost" id="fClear" style="flex:1">Tout effacer</button><button class="btn" id="fOk" style="flex:1">Voir les cartes${sel.size?' ('+sel.size+')':''}</button></div>`;
+    const y=($('#modal .dk-fmenu')||{}).scrollTop||0;
+    openModal(h);$('#modal .dk-fmenu').scrollTop=y;
+    document.querySelectorAll('#modal [data-fk]').forEach(b=>b.onclick=()=>{const k=b.dataset.fk;sel.has(k)?sel.delete(k):sel.add(k);draw()});
+    $('#fClear').onclick=()=>{sel.clear();draw()};
+    $('#fOk').onclick=()=>{F.subs=[...sel];shown=60;closeModal();renderSearch()};
+  };
+  draw();
+}
 function localResults(){
   const nq=norm(F.q),sk=F.slot?activeSlots().find(x=>x.k===F.slot):null;
   let list=st().cards.filter(c=>sk?sk.accepts(c,cur,ctx()):(F.type==='all'?!G.hideInAll||!G.hideInAll(c)||nq:c.t===F.type));
   if(F.color)list=list.filter(c=>(c.cols||[]).includes(F.color));
-  if(F.sub&&!sk){const x=(G.subs||[]).find(s=>s[0]===F.sub);if(x)list=list.filter(c=>{try{return x[2](c)}catch(e){return false}})}
+  if(!sk)subGroups(G.subs).forEach(g=>{list=list.filter(c=>g.some(x=>{try{return x[2](c)}catch(e){return false}}))});
   if(F.cost!=null)list=list.filter(c=>{const v=+c.c;return F.cost>=G.costMax?v>=G.costMax:v===F.cost});
-  if(nq)list=list.filter(c=>norm(c.n+' '+c.s+' '+(c.search||'')+' '+(c.txt||'')).includes(nq));
+  if(nq)list=list.filter(c=>hay(c).includes(nq));
   if(G.filterExtra)list=list.filter(c=>G.filterExtra(c,cur,ctx(),sk));
-  list.sort((a,b)=>((+a.c||0)-(+b.c||0))||a.n.localeCompare(b.n));
+  list.sort((a,b)=>((+a.c||0)-(+b.c||0))||COLL.compare(a.n,b.n));
   return list;
 }
 async function onlineSearch(more){
@@ -380,14 +424,15 @@ function renderSearch(){
     ${sk?'':`<div class="swd-chips dk-addz"><span>Ajouter dans</span>${[['main','Deck'],...(fmt().side!==0?[['side','Sideboard']]:[]),['maybe','Peut-être']].map(([k,l])=>`<button class="${addZ===k?'on':''}" data-az="${k}">${l}</button>`).join('')}</div>`}
     <input class="field" id="dkQ" placeholder="🔎 Nom, mot-clé ou texte…" value="${esc(F.q)}">
     ${sk?'':`<div class="swd-chips">${G.types.map(([k,l])=>`<button class="${F.type===k?'on':''}" data-ft="${k}">${l}</button>`).join('')}</div>`}
-    ${!sk&&G.subs?`<div class="swd-chips dk-subs">${G.subs.map(([k,l])=>`<button class="${F.sub===k?'on':''}" data-fs="${k}">${l}</button>`).join('')}</div>`:''}
+    ${!sk&&G.subs?`<div class="swd-chips dk-subs"><button class="dk-fbtn${F.subs.length?' on':''}" id="dkFilt">⚙️ Filtres${F.subs.length?' ('+F.subs.length+')':''}</button>${F.subs.map(k=>{const x=G.subs.find(s=>s[0]===k);return x?`<button class="on" data-fs="${esc(k)}">${esc(x[1])} ✕</button>`:''}).join('')}</div>`:''}
     ${G.colors?`<div class="swd-chips">${G.colors.map(([k,col,l])=>`<button class="${F.color===k?'on':''}" data-fc2="${k}"><i class="swd-adot" style="background:${col}"></i> ${l}</button>`).join('')}</div>`:''}
     <div class="swd-chips">${Array.from({length:G.costMax+1},(_,n)=>`<button class="${F.cost===n?'on':''}" data-fc="${n}">${n===G.costMax?n+'+':n}</button>`).join('')}<span class="note" id="dkCount" style="margin:0 0 0 auto;align-self:center;flex:none"></span></div></div>
     <div id="dkRes"></div>`;
   const inp=$('#dkQ');let t;inp.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{F.q=inp.value;shown=60;refresh()},G.mode==='search'?600:250)};
   const off=$('#dkSlotOff');if(off)off.onclick=()=>{F.slot=null;res.key='';renderSearch()};
   document.querySelectorAll('#dkBody [data-az]').forEach(b=>b.onclick=()=>{addZ=b.dataset.az;renderSearch()});
-  document.querySelectorAll('#dkBody [data-fs]').forEach(b=>b.onclick=()=>{F.sub=F.sub===b.dataset.fs?null:b.dataset.fs;shown=60;renderSearch()});
+  document.querySelectorAll('#dkBody [data-fs]').forEach(b=>b.onclick=()=>{F.subs=F.subs.filter(k=>k!==b.dataset.fs);shown=60;renderSearch()});
+  const fb=$('#dkFilt');if(fb)fb.onclick=filterMenu;
   document.querySelectorAll('#dkBody [data-ft]').forEach(b=>b.onclick=()=>{F.type=b.dataset.ft;shown=60;renderSearch()});
   document.querySelectorAll('#dkBody [data-fc2]').forEach(b=>b.onclick=()=>{F.color=F.color===b.dataset.fc2?null:b.dataset.fc2;shown=60;renderSearch()});
   document.querySelectorAll('#dkBody [data-fc]').forEach(b=>b.onclick=()=>{const n=+b.dataset.fc;F.cost=F.cost===n?null:n;shown=60;renderSearch()});
@@ -411,6 +456,7 @@ function drawSearch(){
 function renderDeck(pb){
   const body=$('#dkBody'),V=view(),zones=[['main','Deck'],...(G.extraZones||[]).map(z=>[z.k,z.label]),['side',ZL.side],['maybe',ZL.maybe]];
   let h=`<div class="swd-chips dk-views">${[['list','☰ Liste'],['grid','▦ Images'],['text','≡ Texte']].map(([k,l])=>`<button class="${V===k?'on':''}" data-vw="${k}">${l}</button>`).join('')}</div>`;
+  h+=`<div class="dk-dtags">${cur.tags.map(t=>`<button class="dk-tag" data-tgo>${esc(t)}</button>`).join('')}<button class="dk-tadd" data-tgo>🏷 ${cur.tags.length?'Modifier':'+ Ajouter un tag'}</button></div>`;
   h+=pb.length?`<div class="swd-prob">${pb.map(x=>`<div>⚠️ ${esc(x)}</div>`).join('')}</div>`:`<div class="swd-prob" style="background:#12301b;color:#9ef0ae">✓ Deck valide (${esc(fmt().label)})</div>`;
   const main=Object.keys(cur.zones.main).map(card).filter(Boolean),q=c=>cur.zones.main[c.u];
   if(main.length&&V!=='text'){
@@ -436,6 +482,7 @@ function renderDeck(pb){
   if(!main.length)h+='<div class="empty">Ton deck est vide.<br>Touche « + Ajouter des cartes ».</div>';
   h+=`<div class="dk-addside">${fmt().side!==0?'<button data-goz="side">+ Sideboard</button>':''}<button data-goz="maybe">+ Peut-être</button></div>`;
   body.innerHTML=h;bindRows();
+  body.querySelectorAll('[data-tgo]').forEach(b=>b.onclick=()=>tagModal());
   body.querySelectorAll('[data-vw]').forEach(b=>b.onclick=()=>{store('cdp_dk_view',b.dataset.vw);const y=body.scrollTop;renderEdit();body.scrollTop=y});
   body.querySelectorAll('[data-goz]').forEach(b=>b.onclick=()=>{addZ=b.dataset.goz;tab='add';F.slot=null;shown=60;renderEdit();body.scrollTop=0});
 }
@@ -484,6 +531,21 @@ function swapPrint(a,b){
   Object.values(cur.slots).forEach(arr=>arr.forEach((u,i)=>{if(u===a)arr[i]=b}));
   Object.values(cur.zones).forEach(z=>{if(z[a]){z[b]=(z[b]||0)+z[a];delete z[a]}});
   if(cur.cover===a)cur.cover=b;
+}
+/* ---------- Tags (aussi depuis « Mon deck ») ---------- */
+function tagModal(back){
+  const draw=()=>{
+    const others=[...new Set(st().decks.flatMap(d=>d.tags||[]))].filter(t=>!cur.tags.includes(t));
+    openModal(`<h3>🏷 Tags du deck</h3><p class="m">Touche un tag pour l'ajouter ou l'enlever.</p>
+      <div class="dk-tags">${cur.tags.map(t=>`<button class="dk-tag on" data-tg="${esc(t)}">${esc(t)} ✕</button>`).join('')}${others.map(t=>`<button class="dk-tag" data-tg="${esc(t)}">+ ${esc(t)}</button>`).join('')||(cur.tags.length?'':'<span class="note" style="margin:0">Aucun tag pour l\'instant.</span>')}</div>
+      <div style="display:flex;gap:6px;margin-bottom:10px"><input class="field" id="tgIn" maxlength="24" placeholder="Nouveau tag (ex. Tournoi, Fun…)" style="margin:0;flex:1"><button class="btn" id="tgAdd" style="width:auto;margin:0;padding:0 16px">+</button></div>
+      <button class="btn ghost" id="tgOk">OK</button>`);
+    document.querySelectorAll('#modal [data-tg]').forEach(b=>b.onclick=()=>{const t=b.dataset.tg,i=cur.tags.indexOf(t);if(i>=0)cur.tags.splice(i,1);else cur.tags.push(t);touch();draw()});
+    const add=()=>{const t=$('#tgIn').value.trim();if(!t)return;if(!cur.tags.some(x=>norm(x)===norm(t)))cur.tags.push(t);touch();draw()};
+    $('#tgAdd').onclick=add;$('#tgIn').onkeydown=e=>{if(e.key==='Enter')add()};
+    $('#tgOk').onclick=()=>{closeModal();renderEdit();if(back)back()};
+  };
+  draw();
 }
 function deckText(){
   const line=(n,c)=>`${n} ${c.n}${c.s?' - '+c.s:''}${c.set?` (${c.set}${c.num?' '+c.num:''})`:''}`;
