@@ -58,9 +58,9 @@ const FLAVOR={
 const FLAVOR_UP={robot:['SYSTÈMES RÉPARÉS.'],phenix:['Je renais !'],chat:['Ronronron.'],dragon:['Mes flammes reviennent !'],fantome:['Je reviens d\'entre les morts !'],pirate:['Yo-ho-ho !'],lion:['Le roi est de retour.']};
 const pick=a=>a[rnd(a.length)];
 const lines=(tcg,k)=>[...(L[k]||[]),...((GAME_L[tcg]||{})[k]||[])];
-/* Mode : 'up' = seulement les gains (par défaut), 'both' = gains et pertes, 'down' = seulement les pertes, 'off' = désactivé */
-const MODES={up:'Seulement les gains',both:'Gains et pertes',down:'Seulement les pertes',off:'Désactivés'};
-const mode=()=>{const m=load('cdp_chatter_mode',null);return MODES[m]?m:(load('cdp_chatter',true)===false?'off':'up')};
+/* Mode : 'both' = gains et pertes (par défaut), 'up' = seulement les gains, 'down' = seulement les pertes, 'off' = désactivé */
+const MODES={both:'Gains et pertes',up:'Seulement les gains',down:'Seulement les pertes',off:'Désactivés'};
+const mode=()=>{const m=load('cdp_chatter_mode',null);return MODES[m]?m:(load('cdp_chatter',true)===false?'off':'both')};
 const on=()=>mode()!=='off';
 const setMode=m=>{store('cdp_chatter_mode',m);store('cdp_chatter',m!=='off')};
 let last=0;const burst={};
