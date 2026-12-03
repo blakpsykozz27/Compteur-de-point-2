@@ -58,8 +58,11 @@ const FLAVOR={
 const FLAVOR_UP={robot:['SYSTÈMES RÉPARÉS.'],phenix:['Je renais !'],chat:['Ronronron.'],dragon:['Mes flammes reviennent !'],fantome:['Je reviens d\'entre les morts !'],pirate:['Yo-ho-ho !'],lion:['Le roi est de retour.']};
 const pick=a=>a[rnd(a.length)];
 const lines=(tcg,k)=>[...(L[k]||[]),...((GAME_L[tcg]||{})[k]||[])];
-const on=()=>load('cdp_chatter',typeof setup==='undefined'||setup.chatter!==false);
-const setOn=v=>{store('cdp_chatter',v);if(typeof setup!=='undefined'){setup.chatter=v;saveSetup()}};
+/* Mode : 'up' = seulement les gains (par défaut), 'both' = gains et pertes, 'down' = seulement les pertes, 'off' = désactivé */
+const MODES={up:'Seulement les gains',both:'Gains et pertes',down:'Seulement les pertes',off:'Désactivés'};
+const mode=()=>{const m=load('cdp_chatter_mode',null);return MODES[m]?m:(load('cdp_chatter',true)===false?'off':'up')};
+const on=()=>mode()!=='off';
+const setMode=m=>{store('cdp_chatter_mode',m);store('cdp_chatter',m!=='off')};
 let last=0;const burst={};
 
 const css=document.createElement('style');
@@ -84,6 +87,7 @@ function say(i,txt,who,good){
 }
 function react(i,delta){
   if(!game||!on())return;
+  const M=mode();if(M==='up'&&delta<0||M==='down'&&delta>0)return;
   const C=CFG[game.tcg];if(!C)return;
   const now=Date.now();if(now-last<15000)return;
   const p=game.players[i];if(!p)return;
@@ -120,19 +124,24 @@ window.changeLife=function(i,d,k){
 /* Réglage : dans la configuration Magic et dans le menu de chaque partie */
 const box=document.getElementById('modeBox');
 if(box){
-  box.insertAdjacentHTML('beforeend',`<button class="toggle" id="chatToggle"><span><b>💬 Avatars bavards</b><br><small style="color:var(--muted)">Les avatars réagissent de temps en temps aux points perdus ou gagnés (tous les jeux)</small></span><span class="sw" id="chatSw"></span></button>`);
-  const sw=()=>$('#chatSw').classList.toggle('on',on());
-  $('#chatToggle').onclick=()=>{setOn(!on());sw()};sw();
+  box.insertAdjacentHTML('beforeend',`<button class="toggle" id="chatToggle"><span><b>💬 Avatars bavards</b><br><small style="color:var(--muted)" id="chatSub"></small></span><span class="sw" id="chatSw"></span></button>`);
+  const sw=()=>{$('#chatSw').classList.toggle('on',on());$('#chatSub').textContent=MODES[mode()]+' · touche pour changer'};
+  $('#chatToggle').onclick=()=>modeModal(sw);sw();
 }
 ACTIONS.chat=['💬','Avatars bavards'];
 const _renderMenu=window.renderMenu;
 window.renderMenu=function(){
   _renderMenu.apply(this,arguments);
   const g=$('#menuGrid');if(!g||!game||!CFG[game.tcg])return;
-  const lbl=()=>`<i>💬</i>Bavards : ${on()?'oui':'non'}`;
+  const lbl=()=>`<i>💬</i>Bavards : ${({up:'gains',both:'tout',down:'pertes',off:'non'})[mode()]}`;
   const r=g.querySelector('[data-a="reset"]');
   const b=document.createElement('button');b.className='act';b.dataset.a='chat';b.innerHTML=lbl();
   if(r)g.insertBefore(b,r);else g.appendChild(b);
-  b.onclick=()=>{setOn(!on());b.innerHTML=lbl();toast(on()?'💬 Les avatars vont parler de temps en temps':'🤐 Avatars silencieux',1800)};
+  b.onclick=()=>{sheetOv.classList.remove('show');modeModal(()=>{b.innerHTML=lbl()})};
 };
+function modeModal(after){
+  openModal(`<h3>💬 Avatars bavards</h3><p class="m">Quand les avatars réagissent-ils ?</p>
+    ${Object.entries(MODES).map(([k,l])=>`<button class="btn ${mode()===k?'':'ghost'}" data-cm="${k}">${mode()===k?'✓ ':''}${l}</button>`).join('')}`);
+  document.querySelectorAll('#modal [data-cm]').forEach(b=>b.onclick=()=>{setMode(b.dataset.cm);closeModal();if(after)after();toast('💬 '+MODES[b.dataset.cm],1600)});
+}
 })();
