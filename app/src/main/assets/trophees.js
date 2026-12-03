@@ -258,7 +258,11 @@ const GAMES=[
  {id:'riftbound',n:'Riftbound',sym:'⬢',c:['#0a1a33','#1f9fb8','#7cf0e0'],
   av:[['🗺️','Cartographe'],['🔱','Champion'],['🧭','Éclaireur'],['🌋','Seigneur de la faille'],['🏆','Conquérant']],
   fd:[['Faille','linear-gradient(105deg,transparent 46%,#7cf0e0 48%,#fff 49%,#7cf0e0 50%,transparent 52%),radial-gradient(ellipse at 50% 50%,#1f9fb860,transparent 55%),#050c1a'],['Runes','radial-gradient(circle at 50% 50%,#7cf0e050 0 3px,transparent 4px) 0 0/30px 30px,linear-gradient(160deg,#0a2a3a,#02080f)'],['Champ de bataille','repeating-linear-gradient(60deg,#ffffff0c 0 2px,transparent 2px 30px),repeating-linear-gradient(-60deg,#ffffff0c 0 2px,transparent 2px 30px),linear-gradient(180deg,#3a4a2a,#141a0c)'],['Hextech','repeating-linear-gradient(30deg,#5ad1ff22 0 2px,transparent 2px 22px),repeating-linear-gradient(150deg,#f5c54222 0 2px,transparent 2px 22px),linear-gradient(160deg,#0a2a4a,#030a14)'],['Nexus','radial-gradient(circle at 50% 50%,#fff 0 3%,#7cf0e0 6%,#1f9fb8 18%,transparent 40%),#050c1a']],
-  t:['Recrue de la faille','Première conquête','Tacticien','Offensive','Vétéran de Runeterra','Champion de la faille','Chasseur de légendes','Maître du match','Seigneur de guerre de la faille','Légende de Runeterra']}
+  t:['Recrue de la faille','Première conquête','Tacticien','Offensive','Vétéran de Runeterra','Champion de la faille','Chasseur de légendes','Maître du match','Seigneur de guerre de la faille','Légende de Runeterra']},
+ {id:'cyberpunk',n:'Cyberpunk TCG',sym:'⌬',c:['#1b0b2e','#b8a800','#f3e600'],
+  av:[['🕶️','Mercenaire'],['🦾','Chromé'],['💾','Netrunner'],['🏍️','Nomade'],['🎤','Rockerboy']],
+  fd:[['Néons de Night City','repeating-linear-gradient(90deg,#f3e60022 0 2px,transparent 2px 30px),linear-gradient(180deg,#ff2fd040,transparent 40%),linear-gradient(160deg,#1b0b2e,#05020c)'],['Circuit','repeating-linear-gradient(0deg,transparent 0 22px,#2ff5ff30 22px 24px),repeating-linear-gradient(90deg,transparent 0 34px,#2ff5ff30 34px 36px),#06121a'],['Pluie acide','repeating-linear-gradient(105deg,#9fff6a1c 0 1px,transparent 1px 9px),linear-gradient(180deg,#0f2a1a,#020805)'],['Jaune samouraï','repeating-linear-gradient(135deg,#1b0b2e 0 14px,transparent 14px 28px),linear-gradient(160deg,#f3e600,#b8a800)',1],['Cyberespace','radial-gradient(circle at 50% 50%,#ff2fd080,transparent 35%),repeating-radial-gradient(circle at 50% 50%,#2ff5ff26 0 2px,transparent 2px 18px),#05020c']],
+  t:['Novice de Night City','Premier Gig','Mercenaire','Série de contrats','Habitué de l\'Afterlife','Fixer respecté','Voleur de Gigs','Maître du match','Légende de Night City','Mythe de Night City']}
 ];
 const GLINE=[
   ['Jouer 5 parties.','fd',g=>[g.played,5]],
@@ -290,7 +294,7 @@ BONUS.forEach(a=>{if(!AV.some(x=>x.id===a.id))AV.push(a)});
 
 /* ---------- Statistiques par joueur ---------- */
 const key=n=>String(n||'').trim().toLowerCase();
-const TCG_OF=[['Flesh and Blood','fab'],['Lorcana','lorcana'],['Riftbound','riftbound'],['Naruto','naruto'],['Yu-Gi-Oh','ygo'],['Star Wars','sw'],['Magic','magic']];
+const TCG_OF=[['Cyberpunk','cyberpunk'],['Flesh and Blood','fab'],['Lorcana','lorcana'],['Riftbound','riftbound'],['Naruto','naruto'],['Yu-Gi-Oh','ygo'],['Star Wars','sw'],['Magic','magic']];
 const tcgOf=e=>e.tcg||(TCG_OF.find(([p])=>(e.label||'').startsWith(p))||[])[1]||'magic';
 const LIFE_GAMES={magic:3,fab:3,sw:3,ygo:1000};
 /* Remise à zéro : par joueur (tous ses trophées) ou par trophée (il faut le regagner) */
@@ -348,7 +352,7 @@ const TROPHIES=[
   /* ---- New Game + : se débloque après 8 trophées classiques ---- */
   {ng:1,id:'ng100',ic:'💯',n:'Centurion',d:'Gagner 100 parties.',av:'titan',p:s=>[s.wins,100]},
   {ng:1,id:'ngstreak',ic:'☄️',n:'Invaincu',d:'Gagner 7 parties d\'affilée.',av:'wyverne',p:s=>[s.best,7]},
-  {ng:1,id:'ngall',ic:'🌐',n:'Maître de tous les jeux',d:'Gagner au moins une partie dans les 7 jeux.',av:'archimage',p:s=>[s.games.size,7]},
+  {ng:1,id:'ngall',ic:'🌐',n:'Maître de tous les jeux',d:'Gagner au moins une partie dans les 8 jeux.',av:'archimage',p:s=>[s.games.size,8]},
   {ng:1,id:'ngfoes',ic:'🎯',n:'Chasseur de têtes',d:'Battre 15 adversaires différents.',av:'chasseur',p:s=>[s.foes.size,15]},
   {ng:1,id:'ngone',ic:'😇',n:'Miraculé',d:'Gagner avec exactement 1 PV (100 LP ou moins à Yu-Gi-Oh!).',av:'ange',p:s=>[s.one,1]},
   {ng:1,id:'ngflaw',ic:'🏰',n:'Forteresse',d:'Gagner 5 parties en finissant avec au moins autant de PV qu\'au départ.',av:'tortue',p:s=>[s.flawless,5]},

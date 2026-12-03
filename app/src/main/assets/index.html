@@ -401,6 +401,20 @@ h2{font-size:13px;text-transform:uppercase;letter-spacing:1.4px;color:var(--mute
   <button class="cta" id="rbStartBtn">Lancer la partie</button>
 </section>
 
+<section class="screen" id="setupCp">
+  <div class="top"><button class="back" data-go="home">‹</button><b style="font-size:18px">Cyberpunk TCG — Nouvelle partie</b></div>
+  <div class="scroll" style="padding-top:4px">
+    <p class="note" style="margin-top:0">2 joueurs. Chacun a 6 dés de Gig (d4, d6, d8, d10, d12, d20). Commence ton tour avec 7 Gigs pour gagner.</p>
+    <h2>Joueurs</h2>
+    <p class="note" style="margin-top:0">Touche un avatar pour le changer.</p>
+    <div id="cpNames"></div>
+    <div class="matchbox"></div>
+    <h2>Début de partie</h2>
+    <button class="toggle" id="cpRandToggle" style="width:100%;text-align:left"><span><b>Tirer au sort qui commence</b><br><small style="color:var(--muted)">Au lancement de la partie (comme le d20 des règles)</small></span><span class="sw" id="cpRandSw"></span></button>
+  </div>
+  <button class="cta" id="cpStartBtn">Lancer la partie</button>
+</section>
+
 <!-- PARTIE -->
 <section class="screen" id="game">
   <div id="board"></div>
@@ -433,7 +447,8 @@ const TCGS=[
   {id:'naruto',name:'Naruto Mythos',sym:'◎',g:['#3a1a05','#e0701c'],ready:true},
   {id:'ygo',name:'Yu-Gi-Oh!',sym:'◈',g:['#1d0f33','#7b3fd0'],ready:true},
   {id:'lorcana',name:'Lorcana',sym:'❖',g:['#0c2430','#1c8fa8'],ready:true},
-  {id:'riftbound',name:'Riftbound',sym:'⬢',g:['#0a1a33','#1f9fb8'],ready:true}
+  {id:'riftbound',name:'Riftbound',sym:'⬢',g:['#0a1a33','#1f9fb8'],ready:true},
+  {id:'cyberpunk',name:'Cyberpunk',sub:'TCG',sym:'⌬',g:['#1b0b2e','#b8a800'],ready:true}
 ];
 const FORMATS={
   standard:{label:'Standard',min:2,max:2,def:2,life:20,desc:'1 contre 1 · 2 joueurs'},
@@ -463,16 +478,16 @@ const YGO_MODES={
   '2v2':{label:'2 contre 2',desc:'Tag Duel · LP partagés par équipe'}
 };
 const SW_LIFE=30;
-const SETUP_SCREEN={magic:'setup',fab:'setupFab',lorcana:'setupLor',naruto:'setupNaruto',ygo:'setupYgo',sw:'setupSw',riftbound:'setupRb'};
+const SETUP_SCREEN={magic:'setup',fab:'setupFab',lorcana:'setupLor',naruto:'setupNaruto',ygo:'setupYgo',sw:'setupSw',riftbound:'setupRb',cyberpunk:'setupCp'};
 /* Pas du toucher / de l'appui long, et bornes min-max */
 const STEPS={ygo:[100,1000]};
-const RANGES={lorcana:{life:[0,null]},riftbound:{life:[0,null]},naruto:{life:[0,null],chakra:[0,CHAKRA_MAX]}};
+const RANGES={cyberpunk:{life:[0,12],cred:[0,null]},lorcana:{life:[0,null]},riftbound:{life:[0,null]},naruto:{life:[0,null],chakra:[0,CHAKRA_MAX]}};
 const UNITS={lorcana:`◆ lore · objectif 20`,ygo:'LP'};
 /* Jeux qui se gagnent en atteignant un score (Lorcana, Riftbound) */
-function goalOf(g){return g.tcg==='lorcana'?LORE_GOAL:g.tcg==='riftbound'?(g.goal||8):null}
+function goalOf(g){return g.tcg==='cyberpunk'?7:g.tcg==='lorcana'?LORE_GOAL:g.tcg==='riftbound'?(g.goal||8):null}
 function unitOf(g){return g.tcg==='riftbound'?`⬢ points · objectif ${goalOf(g)}`:UNITS[g.tcg]}
 /* Jeux avec deux compteurs par joueur */
-const DUAL={naruto:{top:['life','⭐ points'],bot:['chakra','🌀 chakra']}};
+const DUAL={naruto:{top:['life','⭐ points'],bot:['chakra','🌀 chakra']},cyberpunk:{top:['life','🎲 Gigs · objectif 7'],bot:['cred','⭐ Street Cred']}};
 const ARCH_LIVES=[30,40,50,60];
 const COLORS=[
   ['#b8323a','#5a1218'],['#2f6fb5','#13304f'],['#2e9150','#123f22'],['#8a43b5','#3a1650'],['#c98a1e','#5a3a08']
@@ -874,9 +889,10 @@ function gameLabel(g){
   if(g.tcg==='naruto')return 'Naruto Mythos';
   if(g.tcg==='ygo')return 'Yu-Gi-Oh! · '+YGO_FORMATS[g.format].label+(g.mode==='2v2'?' · 2 contre 2':'');
   if(g.tcg==='sw')return 'Star Wars Unlimited';
+  if(g.tcg==='cyberpunk')return 'Cyberpunk TCG';
   return 'Magic · '+FORMATS[g.format].label;
 }
-function randomFirstOn(){return ({magic:setup,fab:fabSetup,lorcana:lorSetup,naruto:narSetup,ygo:ygoSetup,sw:swSetup,riftbound:rbSetup}[game.tcg]||setup).random}
+function randomFirstOn(){return ({magic:setup,fab:fabSetup,lorcana:lorSetup,naruto:narSetup,ygo:ygoSetup,sw:swSetup,riftbound:rbSetup,cyberpunk:window.cpSetup||setup}[game.tcg]||setup).random}
 
 /* ---------- Partie ---------- */
 let game=null;
@@ -916,7 +932,7 @@ function renderBoard(){
   /* Case étroite (plus haute que large pour le joueur) : + et − passent dans les coins du bas */
   b.querySelectorAll('.cell').forEach(c=>{const inn=c.querySelector('.inner'),side=/r90|rn90/.test(inn.className),
     w=side?c.clientHeight:c.clientWidth,h=side?c.clientWidth:c.clientHeight;inn.classList.toggle('narrow',w<h*.8)});
-  for(let i=0;i<n;i++){deltas[i]={life:{sum:0,t:null},chakra:{sum:0,t:null}};updateLife(i)}
+  for(let i=0;i<n;i++){deltas[i]={life:{sum:0,t:null},chakra:{sum:0,t:null},cred:{sum:0,t:null}};updateLife(i)}
   updateBadges();
 }
 /* Portrait : 4 cases (vie + chakra de chaque joueur), disposées comme un 2 contre 2 */
@@ -941,7 +957,7 @@ function renderSplitBoard(){
       </div></div>`;
   }).join('');
   b.querySelectorAll('.zone').forEach(bindZone);
-  for(let i=0;i<game.players.length;i++){deltas[i]={life:{sum:0,t:null},chakra:{sum:0,t:null}};updateLife(i)}
+  for(let i=0;i<game.players.length;i++){deltas[i]={life:{sum:0,t:null},chakra:{sum:0,t:null},cred:{sum:0,t:null}};updateLife(i)}
   updateBadges();
 }
 /* Fond d'écran propre à chaque jeu */
@@ -964,7 +980,7 @@ addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(()=>{if(
 function setNum(el,v){const len=String(v).length;el.textContent=v;el.classList.toggle('l3',len===3);el.classList.toggle('l4',len>=4)}
 function updateLife(i){
   const p=game.players[i];setNum($('#life'+i),p.life);
-  if(DUAL[game.tcg])setNum($('#chakra'+i),p.chakra||0);
+  if(DUAL[game.tcg]){const k=DUAL[game.tcg].bot[0],el=$('#'+k+i);if(el)setNum(el,p[k]||0)}
   document.querySelectorAll(`.cell[data-p="${i}"] .inner`).forEach(inner=>{
     if(goalOf(game))inner.classList.toggle('win',p.life>=goalOf(game));
     else if(game.tcg!=='naruto')inner.classList.toggle('dead',p.life<=0);
@@ -1053,7 +1069,8 @@ const MENUS={
   naruto:['mission','coin','first','d20','win','rules','reset'],
   ygo:['calc','coin','d6','first','win','rules','reset'],
   sw:['coin','first','d20','win','rules','reset'],
-  riftbound:['log','coin','first','d20','win','rules','reset']
+  riftbound:['log','coin','first','d20','win','rules','reset'],
+  cyberpunk:['coin','first','d20','win','rules','reset']
 };
 function renderMenu(){
   const list=MENUS[game.tcg].slice();
@@ -1137,7 +1154,7 @@ function logChange(i,k,d,fresh){
   if(game.log.length>500)game.log.splice(0,game.log.length-500);
   saveGame();
 }
-const LOGK={chakra:'🌀',missions:'📜'};
+const LOGK={chakra:'🌀',missions:'📜',cred:'⭐'};
 function logModal(){
   const L=(game.log||[]).filter(e=>e.d!==0).slice().reverse();
   const tm=t=>new Date(t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
@@ -1178,6 +1195,7 @@ function winModal(){
 function scoreText(p){
   if(game.tcg==='lorcana')return p.life+' lore';
   if(game.tcg==='riftbound')return p.life+' pts';
+  if(game.tcg==='cyberpunk')return p.life+' gigs · '+(p.cred||0)+' street cred';
   if(game.tcg==='naruto')return p.life+' pts · '+(p.chakra||0)+' chakra · '+(p.missions||0)+' pts mission';
   if(game.tcg==='ygo')return p.life+' LP';
   return p.life+' PV';
@@ -1378,7 +1396,7 @@ function timerModal(){
 
 function resetBoardState(){
   if(game.tc){const on=game.tc.on;game.tc=null;if(on)tcInit()}
-  game.players.forEach(p=>{p.life=p.start;p.city=false;if(game.tcg==='fab'){p.might=0;p.agility=0}if(game.tcg==='naruto'){p.chakra=0;p.missions=0}});game.monarch=null;game.recorded=false;game.askedWin=false;game.log=[];
+  game.players.forEach(p=>{p.life=p.start;p.city=false;if(game.tcg==='fab'){p.might=0;p.agility=0}if(game.tcg==='naruto'){p.chakra=0;p.missions=0}if(game.tcg==='cyberpunk')p.cred=0});if(game.tcg==='cyberpunk'&&window.cpNewDice)game.cp=cpNewDice();game.monarch=null;game.recorded=false;game.askedWin=false;game.log=[];
 }
 function nextRound(){
   resetBoardState();game.match.round++;saveGame();renderBoard();renderHud();
@@ -1392,7 +1410,8 @@ function resetModal(){
     naruto:'Les points reviennent à leur valeur de départ, le chakra et les points de mission à 0.',
     ygo:'Les LP reviennent à leur valeur de départ.',
     sw:'Les points de vie reviennent à leur valeur de départ.',
-    riftbound:'Les points de chaque joueur reviennent à 0 et le journal est effacé.'}[game.tcg];
+    riftbound:'Les points de chaque joueur reviennent à 0 et le journal est effacé.',
+    cyberpunk:'Les Gigs et la Street Cred reviennent à 0, tous les dés retournent chez le fixer.'}[game.tcg];
   openModal(`<h3>Recommencer ?</h3><p class="m">${msg}</p>
     <button class="btn" id="rOk">${isBo3()?'Recommencer tout le match':'Recommencer la partie'}</button><button class="btn ghost" id="rNo">Annuler</button>`);
   $('#rOk').onclick=()=>{
@@ -1422,6 +1441,7 @@ renderHome();
 <script src="deck-cp.js"></script>
 <script src="deck-core.js"></script>
 <script src="deck-games.js"></script>
+<script src="cyberpunk.js"></script>
 <script src="modes.js"></script>
 <script src="trophees.js"></script>
 </body>

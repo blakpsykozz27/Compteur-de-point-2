@@ -1,0 +1,179 @@
+/* =====================================================================
+   Cyberpunk TCG dans le compteur
+   - 2 joueurs, 6 dés de Gig chacun (d4, d6, d8, d10, d12, d20)
+   - Gigs = nombre de dés dans sa zone de Gigs ; Street Cred = somme des valeurs
+   - Victoire : commencer son tour avec 7 Gigs ; prolongation après le 7e tour
+     du dernier joueur : 7 Gigs = victoire immédiate
+   ===================================================================== */
+(function(){
+"use strict";
+const DICE=[4,6,8,10,12,20];
+
+/* ---------- Configuration ---------- */
+window.cpSetup=Object.assign({names:['',''],random:true},load('cdp_cp_setup',{}));
+const S=window.cpSetup;
+function saveCp(){store('cdp_cp_setup',S)}
+function renderCpSetup(){
+  defAv(S,2);
+  let h='';
+  for(let i=0;i<2;i++)h+=`<div class="prow">${avBtn(i,S.avatars[i],COLORS[i][0])}<input class="field" data-i="${i}" maxlength="18" placeholder="Joueur ${i+1}" value="${esc(S.names[i]||'')}"></div>`;
+  $('#cpNames').innerHTML=h;
+  document.querySelectorAll('#cpNames input').forEach(inp=>inp.oninput=()=>{S.names[+inp.dataset.i]=inp.value;saveCp()});
+  bindAv('#cpNames',S,saveCp,renderCpSetup);
+  $('#cpRandSw').classList.toggle('on',S.random);
+}
+$('#cpRandToggle').onclick=()=>{S.random=!S.random;saveCp();$('#cpRandSw').classList.toggle('on',S.random)};
+window.cpNewDice=()=>({turn:[0,0],ot:false,dice:[0,1].flatMap(o=>DICE.map(d=>({o,d,v:null,at:-1})))});
+$('#cpStartBtn').onclick=()=>{
+  defAv(S,2);
+  game={tcg:'cyberpunk',players:[0,1].map(i=>({name:(S.names[i]||'').trim()||`Joueur ${i+1}`,named:!!(S.names[i]||'').trim(),avatar:S.avatars[i],life:0,start:0,cred:0})),cp:cpNewDice()};
+  initMatch();saveGame();startBoard();
+  if(S.random)setTimeout(pickFirst,450);
+};
+const _show=window.show;
+window.show=function(id){_show.apply(this,arguments);if(id==='setupCp')renderCpSetup()};
+renderMatchBoxes();
+
+/* ---------- Fond du compteur (motif original : circuits) ---------- */
+if(window.TCG_BG){
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice"><g opacity=".2" fill="none" stroke="#fff" stroke-width="2">
+<path d="M10 40 H70 L90 60 H140 L160 40 H190"/><path d="M10 160 H50 L70 140 H130 L150 160 H190"/><path d="M40 10 V50 M160 150 V190 M100 60 V140"/>
+<polygon points="100,70 130,100 100,130 70,100" stroke-width="3"/><polygon points="100,84 116,100 100,116 84,100"/>
+<circle cx="70" cy="40" r="4" fill="#fff"/><circle cx="160" cy="40" r="4" fill="#fff"/><circle cx="50" cy="160" r="4" fill="#fff"/><circle cx="150" cy="160" r="4" fill="#fff"/></g></svg>`;
+  TCG_BG.cyberpunk=`url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+/* ---------- Règles ---------- */
+if(window.RULES)RULES.cyberpunk={title:'Cyberpunk TCG',sections:[
+ ['But du jeu',[
+  'Partie à 2 joueurs. Chacun dirige un gang de Night City avec 3 Légendes et un deck de 40 à 50 cartes (3 exemplaires maximum d\'une carte).',
+  'Il n\'y a pas de points de vie : on gagne avec des Gigs, représentés par 6 dés (d4, d6, d8, d10, d12 et d20). Chaque dé compte pour 1 Gig, quelle que soit sa valeur.',
+  'Tu gagnes si tu commences ton tour avec au moins 7 Gigs dans ta zone de Gigs (avant d\'en prendre un nouveau).']],
+ ['Prolongation',[
+  'Elle commence après le 7e tour du dernier joueur : c\'est la mort subite, le premier qui contrôle 7 Gigs gagne immédiatement.']],
+ ['Street Cred',[
+  'C\'est la somme des valeurs visibles des dés dans ta zone de Gigs. Certaines cartes demandent un minimum de Street Cred pour s\'activer.']],
+ ['Tour de jeu',[
+  'Début de tour : on redresse ses cartes, on pioche 1 carte, puis on prend un dé chez son fixer, on le lance et on le pose dans sa zone de Gigs. Le d20 se prend toujours en dernier.',
+  'Phase principale : vendre une carte pour 1 Eddie (une fois par tour), jouer des cartes en payant leur coût en Eddies, appeler une Légende (1 Eddie, une fois par tour) et attaquer avec ses unités.',
+  'Une attaque réussie vole des Gigs à son Rival : 1 Gig avec 1 de puissance ou plus, 2 avec 10 ou plus, 3 avec 20 ou plus.']],
+ ['Mise en place',[
+  'Main de départ : 6 cartes, un mulligan possible.',
+  'Chaque joueur lance un d20 : le plus haut choisit qui commence. Le premier joueur dépense ses deux Légendes de gauche et ne les redresse pas à son premier tour.']]
+]};
+
+/* ---------- Gestion des dés de Gig ---------- */
+function sync(){
+  const C=game.cp;
+  game.players.forEach((p,i)=>{const mine=C.dice.filter(x=>x.at===i);p.life=mine.length;p.cred=mine.reduce((a,x)=>a+(x.v||0),0);updateLife(i)});
+  saveGame();updateBadges();
+  if(C.ot){const w=game.players.findIndex(p=>p.life>=7);if(w>=0)winAsk(w,'en prolongation')}
+}
+function winAsk(w,why){
+  const p=game.players[w];vibrate(80);callout(w,'7 Gigs !',3000);
+  openModal(`<h3>🏆 ${esc(p.name)} gagne ${why} !</h3><p class="m">${p.life} Gigs · ${p.cred} Street Cred</p>
+    ${game.recorded?'':(allNamed()||isBo3())?'<button class="btn" id="cwOk">'+(isBo3()?'Valider la manche':'Enregistrer la victoire')+'</button>':'<p class="m">Entre le nom des deux joueurs (« Modifier ») pour garder la victoire dans l\'historique.</p>'}<button class="btn ghost" id="cwNo">Fermer</button>`);
+  const ok=$('#cwOk');if(ok)ok.onclick=()=>{closeModal();recordWin(w)};
+  $('#cwNo').onclick=closeModal;
+}
+const roll=d=>1+rnd(d);
+function dieLabel(x){return `d${x.d}${x.v!=null?' · '+x.v:''}`}
+function gigModal(){
+  if(!game.cp)game.cp=cpNewDice();
+  const C=game.cp,P=game.players;
+  const draw=()=>{
+    openModal(`<h3>🎲 Gigs</h3>
+      ${C.ot?'<p class="m" style="color:var(--gold);font-weight:800">⏱️ Prolongation : le premier à 7 Gigs gagne immédiatement !</p>':'<p class="m">Commence ton tour avec 7 Gigs pour gagner. Touche un dé pour changer sa valeur, le relancer ou le rendre.</p>'}
+      ${P.map((p,i)=>{const mine=C.dice.filter(x=>x.at===i),fix=C.dice.filter(x=>x.o===i&&x.at===-1);
+        return `<div class="cpbox" style="--pc:${COLORS[i][0]}"><div class="cphd"><b>${esc(p.name)}</b><span>Tour ${C.turn[i]} · 🎲 ${mine.length} · ⭐ ${p.cred}</span></div>
+          <div class="cpdice">${mine.length?mine.map(x=>{const k=C.dice.indexOf(x);return `<button class="cpd ${x.o!==i?'stolen':''}" data-k="${k}" style="--oc:${COLORS[x.o][0]}"><small>d${x.d}</small><b>${x.v}</b></button>`}).join(''):'<span class="note" style="margin:0">Aucun Gig</span>'}</div>
+          <div class="cpfix">Fixer : ${fix.length?fix.map(x=>'d'+x.d).join(' · '):'vide'}</div>
+          <div class="cpbtns"><button data-start="${i}">▶ Début de tour</button><button data-take="${i}" ${fix.length?'':'disabled'}>🎲 Prendre</button><button data-steal="${i}" ${C.dice.some(x=>x.at===1-i)?'':'disabled'}>🗡 Voler</button></div></div>`}).join('')}
+      <button class="btn ghost" id="cpClose">Fermer</button>`);
+    document.querySelectorAll('#modal [data-k]').forEach(b=>b.onclick=()=>dieMenu(+b.dataset.k));
+    document.querySelectorAll('#modal [data-start]').forEach(b=>b.onclick=()=>startTurn(+b.dataset.start));
+    document.querySelectorAll('#modal [data-take]').forEach(b=>b.onclick=()=>take(+b.dataset.take));
+    document.querySelectorAll('#modal [data-steal]').forEach(b=>b.onclick=()=>steal(+b.dataset.steal));
+    $('#cpClose').onclick=closeModal;
+  };
+  const startTurn=i=>{
+    if(C.turn[0]>=7&&C.turn[1]>=7&&!C.ot){C.ot=true;toast('⏱️ Prolongation ! 7 Gigs = victoire immédiate',3000)}
+    C.turn[i]++;saveGame();updateBadges();
+    if(C.dice.filter(x=>x.at===i).length>=7){sync();winAsk(i,'en commençant son tour avec 7 Gigs');return}
+    if(window.tcStart&&game.tc&&game.tc.on)tcStart(i);
+    if(C.dice.some(x=>x.o===i&&x.at===-1))take(i,true);else{toast(`${esc(P[i].name)} : plus de dé chez le fixer`,1800);draw()}
+  };
+  const take=(i,auto)=>{
+    const fix=C.dice.filter(x=>x.o===i&&x.at===-1);if(!fix.length){draw();return}
+    const ok=fix.filter(x=>x.d!==20).length?fix.filter(x=>x.d!==20):fix;
+    openModal(`<h3>🎲 ${esc(P[i].name)} prend un Gig</h3><p class="m">${auto?'Début de tour : choisis':'Choisis'} le dé à prendre chez ton fixer. Il est lancé automatiquement.${fix.some(x=>x.d===20)&&ok.length<fix.length?'':fix.some(x=>x.d===20)?'':''}${fix.some(x=>x.d===20)&&fix.length>1?' Le d20 se prend toujours en dernier.':''}</p>
+      <div class="cpdice big">${ok.map(x=>`<button class="cpd" data-pk="${C.dice.indexOf(x)}" style="--oc:${COLORS[i][0]}"><b>d${x.d}</b></button>`).join('')}</div>
+      <button class="btn ghost" id="tkNo">Annuler</button>`);
+    document.querySelectorAll('#modal [data-pk]').forEach(b=>b.onclick=()=>{
+      const x=C.dice[+b.dataset.pk];x.v=roll(x.d);x.at=i;vibrate(25);sync();
+      toast(`🎲 ${esc(P[i].name)} : d${x.d} → <b>${x.v}</b>`,2000);
+      if(!(C.ot&&P[i].life>=7))draw();
+    });
+    $('#tkNo').onclick=draw;
+  };
+  const steal=i=>{
+    const r=1-i,list=C.dice.filter(x=>x.at===r);
+    openModal(`<h3>🗡 ${esc(P[i].name)} vole un Gig</h3><p class="m">Choisis le dé à voler dans la zone de Gigs de ${esc(P[r].name)} (il garde sa valeur). Une unité vole 1 Gig avec 1 de puissance ou plus, 2 avec 10 ou plus, 3 avec 20 ou plus.</p>
+      <div class="cpdice big">${list.map(x=>`<button class="cpd" data-sk="${C.dice.indexOf(x)}" style="--oc:${COLORS[x.o][0]}"><small>d${x.d}</small><b>${x.v}</b></button>`).join('')}</div>
+      <button class="btn ghost" id="stNo">Terminé</button>`);
+    document.querySelectorAll('#modal [data-sk]').forEach(b=>b.onclick=()=>{
+      const x=C.dice[+b.dataset.sk];x.at=i;vibrate(30);sync();
+      toast(`🗡 ${esc(P[i].name)} vole le d${x.d} (${x.v})`,1800);
+      if(!(C.ot&&P[i].life>=7)){if(C.dice.some(y=>y.at===r))steal(i);else draw()}
+    });
+    $('#stNo').onclick=draw;
+  };
+  const dieMenu=k=>{
+    const x=C.dice[k];
+    openModal(`<h3>🎲 d${x.d} de ${esc(P[x.o].name)}</h3><p class="m">Dans la zone de Gigs de ${esc(P[x.at].name)}.</p>
+      <div class="tokrow"><span class="l">Valeur</span><button class="tb" data-dv="-1">−</button><b>${x.v}</b><button class="tb" data-dv="1">+</button></div>
+      <button class="btn" id="dRe">🎲 Relancer</button>
+      <button class="btn ghost" id="dBack">↩ Remettre chez son fixer</button>
+      <button class="btn ghost" id="dOk">Retour</button>`);
+    document.querySelectorAll('#modal [data-dv]').forEach(b=>b.onclick=()=>{x.v=Math.max(1,Math.min(x.d,x.v+ +b.dataset.dv));sync();dieMenu(k)});
+    $('#dRe').onclick=()=>{x.v=roll(x.d);vibrate(20);sync();toast(`d${x.d} → <b>${x.v}</b>`,1500);dieMenu(k)};
+    $('#dBack').onclick=()=>{x.at=-1;x.v=null;sync();draw()};
+    $('#dOk').onclick=draw;
+  };
+  draw();
+}
+
+/* ---------- Menu de partie ---------- */
+ACTIONS.gigs=['🎲','Gigs'];
+MENUS.cyberpunk.unshift('gigs');
+const _renderMenu=window.renderMenu;
+window.renderMenu=function(){
+  _renderMenu.apply(this,arguments);
+  const b=document.querySelector('#menuGrid [data-a="gigs"]');
+  if(b)b.onclick=()=>{sheetOv.classList.remove('show');gigModal()};
+};
+/* Badge : tour et prolongation */
+const _badges=window.updateBadges;
+window.updateBadges=function(){
+  _badges.apply(this,arguments);
+  if(!game||game.tcg!=='cyberpunk'||!game.cp)return;
+  game.players.forEach((p,i)=>{const el=$('#badges'+i);if(!el)return;
+    el.insertAdjacentHTML('afterbegin',`<span class="badge cpb">Tour ${game.cp.turn[i]}${game.cp.ot?' · ⏱️ Prolongation':''}</span>`)});
+};
+
+const css=document.createElement('style');
+css.textContent=`
+.badge.cpb{background:#f3e600;color:#1b0b2e}
+.cpbox{border-radius:14px;background:var(--panel);padding:10px;margin-bottom:10px;box-shadow:inset 4px 0 0 var(--pc)}
+.cphd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.cphd span{color:var(--muted);font-weight:700;font-size:13px}
+.cpdice{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.cpdice.big{justify-content:center;margin:10px 0 14px}
+.cpd{min-width:48px;height:52px;border-radius:12px;background:#1b0b2e;border:2px solid var(--oc);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.cpd small{font-size:10px;color:var(--muted);font-weight:800}.cpd b{font-size:20px;color:#f3e600}
+.cpdice.big .cpd{min-width:62px;height:62px}
+.cpd.stolen{border-style:dashed}
+.cpfix{font-size:12px;color:var(--muted);font-weight:700;margin-bottom:8px}
+.cpbtns{display:flex;gap:6px}.cpbtns button{flex:1;padding:9px 4px;border-radius:10px;background:#2a2e3a;font-weight:800;font-size:12.5px}
+.cpbtns button:disabled{opacity:.35}`;
+document.head.appendChild(css);
+})();

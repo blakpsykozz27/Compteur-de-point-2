@@ -167,6 +167,21 @@ const DEFIS={
     'Le joueur qui a le plus de LP en perd 1000.',
     'Le joueur qui a le moins de LP en gagne 1500.',
     'Jusqu\'à la fin du tour, aucun joueur ne peut activer de carte Piège.']},
+  cyberpunk:{one:[
+    'Ce tour-ci, tu ne peux pas vendre de carte pour des Eddies.',
+    'Ce tour-ci, tu dois attaquer la zone de Gigs de ton Rival si tu le peux.',
+    'Ce tour-ci, tu ne peux pas appeler de Légende.',
+    'Ce tour-ci, tu ne peux jouer que des cartes coûtant 2 Eddies ou moins.',
+    'Ce tour-ci, tu ne peux pas jouer de Programme.',
+    'Ce tour-ci, tu ne peux pas jouer d\'Équipement (Gear).',
+    'Relance le dé de Gig de ton choix dans ta zone de Gigs.',
+    'Relance ton dé de Gig de plus faible valeur.',
+    'Ce tour-ci, tu dois jouer au moins une unité si tu le peux.'],
+   all:[
+    'Chaque joueur pioche une carte.',
+    'Chaque joueur relance son dé de Gig de plus haute valeur.',
+    'Le joueur qui a le moins de Street Cred relance un de ses dés de Gig.',
+    'Jusqu\'à la fin du tour, aucune unité ne peut voler plus d\'un Gig par attaque.']},
   naruto:{one:[
     'Ce tour-ci, tu ne peux jouer qu\'une seule carte.',
     'Ce tour-ci, tu dois tenter une mission si tu le peux.',
