@@ -107,6 +107,9 @@ function ensure(){
 .dk-arts small{display:block;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dk-addz{align-items:center}.dk-addz span{color:var(--muted);font-size:12.5px;font-weight:700;margin-right:2px}
 .dk-views{margin:0 0 8px}
+.dk-sug{align-items:center;margin-top:-2px}
+.dk-sug span{color:var(--muted);font-size:12.5px;font-weight:700}
+.dk-sug button{border:1.5px dashed var(--gold);color:var(--gold);background:transparent}
 .dk-subs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .dk-subs::-webkit-scrollbar{display:none}.dk-subs button{flex:none}
 .dk-subs .dk-fbtn{border:1.5px solid var(--gold);color:var(--gold);background:transparent}
@@ -367,6 +370,23 @@ function hay(c){
   if(h&&h[0]===src)return h[1];
   const v=norm(src);HAY.set(c,[src,v]);return v;
 }
+/* Mots de la recherche : « garde corps » = les deux mots, "garde du corps" = l'expression exacte */
+function qTerms(q){
+  const out=[];String(q).replace(/"([^"]+)"|(\S+)/g,(m,a,b)=>{const t=norm(a||b).trim();if(t)out.push(t)});
+  return out;
+}
+/* Mots-clés proposés pendant la frappe (ceux du bouton Filtres) */
+function kwSuggest(q){
+  const nq=norm(q).trim();if(nq.length<2||!G.subs)return [];
+  return G.subs.filter(([k,l])=>k[0]!=='#'&&l&&!F.subs.includes(k)&&norm(l).split(/[\s()+-]+/).some(w=>w.startsWith(nq)||norm(l).startsWith(nq))).slice(0,8);
+}
+function drawSug(){
+  const box=$('#dkSug'),inp=$('#dkQ');if(!box||!inp)return;
+  const l=kwSuggest(inp.value);
+  box.innerHTML=l.length?`<span>Mot-clé :</span>${l.map(([k,lb])=>`<button data-sg="${esc(k)}">🔑 ${esc(lb)}</button>`).join('')}`:'';
+  box.style.display=l.length?'':'none';
+  box.querySelectorAll('[data-sg]').forEach(b=>b.onclick=()=>{F.subs=[...F.subs,b.dataset.sg];F.q='';shown=60;renderSearch()});
+}
 /* Filtres choisis, groupés par rubrique */
 function subGroups(subs){
   if(!subs||!F.subs||!F.subs.length)return [];
@@ -400,7 +420,7 @@ function localResults(){
   if(F.color)list=list.filter(c=>(c.cols||[]).includes(F.color));
   if(!sk)subGroups(G.subs).forEach(g=>{list=list.filter(c=>g.some(x=>{try{return x[2](c)}catch(e){return false}}))});
   if(F.cost!=null)list=list.filter(c=>{const v=+c.c;return F.cost>=G.costMax?v>=G.costMax:v===F.cost});
-  if(nq)list=list.filter(c=>hay(c).includes(nq));
+  if(nq){const terms=qTerms(F.q);list=list.filter(c=>{const h=hay(c);return terms.every(t=>h.includes(t))})}
   if(G.filterExtra)list=list.filter(c=>G.filterExtra(c,cur,ctx(),sk));
   list.sort((a,b)=>((+a.c||0)-(+b.c||0))||COLL.compare(a.n,b.n));
   return list;
@@ -422,13 +442,14 @@ function renderSearch(){
   const sk=F.slot?activeSlots().find(x=>x.k===F.slot):null;
   $('#dkBody').innerHTML=`<div class="swd-search">${sk?`<div class="swd-prob" style="margin:0 0 6px;background:#272114;color:var(--gold)">Choisis : ${esc(sk.label)}${sk.hint?' — '+esc(sk.hint):''} <button class="swd-pick" id="dkSlotOff" style="float:right;padding:3px 8px">✕</button></div>`:''}
     ${sk?'':`<div class="swd-chips dk-addz"><span>Ajouter dans</span>${[['main','Deck'],...(fmt().side!==0?[['side','Sideboard']]:[]),['maybe','Peut-être']].map(([k,l])=>`<button class="${addZ===k?'on':''}" data-az="${k}">${l}</button>`).join('')}</div>`}
-    <input class="field" id="dkQ" placeholder="🔎 Nom, mot-clé ou texte…" value="${esc(F.q)}">
+    <input class="field" id="dkQ" placeholder="🔎 Nom, mots-clés ou texte…" value="${esc(F.q)}">
+    ${sk?'':'<div class="swd-chips dk-sug" id="dkSug" style="display:none"></div>'}
     ${sk?'':`<div class="swd-chips">${G.types.map(([k,l])=>`<button class="${F.type===k?'on':''}" data-ft="${k}">${l}</button>`).join('')}</div>`}
     ${!sk&&G.subs?`<div class="swd-chips dk-subs"><button class="dk-fbtn${F.subs.length?' on':''}" id="dkFilt">⚙️ Filtres${F.subs.length?' ('+F.subs.length+')':''}</button>${F.subs.map(k=>{const x=G.subs.find(s=>s[0]===k);return x?`<button class="on" data-fs="${esc(k)}">${esc(x[1])} ✕</button>`:''}).join('')}</div>`:''}
     ${G.colors?`<div class="swd-chips">${G.colors.map(([k,col,l])=>`<button class="${F.color===k?'on':''}" data-fc2="${k}"><i class="swd-adot" style="background:${col}"></i> ${l}</button>`).join('')}</div>`:''}
     <div class="swd-chips">${Array.from({length:G.costMax+1},(_,n)=>`<button class="${F.cost===n?'on':''}" data-fc="${n}">${n===G.costMax?n+'+':n}</button>`).join('')}<span class="note" id="dkCount" style="margin:0 0 0 auto;align-self:center;flex:none"></span></div></div>
     <div id="dkRes"></div>`;
-  const inp=$('#dkQ');let t;inp.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{F.q=inp.value;shown=60;refresh()},G.mode==='search'?600:250)};
+  const inp=$('#dkQ');let t;inp.oninput=()=>{drawSug();clearTimeout(t);t=setTimeout(()=>{F.q=inp.value;shown=60;refresh()},G.mode==='search'?600:250)};
   const off=$('#dkSlotOff');if(off)off.onclick=()=>{F.slot=null;res.key='';renderSearch()};
   document.querySelectorAll('#dkBody [data-az]').forEach(b=>b.onclick=()=>{addZ=b.dataset.az;renderSearch()});
   document.querySelectorAll('#dkBody [data-fs]').forEach(b=>b.onclick=()=>{F.subs=F.subs.filter(k=>k!==b.dataset.fs);shown=60;renderSearch()});

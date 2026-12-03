@@ -44,6 +44,25 @@ const MTG_SUBS=[['#Types'],['leg','Légendaire','','t:legendary'],['equip','Équ
   ['#Capacités'],['fly','Vol','','kw:flying'],['haste','Célérité','','kw:haste'],['dt','Contact mortel','','kw:deathtouch'],['ll','Lien de vie','','kw:lifelink'],['tr','Piétinement','','kw:trample'],
   ['flash','Flash','','kw:flash'],['vig','Vigilance','','kw:vigilance'],['fs','Initiative','','kw:"first strike"'],['ward','Ward','','kw:ward'],['ind','Indestructible','','kw:indestructible'],
   ['#Éditions et raretés'],['sld','Secret Lair','','e:sld'],['c','Commune','','r:common'],['u','Inhabituelle','','r:uncommon'],['r','Rare','','r:rare'],['m','Mythique','','r:mythic']].map(x=>[x[0],x[1],()=>true,x[3]]);
+/* Recherche Magic : chaque mot dans le nom, le texte de règles ou la ligne de type ;
+   un mot-clé écrit en français (vol, célérité…) cherche la capacité correspondante. Syntaxe Scryfall acceptée telle quelle. */
+function mtgWords(q){
+  q=q.trim();
+  if(/[:<>=!]|\b(or|and)\b/i.test(q))return q;
+  const kw={};MTG_SUBS.forEach(x=>{if(x[0][0]!=='#'&&/^kw:|^t:/.test(x[3]))kw[norm(x[1])]=x[3]});
+  const terms=[];q.replace(/"([^"]+)"|(\S+)/g,(m,a,b)=>{terms.push(a||b)});
+  const out=[];
+  for(let i=0;i<terms.length;i++){
+    const two=i+1<terms.length?norm(terms[i]+' '+terms[i+1]):'';
+    if(two&&kw[two]){out.push(kw[two]);i++;continue}
+    const w=terms[i],k=kw[norm(w)];
+    if(k){out.push(k);continue}
+    if(w.length<3){out.push(/\s/.test(w)?'"'+w+'"':w);continue}
+    const qw=/\s/.test(w)?'"'+w.replace(/"/g,'')+'"':w.replace(/"/g,'');
+    out.push(`(${/\s/.test(w)?'name:'+qw:qw} or o:${/\s/.test(w)?qw:'"'+qw+'"'} or t:${qw})`);
+  }
+  return out.join(' ');
+}
 const mtgLegal=(c,fm)=>c.leg[fm.sf]==='legal'||c.leg[fm.sf]==='restricted';
 function mtgIdentity(ctx){return uniq(ctx.slots('cmd').flatMap(c=>c.idn))}
 D.register({
@@ -68,7 +87,7 @@ D.register({
   async search(F,deck,ctx,sk,next){
     const fm=MTG_FMT[deck.format];
     if(!next){
-      const p=[];if(F.q.trim())p.push(F.q.trim());
+      const p=[];if(F.q.trim())p.push(mtgWords(F.q));
       p.push('f:'+fm.sf,'game:paper');
       if(sk)p.push(fm.pw?'(is:commander or (t:legendary t:planeswalker))':'is:commander');
       else if(F.type!=='all')p.push('t:'+F.type.toLowerCase());
