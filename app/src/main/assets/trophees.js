@@ -435,10 +435,32 @@ GAMES.forEach(G=>{const Z=DZ[G.id];if(!Z)return;
   DZ_T.push({dz:G.id,id:'dz_'+G.id+'3',ic:'🔥',n:nm[2],d:`Gagner 3 parties après être passé en zone critique.`,fx:'flammes',p:s=>[((s.dz||{})[G.id]||{}).w||0,3]});
 });
 TROPHIES.push(...DZ_T);
+/* ---------- Boutons + et − personnalisés ---------- */
+const BTNS=[
+  {id:'carre',n:'Carré',g:['−','+']},{id:'neon',n:'Néon',g:['−','+']},{id:'or',n:'Doré',g:['−','+']},
+  {id:'coeur',n:'Cœurs',g:['💔','❤️']},{id:'fleches',n:'Flèches',g:['▼','▲']},{id:'epees',n:'Épée & bouclier',g:['⚔️','🛡️']},
+  {id:'gemmes',n:'Gemmes',g:['−','+']},{id:'pixel',n:'Rétro',g:['-','+']},{id:'fantome',n:'Fantôme',g:['−','+']},
+  {id:'feu',n:'Feu & glace',g:['❄️','🔥']},{id:'bulle',n:'Bulles',g:['−','+']},{id:'cosmique',n:'Cosmique',g:['−','+']}
+];
+const BT_T=[
+  {bt:'carre',id:'bt1',ic:'🔲',n:'Nouveau look',d:'Jouer 2 parties.',p:s=>[s.played,2]},
+  {bt:'neon',id:'bt2',ic:'💡',n:'Doigts de fée',d:'Gagner 2 parties.',p:s=>[s.wins,2]},
+  {bt:'fantome',id:'bt3',ic:'👻',n:'En rythme',d:'Gagner 2 parties d\'affilée.',p:s=>[s.best,2]},
+  {bt:'fleches',id:'bt4',ic:'🧭',n:'Globe-trotteur',d:'Jouer à 3 jeux différents.',p:s=>[s.tcgs.size,3]},
+  {bt:'coeur',id:'bt5',ic:'❤️',n:'Assidu',d:'Jouer sur 3 jours différents.',p:s=>[s.days.size,3]},
+  {bt:'epees',id:'bt6',ic:'⚔️',n:'Bagarreur',d:'Gagner 3 parties à 3 joueurs ou plus.',p:s=>[s.multi,3]},
+  {bt:'pixel',id:'bt7',ic:'👾',n:'Old school',d:'Battre 8 adversaires différents.',p:s=>[s.foes.size,8]},
+  {bt:'bulle',id:'bt8',ic:'🫧',n:'Pétillant',d:'Jouer 15 parties.',p:s=>[s.played,15]},
+  {bt:'feu',id:'bt9',ic:'🔥',n:'Chaud et froid',d:'Gagner une partie après être passé en zone critique (n\'importe quel jeu).',p:s=>[Object.values(s.dz||{}).reduce((a,z)=>a+(z.w||0),0),1]},
+  {bt:'or',id:'bt10',ic:'🪙',n:'Touche d\'or',d:'Gagner 10 parties.',p:s=>[s.wins,10]},
+  {bt:'gemmes',id:'bt11',ic:'💎',n:'Joaillier',d:'Gagner 15 parties.',p:s=>[s.wins,15]},
+  {bt:'cosmique',id:'bt12',ic:'🌌',n:'Au-delà des étoiles',d:'Ouvrir la série New Game +.',p:s=>[ngOpen(s)?1:0,1]}
+];
+TROPHIES.push(...BT_T);
 const NG_NEED=8;
-const ORDER=[...TROPHIES.filter(t=>!t.ng&&!t.fd&&!t.gm&&!t.dz),...TROPHIES.filter(t=>t.fd&&!t.ngf),...TROPHIES.filter(t=>t.ng),...TROPHIES.filter(t=>t.ngf)];
+const ORDER=[...TROPHIES.filter(t=>!t.ng&&!t.fd&&!t.gm&&!t.dz&&!t.bt),...TROPHIES.filter(t=>t.fd&&!t.ngf),...TROPHIES.filter(t=>t.ng),...TROPHIES.filter(t=>t.ngf)];
 const FLOCK={};TROPHIES.forEach(t=>{if(t.fond)FLOCK[t.fond]=t});
-const ngOpen=s=>TROPHIES.filter(t=>!t.ng&&!t.fd&&!t.gm&&!t.dz&&baseDone(t,s)).length>=NG_NEED;
+const ngOpen=s=>TROPHIES.filter(t=>!t.ng&&!t.fd&&!t.gm&&!t.dz&&!t.bt&&baseDone(t,s)).length>=NG_NEED;
 function baseDone(t,s){const [v,g]=prog(t,s);return v>=g}
 const done=(t,s)=>baseDone(t,s)&&(!(t.ng||t.ngf)||ngOpen(s));
 function unlockedFor(name){const s=stats()[key(name)];return s?TROPHIES.filter(t=>done(t,s)).map(t=>t.id):[]}
@@ -455,6 +477,30 @@ css.textContent=`
 .trp-list{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow:auto;margin-bottom:10px}
 .trp{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;background:var(--panel)}
 .trp.off{opacity:.55}
+.trp-bth{background:linear-gradient(135deg,#1a2a4a,#4a2a7a)!important}.trp-bth b{color:#c9b8ff!important}
+.pmprev{display:flex;gap:6px;justify-content:center;align-items:center;padding:4px 0}
+.pmprev>span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:17px;font-weight:900;line-height:1;color:#fff;background:rgba(0,0,0,.38);box-shadow:0 0 0 2px rgba(255,255,255,.55);background-color:rgba(0,0,0,.38)}
+.trp .pmprev{flex:none;width:64px;padding:0}
+.btgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.btpick{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px 8px;border-radius:12px;background:linear-gradient(160deg,#c0392b,#5a1414);border:2px solid transparent;font-size:11.5px;font-weight:800;position:relative}
+.btpick.on{border-color:var(--gold)}.btpick.lock{opacity:.45}.btpick.lock::after{content:'🔒';position:absolute;top:3px;right:5px;font-size:12px}
+.inner.pmb-carre .zone span,.pmprev.pmb-carre>span{border-radius:24%!important}
+.inner.pmb-neon .zone span,.pmprev.pmb-neon>span{background:rgba(0,0,0,.25)!important;color:#d9ffff!important;box-shadow:0 0 0 2px #2ff5ff,0 0 14px #2ff5ff,inset 0 0 10px #2ff5ff80!important;text-shadow:0 0 8px #2ff5ff!important}
+.inner.pmb-neon .zone.minus span,.pmprev.pmb-neon>.mi{color:#ffd9f6!important;box-shadow:0 0 0 2px #ff2fd0,0 0 14px #ff2fd0,inset 0 0 10px #ff2fd080!important;text-shadow:0 0 8px #ff2fd0!important}
+.inner.pmb-or .zone span,.pmprev.pmb-or>span{background:linear-gradient(145deg,#fff1b8,#e0ad2a 55%,#9c7412)!important;color:#3a2a00!important;text-shadow:none!important;box-shadow:0 0 0 2px #fff3c4,0 4px 12px rgba(0,0,0,.5)!important}
+.inner.pmb-coeur .zone span,.pmprev.pmb-coeur>span{background:rgba(255,255,255,.16)!important;box-shadow:0 0 0 2px rgba(255,180,200,.7)!important}
+.inner.pmb-coeur .zone span,.inner.pmb-epees .zone span,.inner.pmb-feu .zone span{font-size:max(24px,9cqmin)}
+.inner.pmb-fleches .zone span,.pmprev.pmb-fleches>span{border-radius:16px!important;background:rgba(0,0,0,.5)!important;box-shadow:0 0 0 2px rgba(255,255,255,.7)!important}
+.inner.pmb-epees .zone span,.pmprev.pmb-epees>span{border-radius:30%!important;background:linear-gradient(160deg,#5a5f70,#22252e)!important;box-shadow:0 0 0 2px #c9d0d8,0 3px 10px rgba(0,0,0,.5)!important}
+.inner.pmb-gemmes .zone span,.pmprev.pmb-gemmes>span{border-radius:0!important;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:linear-gradient(135deg,#9ff5ff,#4f9dff 45%,#7a3aff)!important;box-shadow:none!important}
+.inner.pmb-gemmes .zone.minus span,.pmprev.pmb-gemmes>.mi{background:linear-gradient(135deg,#ffb3c9,#ff4f7a 45%,#a3123a)!important}
+.inner.pmb-pixel .zone span,.pmprev.pmb-pixel>span{border-radius:0!important;font-family:monospace!important;background:#1b1b24!important;color:#7cff8a!important;box-shadow:0 0 0 3px #fff,5px 5px 0 3px #000!important;text-shadow:none!important}
+.inner.pmb-fantome .zone span,.pmprev.pmb-fantome>span{background:none!important;box-shadow:none!important;opacity:.8;text-shadow:0 2px 10px rgba(0,0,0,.8)!important}
+.inner.pmb-feu .zone.minus span,.pmprev.pmb-feu>.mi{background:radial-gradient(circle at 35% 30%,#d9f6ff,#3a8fc0 60%,#123a5a)!important;box-shadow:0 0 0 2px #bfe8ff,0 0 14px #4fb3ff!important}
+.inner.pmb-feu .zone.plus span,.pmprev.pmb-feu>.pl{background:radial-gradient(circle at 35% 30%,#fff3a0,#ff7a1a 55%,#8a1a05)!important;box-shadow:0 0 0 2px #ffd34d,0 0 14px #ff7a1a!important}
+.inner.pmb-bulle .zone span,.pmprev.pmb-bulle>span{background:radial-gradient(circle at 30% 28%,#ffffffd0 0 12%,#7cc4ff66 35%,#2f7fd640 70%)!important;box-shadow:0 0 0 1.5px #ffffffaa,inset -4px -6px 10px rgba(0,40,80,.35)!important}
+.inner.pmb-cosmique .zone span,.pmprev.pmb-cosmique>span{background:conic-gradient(#ff4fd8,#4f9dff,#38f5a8,#ffd34d,#ff4fd8)!important;box-shadow:0 0 0 2px #fff,0 0 16px #b27cff!important;animation:pmHue 4s linear infinite}
+@keyframes pmHue{to{filter:hue-rotate(360deg)}}
 .trp-list>*{flex:none}
 .trp-dzh{background:linear-gradient(135deg,#5a0a0a,#2a0a2a)!important}.trp-dzh b{color:#ff9a9a!important}
 .fxgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
@@ -539,16 +585,19 @@ function renderTrophies(){
 
 function fdT(id){const f=FONDS.find(x=>x.id===id);return f?`<span class="fdsw" style="background:${f.bg}"></span>`:''}
 function gmRow(t,s,avT){const [v,g]=prog(t,s),ok=done(t,s);
-  return `<div class="trp ${ok?'':'off'}" data-tid="${t.id}"><span class="ic">${t.ic}</span><span class="tx"><b>${t.n}${ok?' ✓':''}</b><small>${t.d}${t.fx?` · effet ${esc((FX.find(x=>x.id===t.fx)||{}).n||'')}`:''}${t.av?` · avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')}`:''}${t.fond?` · fond ${esc((FONDS.find(f=>f.id===t.fond)||{}).n||'')}`:''}</small>${ok?'':`<span class="bar"><i style="width:${Math.min(100,v/g*100)}%"></i></span><small>${Math.min(v,g)} / ${g}</small>`}</span>${t.av?avT(t.av):''}${t.fond?fdT(t.fond):''}</div>`}
+  return `<div class="trp ${ok?'':'off'}" data-tid="${t.id}"><span class="ic">${t.ic}</span><span class="tx"><b>${t.n}${ok?' ✓':''}</b><small>${t.d}${t.fx?` · effet ${esc((FX.find(x=>x.id===t.fx)||{}).n||'')}`:''}${t.bt?` · boutons ${esc((BTNS.find(x=>x.id===t.bt)||{}).n||'')}`:''}${t.av?` · avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')}`:''}${t.fond?` · fond ${esc((FONDS.find(f=>f.id===t.fond)||{}).n||'')}`:''}</small>${ok?'':`<span class="bar"><i style="width:${Math.min(100,v/g*100)}%"></i></span><small>${Math.min(v,g)} / ${g}</small>`}</span>${t.av?avT(t.av):''}${t.fond?fdT(t.fond):''}${t.bt?btPrev(t.bt):''}</div>`}
+function btPrev(id){const b=BTNS.find(x=>x.id===id);return b?`<span class="pmprev pmb-${id}"><span class="mi">${b.g[0]}</span><span class="pl">${b.g[1]}</span></span>`:''}
 function playerModal(s){
   const avT=id=>{const a=AV.find(x=>x.id===id);return a?`<span class="av">${a.svg}</span>`:''};
   openModal(`<h3>🏆 ${esc(s.name)}</h3><p class="m">${s.wins} victoire${s.wins>1?'s':''} sur ${s.played} partie${s.played>1?'s':''} · meilleure série : ${s.best}</p>
     <div class="trp-list">${ORDER.map((t,ix)=>{const [v,g]=prog(t,s),ok=done(t,s),lockedNg=(t.ng||t.ngf)&&!ngOpen(s);
       const prev=ORDER[ix-1]||{};
-      const head=(t.ngf&&!prev.ngf?`<div class="trp-ng trp-fd trp-ngf"><b>🔥🎨 Fonds New Game +</b><small>${ngOpen(s)?'Débloqué ! Les fonds les plus difficiles à obtenir.':`Se débloquent avec la série New Game + (${TROPHIES.filter(x=>!x.ng&&!x.fd&&!x.gm&&!x.dz&&baseDone(x,s)).length}/${NG_NEED} trophées classiques).`}</small></div>`:'')+(t.fd&&!t.ngf&&!prev.fd?`<div class="trp-ng trp-fd"><b>🎨 Fonds d'écran</b><small>Chaque trophée débloque un fond pour ton compteur de points de vie.</small></div>`:'')+(t.ng&&!prev.ng?`<div class="trp-ng"><b>🔥 New Game +</b><small>${ngOpen(s)?'Débloqué ! Des défis bien plus durs.':`Se débloque après ${NG_NEED} trophées classiques (${TROPHIES.filter(x=>!x.ng&&!x.fd&&!x.gm&&!x.dz&&baseDone(x,s)).length}/${NG_NEED}).`}</small></div>`:'');
+      const head=(t.ngf&&!prev.ngf?`<div class="trp-ng trp-fd trp-ngf"><b>🔥🎨 Fonds New Game +</b><small>${ngOpen(s)?'Débloqué ! Les fonds les plus difficiles à obtenir.':`Se débloquent avec la série New Game + (${TROPHIES.filter(x=>!x.ng&&!x.fd&&!x.gm&&!x.dz&&!x.bt&&baseDone(x,s)).length}/${NG_NEED} trophées classiques).`}</small></div>`:'')+(t.fd&&!t.ngf&&!prev.fd?`<div class="trp-ng trp-fd"><b>🎨 Fonds d'écran</b><small>Chaque trophée débloque un fond pour ton compteur de points de vie.</small></div>`:'')+(t.ng&&!prev.ng?`<div class="trp-ng"><b>🔥 New Game +</b><small>${ngOpen(s)?'Débloqué ! Des défis bien plus durs.':`Se débloque après ${NG_NEED} trophées classiques (${TROPHIES.filter(x=>!x.ng&&!x.fd&&!x.gm&&!x.dz&&!x.bt&&baseDone(x,s)).length}/${NG_NEED}).`}</small></div>`:'');
       if(lockedNg)return head+`<div class="trp off"><span class="ic">❔</span><span class="tx"><b>${t.n}</b><small>${t.d}</small></span>${t.av?avT(t.av):''}</div>`;
       return head+(()=>{
       return `<div class="trp ${ok?'':'off'}" data-tid="${t.id}"><span class="ic">${t.ic}</span><span class="tx"><b>${t.n}${ok?' ✓':''}</b><small>${t.d}${t.av?` · débloque l'avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')}`:''}</small>${ok?'':`<span class="bar"><i style="width:${Math.min(100,v/g*100)}%"></i></span><small>${Math.min(v,g)} / ${g}${t.id==='ngrate'?' %':''}</small>`}</span>${t.av?avT(t.av):''}${t.fond?fdT(t.fond):''}</div>`})()}).join('')}
+      <div class="trp-ng trp-bth"><b>🔘 Boutons + et −</b><small>Chaque trophée débloque un style de boutons pour ton compteur.</small></div>
+      <details class="trp-gd" style="--g1:#1a2a4a;--g2:#4a2a7a"><summary><span>🔘 Boutons</span><b>${BT_T.filter(t=>done(t,s)).length}/${BT_T.length}</b></summary>${BT_T.map(t=>gmRow(t,s,avT)).join('')}</details>
       <div class="trp-ng trp-dzh"><b>🚨 Zone critique</b><small>3 défis par jeu quand tout va mal (ex. 10 PV ou moins à Magic). Ils débloquent des effets pour ton compteur.</small></div>
       ${GAMES.filter(G=>DZ[G.id]).map(G=>{const L=DZ_T.filter(t=>t.dz===G.id),n=L.filter(t=>done(t,s)).length;
         return `<details class="trp-gd" style="--g1:#3a0a0a;--g2:${G.c[1]}"><summary><span>${G.sym} ${esc(G.n)}</span><b>${n}/3</b></summary>${L.map(t=>gmRow(t,s,avT)).join('')}</details>`}).join('')}
@@ -596,17 +645,39 @@ const FKEY='cdp_fonds';
 const fondOf=name=>{const k=key(name);if(!k)return null;const id=load(FKEY,{})[k];return id&&FONDS.find(f=>f.id===id)&&fdUnlocked(id,name)?id:null};
 function fdUnlocked(id,name){const t=FLOCK[id];if(!t)return true;const s=stats()[key(name)];return !!(s&&done(t,s))}
 function setFond(name,id){const m=load(FKEY,{});if(id)m[key(name)]=id;else delete m[key(name)];store(FKEY,m)}
+const BKEY='cdp_pmbtn';
+function btUnlocked(id,name){const t=BT_T.find(x=>x.bt===id);if(!t)return true;const s=stats()[key(name)];return !!(s&&done(t,s))}
+const btOf=name=>{const id=load(BKEY,{})[key(name)];return id&&btUnlocked(id,name)?id:null};
+const TABS=(on)=>`<div class="avtabs">${[['tAv3','Avatar'],['tFd3','Fond'],['tFx3','Effet'],['tBt3','Boutons']].map(([id,l])=>l===on?`<button class="on">${l}</button>`:`<button id="${id}">${l}</button>`).join('')}</div>`;
+function bindTabs(name,back){
+  const t=(id,f)=>{const b=document.getElementById(id);if(b)b.onclick=f};
+  t('tAv3',back);t('tFd3',()=>fondModal(name,back));t('tFx3',()=>fxModal(name,back));t('tBt3',()=>btModal(name,back));
+}
+function btModal(name,back){
+  const cur=btOf(name);
+  openModal(`<h3>Boutons + et −${name?' de '+esc(name):''}</h3>${TABS('Boutons')}
+    <p class="m">Le style des boutons + et − de ton compteur. Les styles 🔒 se débloquent avec les trophées 🔘 Boutons.</p>
+    <div class="btgrid"><button class="btpick ${cur?'':'on'}" data-bt=""><span class="pmprev"><span class="mi">−</span><span class="pl">+</span></span>Classique</button>${BTNS.map(b=>`<button class="btpick ${cur===b.id?'on':''} ${btUnlocked(b.id,name)?'':'lock'}" data-bt="${b.id}">${btPrev(b.id)}${esc(b.n)}</button>`).join('')}</div>
+    <button class="btn ghost" id="btNo">Fermer</button>`);
+  bindTabs(name,back);
+  document.querySelectorAll('#modal [data-bt]').forEach(b=>b.onclick=()=>{
+    const id=b.dataset.bt;if(!name){toast('Entre d\'abord le nom du joueur.',2200);return}
+    if(id&&!btUnlocked(id,name)){const t=BT_T.find(x=>x.bt===id);toast(`🔒 ${esc(t.n)} : ${esc(t.d)}`,3000);return}
+    const m=load(BKEY,{});if(id)m[key(name)]=id;else delete m[key(name)];store(BKEY,m);vibrate(6);btModal(name,back);
+  });
+  $('#btNo').onclick=closeModal;
+}
 const XKEY='cdp_dzfx';
 function fxUnlocked(id,name){const s=stats()[key(name)];return !!(s&&DZ_T.some(t=>t.fx===id&&done(t,s)))}
 const fxOf=name=>{const id=load(XKEY,{})[key(name)];return id&&fxUnlocked(id,name)?id:null};
 function fxModal(name,back){
   const cur=fxOf(name);
   openModal(`<h3>Effet en zone critique${name?' de '+esc(name):''}</h3>
-    <div class="avtabs"><button id="tAv2">Avatar</button><button id="tFd2">Fond</button><button class="on">Effet</button></div>
+    ${TABS('Effet')}
     <p class="m">S'affiche sur ton compteur quand tu es en zone critique (ex. 10 PV ou moins à Magic). Les effets 🔒 se débloquent avec les trophées 🚨 Zone critique, dans n'importe quel jeu.</p>
     <div class="fxgrid"><button class="fxpick ${cur?'':'on'}" data-fx=""><span class="fxprev"></span>Aucun</button>${FX.map(x=>`<button class="fxpick ${cur===x.id?'on':''} ${fxUnlocked(x.id,name)?'':'lock'}" data-fx="${x.id}"><span class="fxprev dzfx-${x.id}"></span>${esc(x.n)}</button>`).join('')}</div>
     <button class="btn ghost" id="fxNo">Fermer</button>`);
-  $('#tAv2').onclick=back;$('#tFd2').onclick=()=>fondModal(name,back);
+  bindTabs(name,back);
   document.querySelectorAll('#modal [data-fx]').forEach(b=>b.onclick=()=>{
     const id=b.dataset.fx;if(!name){toast('Entre d\'abord le nom du joueur.',2200);return}
     if(id&&!fxUnlocked(id,name)){const x=FX.find(f=>f.id===id),t=DZ_T.find(t=>t.fx===id);toast(`🔒 ${esc(x.n)} : obtiens un trophée « ${t.ic} » de la zone critique (par exemple « ${esc(t.n)} » à ${esc((GAMES.find(g=>g.id===t.dz)||{}).n||'')}).`,3400);return}
@@ -617,11 +688,11 @@ function fxModal(name,back){
 function fondModal(name,back){
   const cur=fondOf(name);
   openModal(`<h3>Fond d'écran${name?' de '+esc(name):''}</h3>
-    <div class="avtabs"><button id="tAv">Avatar</button><button class="on">Fond</button><button id="tFx">Effet</button></div>
+    ${TABS('Fond')}
     <p class="m">Le fond du compteur de points de vie de ${name?esc(name):'ce joueur'}. Les fonds 🔒 se débloquent avec les trophées 🎨.</p>
     <div class="fdgrid"><button class="fdpick ${cur?'':'on'}" data-fd="" style="background:linear-gradient(160deg,#5a5f70,#2a2e3a)">Couleur du joueur</button>${FONDS.map((f,ix)=>{const ok=fdUnlocked(f.id,name),pg=(FONDS[ix-1]||{}).gm,G=f.gm&&f.gm!==pg&&GAMES.find(x=>x.id===f.gm);return (G?`<div class="avgh">${G.sym} ${esc(G.n)}</div>`:'')+ `<button class="fdpick ${cur===f.id?'on':''} ${ok?'':'lock'} ${f.ng?'ngfd':''}" data-fd="${f.id}" style="background:${f.bg}">${esc(f.n)}</button>`}).join('')}</div>
     <button class="btn ghost" id="fdNo">Fermer</button>`);
-  $('#tAv').onclick=back;$('#tFx').onclick=()=>fxModal(name,back);
+  bindTabs(name,back);
   document.querySelectorAll('#modal [data-fd]').forEach(b=>b.onclick=()=>{
     const id=b.dataset.fd;
     if(!name){toast('Entre d\'abord le nom du joueur.',2200);return}
@@ -631,7 +702,7 @@ function fondModal(name,back){
   $('#fdNo').onclick=closeModal;
 }
 window.avatarModal=function(cur,onPick,name){
-  openModal(`<h3>Choisis ton avatar</h3>${name?'<div class="avtabs"><button class="on">Avatar</button><button id="tFd">Fond</button><button id="tFx">Effet</button></div>':''}<p class="m">Il s'affiche à côté de ton nom pendant la partie. Les avatars 🔒 se débloquent avec les trophées${name?` de ${esc(name)}`:' (entre d\'abord ton nom)'}.</p>
+  openModal(`<h3>Choisis ton avatar</h3>${name?TABS('Avatar'):''}<p class="m">Il s'affiche à côté de ton nom pendant la partie. Les avatars 🔒 se débloquent avec les trophées${name?` de ${esc(name)}`:' (entre d\'abord ton nom)'}.</p>
     <div class="avgrid">${AV.map((a,ix)=>{const ok=avUnlocked(a.id,name),pg=(AV[ix-1]||{}).gm,G=a.gm&&a.gm!==pg&&GAMES.find(x=>x.id===a.gm);return (G?`<div class="avgh">${G.sym} ${esc(G.n)}</div>`:'')+ `<button class="avpick ${a.id===cur?'on':''} ${ok?'':'lock'} ${a.ng?'ngav':''}" data-id="${a.id}">${avTag(a.id)}${a.name}</button>`}).join('')}</div>
     <button class="btn ghost" id="avNo">Annuler</button>`);
   document.querySelectorAll('#modal .avpick').forEach(b=>b.onclick=()=>{
@@ -640,8 +711,7 @@ window.avatarModal=function(cur,onPick,name){
     vibrate(6);closeModal();onPick(id);
   });
   $('#avNo').onclick=closeModal;
-  const tf=$('#tFd');if(tf)tf.onclick=()=>fondModal(name,()=>window.avatarModal(cur,onPick,name));
-  const tx=$('#tFx');if(tx)tx.onclick=()=>fxModal(name,()=>window.avatarModal(cur,onPick,name));
+  if(name)bindTabs(name,()=>window.avatarModal(cur,onPick,name));
 };
 /* Fond appliqué au compteur de chaque joueur */
 function applyFonds(){
@@ -650,6 +720,16 @@ function applyFonds(){
     document.querySelectorAll(`#board .cell[data-p="${i}"] .inner`).forEach(el=>{
       if(f){el.style.background=`var(--art,none) center/cover no-repeat,${f.bg}`;el.classList.add('fonded')}
       else{el.style.background='';el.classList.remove('fonded')}
+    });
+  });
+}
+function applyButtons(){
+  if(typeof game==='undefined'||!game||!game.players)return;
+  game.players.forEach((p,i)=>{const id=btOf(p.name),b=id&&BTNS.find(x=>x.id===id);
+    document.querySelectorAll(`#board .cell[data-p="${i}"] .inner`).forEach(el=>{
+      BTNS.forEach(x=>el.classList.remove('pmb-'+x.id));if(b)el.classList.add('pmb-'+id);
+      el.querySelectorAll('.zone.minus > span').forEach(sp=>sp.textContent=b?b.g[0]:'−');
+      el.querySelectorAll('.zone.plus > span').forEach(sp=>sp.textContent=b?b.g[1]:'+');
     });
   });
 }
@@ -667,7 +747,7 @@ window.changeLife=function(){const r=_cl.apply(this,arguments);try{applyDanger()
 const _rbs=window.resetBoardState;
 if(_rbs)window.resetBoardState=function(){const r=_rbs.apply(this,arguments);try{if(game)game.players.forEach(p=>{delete p.dz})}catch(e){}return r};
 const _rb=window.renderBoard;
-if(_rb)window.renderBoard=function(){const r=_rb.apply(this,arguments);try{applyFonds();applyDanger()}catch(e){}return r};
+if(_rb)window.renderBoard=function(){const r=_rb.apply(this,arguments);try{applyFonds();applyDanger();applyButtons()}catch(e){}return r};
 /* Victoire enregistrée : infos en plus pour les trophées + annonce des nouveaux trophées */
 const _rec=window.recordWin;
 if(_rec)window.recordWin=function(w){
@@ -681,6 +761,6 @@ if(_rec)window.recordWin=function(w){
   }
   const news=[];
   names.forEach(n=>{const now=unlockedFor(n);now.filter(id=>!before[key(n)].includes(id)).forEach(id=>news.push([n,TROPHIES.find(t=>t.id===id)]))});
-  news.forEach(([n,t],i)=>setTimeout(()=>{vibrate(60);toast(`${t.ic} Nouveau trophée pour ${esc(n)} : <b>${esc(t.n)}</b>${t.av?`<br><small>Avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')} débloqué !</small>`:''}${t.fond?`<br><small>Fond « ${esc((FONDS.find(f=>f.id===t.fond)||{}).n||'')} » débloqué !</small>`:''}${t.fx?`<br><small>Effet « ${esc((FX.find(x=>x.id===t.fx)||{}).n||'')} » débloqué !</small>`:''}`,3400)},2800+i*3600));
+  news.forEach(([n,t],i)=>setTimeout(()=>{vibrate(60);toast(`${t.ic} Nouveau trophée pour ${esc(n)} : <b>${esc(t.n)}</b>${t.av?`<br><small>Avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')} débloqué !</small>`:''}${t.fond?`<br><small>Fond « ${esc((FONDS.find(f=>f.id===t.fond)||{}).n||'')} » débloqué !</small>`:''}${t.fx?`<br><small>Effet « ${esc((FX.find(x=>x.id===t.fx)||{}).n||'')} » débloqué !</small>`:''}${t.bt?`<br><small>Boutons « ${esc((BTNS.find(x=>x.id===t.bt)||{}).n||'')} » débloqués !</small>`:''}`,3400)},2800+i*3600));
 };
 })();
