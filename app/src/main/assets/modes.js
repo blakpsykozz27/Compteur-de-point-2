@@ -43,63 +43,150 @@ document.head.appendChild(css);
 /* ===================================================================
    1. DÉFIS ALÉATOIRES
    =================================================================== */
-const DEFIS_ALL=[
-  'Pendant ton prochain tour, annonce à voix haute chaque carte que tu joues comme un commentateur sportif.',
-  'Ton prochain tour doit durer moins de 60 secondes. Lance la minuterie !',
-  'Joue ton prochain tour avec ta main non dominante uniquement.',
-  'Tu ne peux pas parler jusqu\'à la fin de ton prochain tour (les gestes sont autorisés).',
-  'Avant ton prochain tour, fais un compliment sincère à chaque adversaire.',
-  'Choisis un adversaire : il choisit l\'ordre dans lequel tu résous tes effets au prochain tour.',
-  'Raconte une courte histoire qui explique pourquoi ta prochaine carte jouée est là.',
-  'Montre une carte de ta main à l\'adversaire de ton choix.',
-  'Le prochain joueur qui gagne des points (vie, lore, score…) doit faire une danse de la victoire.',
-  'Tu dois deviner à voix haute la prochaine carte que va jouer ton voisin de gauche. Si tu as raison, tout le monde t\'applaudit.',
-  'Pendant un tour complet, appelle chaque carte par un surnom que tu inventes.',
-  'Échange de place avec un autre joueur jusqu\'à la fin du tour (gardez vos cartes !).',
-  'Avant ton prochain tour, prédis qui va gagner la partie. Si tu as raison, tu as le droit de te vanter.',
-  'Ton prochain tour : tu ne peux attaquer ou agir qu\'envers le joueur qui a le plus de points.',
-  'Ton prochain tour : tu ne peux pas attaquer ou cibler le joueur qui a le plus de points.',
-  'Fais une alliance d\'un tour avec un adversaire. Vous ne pouvez pas vous attaquer avant ton prochain tour.',
-  'Annonce à voix haute ton plan pour le tour avant de le jouer.',
-  'Laisse l\'adversaire de ton choix lancer un dé à 6 faces : sur 1 ou 2, tu passes ta phase d\'attaque ce tour-ci.',
-  'Joue ton prochain tour debout.',
-  'Choisis un joueur : il reçoit le titre de « Champion du tour » et tout le monde doit l\'appeler ainsi.'
-];
-const DEFIS_MAGIC=[
-  'Ton prochain sort doit être lancé en disant son nom avec une voix de méchant.',
-  'Ce tour-ci, tu ne peux lancer qu\'un seul sort. Choisis bien !',
-  'Ce tour-ci, tu dois lancer ton sort le plus cher si tu peux le payer.',
-  'Ce tour-ci, tu ne peux pas jouer de terrain (sauf si tu n\'en as aucun en jeu).',
-  'Chaque joueur révèle la carte du dessus de sa bibliothèque. Le coût le plus élevé gagne 2 points de vie.',
-  'Tu dois attaquer ce tour-ci avec au moins une créature si tu peux.',
-  'Le prochain joueur à lancer un éphémère doit le lancer en chantant son nom.',
-  'Tous les joueurs gagnent 3 points de vie. Ceux qui ont le moins de vie en gagnent 5 à la place.',
-  'Choisis un adversaire : vous échangez votre nombre de cartes en main à voix haute. Aucune autre information !',
-  'Défi des couleurs : ce tour-ci, tu ne peux lancer que des sorts d\'une seule couleur.',
-  'Chaque joueur avec un commandant en jeu (ou une créature légendaire) le présente en une phrase épique.',
-  'Le joueur avec le plus de créatures doit en nommer une « capitaine » : si elle meurt, il perd 2 points de vie.',
-  'Duel au sommet : toi et l\'adversaire de ton choix révélez la carte du dessus. Le coût de mana le plus bas perd 2 points de vie.',
-  'Ce tour-ci, tu ne peux pas bloquer.'
-];
-const DEFIS_GAME={
-  magic:DEFIS_MAGIC,
-  lorcana:['Ce tour-ci, tu dois quêter avec au moins un personnage si tu peux.','Ce tour-ci, tu dois chanter une chanson si tu en as une en main (et chante-la vraiment !).','Ce tour-ci, tu ne peux pas défier.','Choisis un personnage en jeu : présente-le comme s\'il était le héros d\'un nouveau film.'],
-  fab:['Ce tour-ci, tu dois attaquer avec ton arme si tu peux.','Ce tour-ci, tu ne peux pas défendre avec plus de 2 cartes.','Joue ton prochain tour en annonçant le pitch de chaque carte avant de la jouer.'],
-  sw:['Ce tour-ci, tu dois attaquer la base adverse si tu peux.','Récite une réplique de film avant de jouer ta prochaine unité.','Ce tour-ci, tu ne peux pas prendre l\'initiative.'],
-  riftbound:['Ce tour-ci, tu dois te déplacer vers un champ de bataille si tu peux.','Ce tour-ci, tu ne peux pas conquérir de champ de bataille déjà contrôlé par toi.'],
-  ygo:['Ce tour-ci, tu dois faire au moins une invocation si tu peux.','Annonce le nom de ton prochain monstre comme dans l\'anime : « J\'invoque… ! »'],
-  naruto:['Ce tour-ci, annonce le nom de chaque technique comme dans l\'anime avant de la jouer.','Ce tour-ci, tu dois tenter une mission si tu peux.']
+/* Défis liés au jeu : « one » pour un joueur, « all » pour toute la table */
+const DEFIS={
+  magic:{one:[
+    'Ce tour-ci, tu ne peux lancer que des sorts de valeur de mana 3 ou moins.',
+    'Ce tour-ci, tu dois attaquer avec toutes les créatures qui peuvent attaquer.',
+    'Ce tour-ci, tu ne peux pas lancer de sort de créature.',
+    'Ce tour-ci, tu ne peux pas jouer de terrain.',
+    'Ce tour-ci, tu dois lancer au moins 2 sorts si tu le peux.',
+    'Ce tour-ci, chaque sort que tu lances doit avoir une valeur de mana différente.',
+    'Ce tour-ci, tu ne peux pas activer de capacités, sauf les capacités de mana.',
+    'Ce tour-ci, ton commandant (ou ta plus grosse créature) doit attaquer s\'il le peut.',
+    'Ce tour-ci, tu dois attaquer le joueur qui a le plus de points de vie.',
+    'Ce tour-ci, tu ne peux pas attaquer le joueur qui a le moins de points de vie.',
+    'Ce tour-ci, tu ne peux lancer que des sorts d\'une seule couleur (les sorts incolores sont permis).',
+    'Ton prochain sort coûte 1 mana générique de moins.',
+    'Ton prochain sort coûte 2 mana génériques de plus.',
+    'Jusqu\'à ton prochain tour, tu ne peux pas bloquer.',
+    'Jusqu\'à ton prochain tour, tu ne peux pas lancer d\'éphémère.',
+    'Défausse une carte, puis pioche deux cartes.',
+    'Mets les 3 cartes du dessus de ta bibliothèque dans ton cimetière.',
+    'Crée un jeton Trésor.',
+    'Perds 3 points de vie, puis pioche une carte.',
+    'Toi et l\'adversaire de ton choix révélez la carte du dessus de votre bibliothèque : celui dont la valeur de mana est la plus basse perd 3 points de vie.'],
+   all:[
+    'Chaque joueur pioche une carte.',
+    'Chaque joueur gagne 5 points de vie.',
+    'Le joueur qui a le moins de points de vie gagne 5 points de vie.',
+    'Le joueur qui a le plus de points de vie en perd 3.',
+    'Chaque joueur met les 3 cartes du dessus de sa bibliothèque dans son cimetière.',
+    'Chaque joueur défausse une carte, puis pioche une carte.',
+    'Chaque joueur crée un jeton Trésor.',
+    'Chaque joueur crée un jeton créature Soldat 1/1 blanc.',
+    'Chaque joueur révèle la carte du dessus de sa bibliothèque : celui dont la valeur de mana est la plus haute pioche une carte.',
+    'Jusqu\'au prochain tour du joueur actif, aucun joueur ne peut lancer de sort pendant le tour d\'un autre joueur.',
+    'Jusqu\'à la fin du tour, les créatures ne peuvent pas bloquer.',
+    'Chaque joueur renvoie un terrain qu\'il contrôle dans sa main.']},
+  lorcana:{one:[
+    'Ce tour-ci, tu dois quêter avec tous les personnages qui le peuvent.',
+    'Ce tour-ci, tu ne peux pas quêter.',
+    'Ce tour-ci, tu ne peux pas défier.',
+    'Ce tour-ci, tu dois défier au moins une fois si tu le peux.',
+    'Ce tour-ci, tu ne peux pas mettre de carte dans ton encrier.',
+    'Ce tour-ci, tu ne peux jouer que des cartes coûtant 3 ou moins.',
+    'Ce tour-ci, tu dois chanter une chanson si tu le peux.',
+    'Ce tour-ci, tu ne peux pas jouer d\'action.',
+    'Ce tour-ci, tu ne peux jouer ni objet ni lieu.',
+    'Ce tour-ci, ton personnage qui a la plus haute force doit défier s\'il le peut.',
+    'Défausse une carte, puis pioche une carte.',
+    'Gagne 1 lore.',
+    'Perds 1 lore, puis pioche une carte.'],
+   all:[
+    'Chaque joueur pioche une carte.',
+    'Chaque joueur gagne 1 lore.',
+    'Le joueur qui a le moins de lore gagne 2 lore.',
+    'Le joueur qui a le plus de lore perd 1 lore.',
+    'Chaque joueur révèle la carte du dessus de son deck : celui dont la carte coûte le plus cher gagne 1 lore.',
+    'Chaque joueur peut défausser une carte pour en piocher une.',
+    'Jusqu\'à la fin du tour, aucun personnage ne peut défier.']},
+  fab:{one:[
+    'Ce tour-ci, tu dois attaquer avec ton arme si tu le peux.',
+    'Ce tour-ci, tu ne peux pas attaquer avec ton arme.',
+    'Ce tour-ci, tu ne peux jouer que des cartes de pitch rouge.',
+    'Ce tour-ci, tu dois faire au moins 2 attaques si tu le peux.',
+    'Ce tour-ci, tu ne peux pas activer de capacité d\'équipement.',
+    'Ce tour-ci, tu dois mettre une carte dans ton arsenal si tu le peux.',
+    'Ce tour-ci, tu ne peux pas mettre de carte dans ton arsenal.',
+    'Ce tour-ci, ta première attaque gagne +1 de puissance.',
+    'Jusqu\'à ton prochain tour, tu ne peux pas défendre avec plus de 2 cartes de ta main.',
+    'Jusqu\'à ton prochain tour, tu ne peux pas jouer de réaction de défense.',
+    'Gagne 2 PV.'],
+   all:[
+    'Chaque héros gagne 2 PV.',
+    'Le héros qui a le plus de PV en perd 2.',
+    'Le héros qui a le moins de PV en gagne 3.',
+    'Chaque joueur révèle la carte du dessus de son deck : celui qui a la plus grande puissance gagne 1 PV.',
+    'Jusqu\'à la fin du tour, aucune réaction d\'attaque ne peut être jouée.']},
+  sw:{one:[
+    'Ce tour-ci, tu dois attaquer la base adverse avec au moins une unité si tu le peux.',
+    'Ce tour-ci, tu ne peux attaquer que des unités, pas la base.',
+    'Ce tour-ci, tu ne peux pas prendre l\'initiative.',
+    'Ce tour-ci, tu dois prendre l\'initiative dès que tu le peux.',
+    'Ce tour-ci, tu ne peux pas déployer ton leader.',
+    'Ce tour-ci, ton leader doit attaquer s\'il est déployé et qu\'il le peut.',
+    'Ce tour-ci, tu ne peux jouer que des unités terrestres.',
+    'Ce tour-ci, tu ne peux jouer que des unités spatiales.',
+    'Ce tour-ci, tu ne peux pas jouer d\'événement.',
+    'Ce tour-ci, tu ne peux pas ajouter de carte à tes ressources.',
+    'Soigne 3 dégâts sur ta base.'],
+   all:[
+    'Chaque joueur pioche une carte.',
+    'Chaque base est soignée de 3 dégâts.',
+    'La base qui a subi le moins de dégâts en subit 2.',
+    'Chaque joueur révèle la carte du dessus de son deck : celui dont la carte coûte le plus cher pioche une carte.']},
+  riftbound:{one:[
+    'Ce tour-ci, tu dois déplacer au moins une unité vers un champ de bataille si tu le peux.',
+    'Ce tour-ci, tu ne peux pas déplacer d\'unité.',
+    'Ce tour-ci, tu dois tenter de conquérir un champ de bataille contrôlé par un adversaire si tu le peux.',
+    'Ce tour-ci, tu ne peux jouer que des cartes coûtant 3 énergie ou moins.',
+    'Ce tour-ci, tu ne peux pas jouer de sort.',
+    'Ce tour-ci, tu ne peux pas utiliser la capacité de ta légende.',
+    'Ce tour-ci, ton champion choisi doit aller sur un champ de bataille s\'il le peut.',
+    'Défausse une carte, puis pioche une carte.'],
+   all:[
+    'Chaque joueur pioche une carte.',
+    'Le joueur qui a le moins de points en gagne 1.',
+    'Chaque joueur révèle la carte du dessus de son deck : celui dont la carte coûte le plus cher pioche une carte.']},
+  ygo:{one:[
+    'Ce tour-ci, tu ne peux pas faire d\'invocation spéciale.',
+    'Ce tour-ci, tu ne peux pas invoquer de monstre depuis l\'Extra Deck.',
+    'Ce tour-ci, tu ne peux activer qu\'un seul effet de monstre.',
+    'Ce tour-ci, tu ne peux pas poser de carte face verso.',
+    'Ce tour-ci, tu dois attaquer avec tous tes monstres en position d\'attaque si tu le peux.',
+    'Ce tour-ci, tu ne peux pas changer la position de combat de tes monstres.',
+    'Ce tour-ci, tu ne peux pas activer de carte Piège.',
+    'Ce tour-ci, tu ne peux pas activer de Magie Rapide.',
+    'Ce tour-ci, tu dois faire une Normal Summon si tu le peux.',
+    'Gagne 1000 LP.',
+    'Paie 1000 LP, puis pioche une carte.'],
+   all:[
+    'Chaque joueur pioche une carte.',
+    'Chaque joueur gagne 1000 LP.',
+    'Le joueur qui a le plus de LP en perd 1000.',
+    'Le joueur qui a le moins de LP en gagne 1500.',
+    'Jusqu\'à la fin du tour, aucun joueur ne peut activer de carte Piège.']},
+  naruto:{one:[
+    'Ce tour-ci, tu ne peux jouer qu\'une seule carte.',
+    'Ce tour-ci, tu dois tenter une mission si tu le peux.',
+    'Gagne 1 chakra.',
+    'Perds 1 chakra, puis pioche une carte.'],
+   all:[
+    'Chaque joueur pioche une carte.',
+    'Chaque joueur gagne 1 chakra.',
+    'Le joueur qui a le plus de points de mission en perd 1.',
+    'Le joueur qui a le moins de points de mission en gagne 1.']}
 };
 function defiModal(){
-  let last=null;
+  const D=DEFIS[game.tcg]||DEFIS.magic;let last=null;
   const draw=(mode)=>{
-    const pool=[...DEFIS_ALL,...(DEFIS_GAME[game.tcg]||[])];
+    const pool=D[mode];
     let txt=pick(pool);if(pool.length>1)while(txt===last)txt=pick(pool);last=txt;
-    const who=mode==='all'?'Pour tout le monde':`Pour ${esc(game.players[rnd(game.players.length)].name)}`;
+    const who=mode==='all'?'Pour toute la table':`Pour ${esc(game.players[rnd(game.players.length)].name)}`;
     openModal(`<h3>🎲 Défi aléatoire</h3>
       <div class="md-chal"><small>${who}</small>${esc(txt)}</div>
-      <p class="m" style="text-align:center">Les défis sont pour s'amuser : la table peut refuser un défi qui change trop la partie.</p>
-      <div style="display:flex;gap:8px"><button class="btn" id="dfOne" style="flex:1">🎯 Un joueur</button><button class="btn" id="dfAll" style="flex:1">👥 Tout le monde</button></div>
+      <div style="display:flex;gap:8px"><button class="btn" id="dfOne" style="flex:1">🎯 Un joueur</button><button class="btn" id="dfAll" style="flex:1">👥 Toute la table</button></div>
       <button class="btn ghost" id="dfClose">Fermer</button>`);
     vibrate(20);
     $('#dfOne').onclick=()=>draw('one');$('#dfAll').onclick=()=>draw('all');$('#dfClose').onclick=closeModal;
