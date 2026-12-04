@@ -541,7 +541,7 @@ function noise(dur,vol=.3,freq=1200,at=0){const c=ac();if(!c)return;const t=c.cu
   src.buffer=b;fl.type='lowpass';fl.frequency.value=freq;g.gain.value=vol;src.connect(fl).connect(g).connect(c.destination);src.start(t)}
 const SND={
   sd:[{id:'tic',n:'Tic',f:()=>tone(1400,.05,'square',.12)},
-      {id:'coup',n:'Coup sourd',f:()=>{tone(140,.18,'sine',.45,0,55);noise(.08,.2,500)}},
+      {id:'coup',n:'Coup sourd',f:()=>{tone(320,.16,'triangle',.4,0,110);tone(160,.18,'square',.12,0,70);noise(.1,.35,1400)}},
       {id:'goutte',n:'Goutte',f:()=>tone(1200,.15,'sine',.3,0,300)},
       {id:'laser',n:'Laser',f:()=>tone(1600,.22,'sawtooth',.12,0,120)},
       {id:'boing',n:'Boing',f:()=>{tone(420,.25,'triangle',.3,0,140)}}],
@@ -558,7 +558,7 @@ const SND={
   sl:[{id:'trombone',n:'Trombone triste',f:()=>[[392,370],[370,349],[349,330],[330,220]].forEach(([a,b],i)=>tone(a,i===3?.9:.38,'sawtooth',.13,i*.42,b))},
       {id:'gameover',n:'Game over 8-bit',f:()=>[523,392,330,262,196].forEach((x,i)=>tone(x,.22,'square',.12,i*.2))},
       {id:'chute',n:'Chute',f:()=>tone(900,1.1,'triangle',.25,0,60)},
-      {id:'glas',n:'Cloche grave',f:()=>{tone(110,1.8,'sine',.4);tone(165,1.4,'sine',.15)}},
+      {id:'glas',n:'Cloche grave',f:()=>[0,.9].forEach(at=>{tone(392,1.8,'triangle',.3,at);tone(784,1.4,'sine',.16,at);tone(941,1.1,'sine',.12,at);tone(1176,.8,'sine',.08,at);tone(196,1.6,'triangle',.22,at)})},
       {id:'buzz',n:'Buzzer',f:()=>{tone(120,.6,'sawtooth',.18);tone(124,.6,'square',.1)}}]
 };
 const SN_T=[
