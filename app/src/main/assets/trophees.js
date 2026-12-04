@@ -490,7 +490,7 @@ const NB_T=[
   {nb:'feu',id:'nb7',ic:'🔥',n:'En feu',d:'Gagner 3 parties d\'affilée.',p:s=>[s.best,3]},
   {nb:'gothique',id:'nb8',ic:'🦇',n:'Ténébreux',d:'Jouer sur 8 jours différents.',p:s=>[s.days.size,8]},
   {nb:'or',id:'nb9',ic:'🥇',n:'Chiffres d\'or',d:'Gagner 25 parties.',p:s=>[s.wins,25]},
-  {nb:'arc',id:'nb10',ic:'🌈',n:'Grand collectionneur',d:'Obtenir 30 trophées (hors trophées de personnalisation).',p:s=>[TROPHIES.filter(x=>!x.nb&&!x.nm&&!x.ew&&!x.el&&!x.fd&&!x.bt&&!x.an&&done(x,s)).length,30]}
+  {nb:'arc',id:'nb10',ic:'🌈',n:'Grand collectionneur',d:'Obtenir 30 trophées (hors trophées de personnalisation).',p:s=>[TROPHIES.filter(x=>!x.nb&&!x.nm&&!x.ew&&!x.el&&!x.sn&&!x.fd&&!x.bt&&!x.an&&done(x,s)).length,30]}
 ];
 TROPHIES.push(...NB_T);
 /* ---------- Style du nom du joueur ---------- */
@@ -529,10 +529,65 @@ const EW_T=[
   {el:'tombe',id:'el6',ic:'🪦',n:'R.I.P.',d:'Perdre 20 parties.',p:s=>[s.played-s.wins,20]}
 ];
 TROPHIES.push(...EW_T);
+/* ---------- Sons (synthétisés, aucun fichier) ---------- */
+let AC=null;
+const ac=()=>{try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}};
+function tone(f,dur,type='sine',vol=.25,at=0,to=null){const c=ac();if(!c)return;const t=c.currentTime+at,o=c.createOscillator(),g=c.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g).connect(c.destination);o.start(t);o.stop(t+dur+.05)}
+function noise(dur,vol=.3,freq=1200,at=0){const c=ac();if(!c)return;const t=c.currentTime+at,n=Math.floor(c.sampleRate*dur),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);const src=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();
+  src.buffer=b;fl.type='lowpass';fl.frequency.value=freq;g.gain.value=vol;src.connect(fl).connect(g).connect(c.destination);src.start(t)}
+const SND={
+  sd:[{id:'tic',n:'Tic',f:()=>tone(1400,.05,'square',.12)},
+      {id:'coup',n:'Coup sourd',f:()=>{tone(140,.18,'sine',.45,0,55);noise(.08,.2,500)}},
+      {id:'goutte',n:'Goutte',f:()=>tone(1200,.15,'sine',.3,0,300)},
+      {id:'laser',n:'Laser',f:()=>tone(1600,.22,'sawtooth',.12,0,120)},
+      {id:'boing',n:'Boing',f:()=>{tone(420,.25,'triangle',.3,0,140)}}],
+  su:[{id:'ding',n:'Ding',f:()=>tone(1318,.35,'sine',.25)},
+      {id:'piece',n:'Pièce',f:()=>{tone(988,.08,'square',.12);tone(1319,.3,'square',.12,.08)}},
+      {id:'bulle',n:'Bulle',f:()=>tone(300,.12,'sine',.35,0,1200)},
+      {id:'magie',n:'Magie',f:()=>[1047,1319,1568,2093].forEach((x,i)=>tone(x,.25,'triangle',.15,i*.05))},
+      {id:'cloche',n:'Clochette',f:()=>{tone(1760,.6,'sine',.18);tone(2637,.4,'sine',.08)}}],
+  sw:[{id:'fanfare',n:'Fanfare',f:()=>[523,659,784,1047].forEach((x,i)=>tone(x,i===3?.7:.18,'sawtooth',.12,i*.15))},
+      {id:'8bit',n:'Victoire 8-bit',f:()=>[[784,.1],[784,.1],[784,.1],[1047,.5]].forEach(([x,d],i)=>tone(x,d,'square',.12,i*.12))},
+      {id:'carillon',n:'Carillon',f:()=>[1568,1319,1047,1568,2093].forEach((x,i)=>tone(x,.6,'sine',.18,i*.18))},
+      {id:'orgue',n:'Accord d\'orgue',f:()=>[262,330,392,523].forEach(x=>{tone(x,1.4,'triangle',.1);tone(x*2,1.4,'sine',.04)})},
+      {id:'jingle',n:'Jingle',f:()=>[659,784,988,784,1319].forEach((x,i)=>tone(x,.2,'triangle',.2,i*.11))}],
+  sl:[{id:'trombone',n:'Trombone triste',f:()=>[[392,370],[370,349],[349,330],[330,220]].forEach(([a,b],i)=>tone(a,i===3?.9:.38,'sawtooth',.13,i*.42,b))},
+      {id:'gameover',n:'Game over 8-bit',f:()=>[523,392,330,262,196].forEach((x,i)=>tone(x,.22,'square',.12,i*.2))},
+      {id:'chute',n:'Chute',f:()=>tone(900,1.1,'triangle',.25,0,60)},
+      {id:'glas',n:'Cloche grave',f:()=>{tone(110,1.8,'sine',.4);tone(165,1.4,'sine',.15)}},
+      {id:'buzz',n:'Buzzer',f:()=>{tone(120,.6,'sawtooth',.18);tone(124,.6,'square',.1)}}]
+};
+const SN_T=[
+  {sn:'sd',v:'tic',id:'sd1',ic:'🔈',n:'Premier bruit',d:'Jouer une partie.',p:s=>[s.played,1]},
+  {sn:'sd',v:'coup',id:'sd2',ic:'🥊',n:'Encaisseur',d:'Jouer 4 parties.',p:s=>[s.played,4]},
+  {sn:'sd',v:'goutte',id:'sd3',ic:'💧',n:'Goutte à goutte',d:'Perdre 4 parties.',p:s=>[s.played-s.wins,4]},
+  {sn:'sd',v:'laser',id:'sd4',ic:'🔫',n:'Pew pew',d:'Jouer à 3 jeux différents.',p:s=>[s.tcgs.size,3]},
+  {sn:'sd',v:'boing',id:'sd5',ic:'🪀',n:'Boing boing',d:'Jouer sur 6 jours différents.',p:s=>[s.days.size,6]},
+  {sn:'su',v:'ding',id:'su1',ic:'🔔',n:'Ding !',d:'Gagner une partie.',p:s=>[s.wins,1]},
+  {sn:'su',v:'bulle',id:'su2',ic:'🫧',n:'Pop',d:'Jouer 6 parties.',p:s=>[s.played,6]},
+  {sn:'su',v:'piece',id:'su3',ic:'🪙',n:'Collectionneur de pièces',d:'Gagner 5 parties.',p:s=>[s.wins,5]},
+  {sn:'su',v:'magie',id:'su4',ic:'🪄',n:'Tour de magie',d:'Gagner 2 parties d\'affilée.',p:s=>[s.best,2]},
+  {sn:'su',v:'cloche',id:'su5',ic:'🛎️',n:'Clochette',d:'Gagner 2 parties à 3 joueurs ou plus.',p:s=>[s.multi,2]},
+  {sn:'sw',v:'fanfare',id:'sw1',ic:'🎺',n:'Fanfare',d:'Gagner 3 parties.',p:s=>[s.wins,3]},
+  {sn:'sw',v:'jingle',id:'sw2',ic:'🎶',n:'Petit air de victoire',d:'Gagner 3 parties d\'affilée.',p:s=>[s.best,3]},
+  {sn:'sw',v:'8bit',id:'sw3',ic:'🎮',n:'Niveau terminé',d:'Gagner 7 parties.',p:s=>[s.wins,7]},
+  {sn:'sw',v:'carillon',id:'sw4',ic:'🎐',n:'Carillon',d:'Gagner dans 3 jeux différents.',p:s=>[s.games.size,3]},
+  {sn:'sw',v:'orgue',id:'sw5',ic:'⛪',n:'Grand orgue',d:'Gagner 15 parties.',p:s=>[s.wins,15]},
+  {sn:'sl',v:'trombone',id:'sl1',ic:'🎷',n:'Wah wah wah',d:'Perdre une partie.',p:s=>[s.played-s.wins,1]},
+  {sn:'sl',v:'chute',id:'sl2',ic:'📉',n:'Dégringolade',d:'Perdre 2 parties d\'affilée.',p:s=>[s.lbest||0,2]},
+  {sn:'sl',v:'gameover',id:'sl3',ic:'👾',n:'Game over',d:'Perdre 3 parties.',p:s=>[s.played-s.wins,3]},
+  {sn:'sl',v:'glas',id:'sl4',ic:'🔕',n:'Glas',d:'Perdre 8 parties.',p:s=>[s.played-s.wins,8]},
+  {sn:'sl',v:'buzz',id:'sl5',ic:'📢',n:'Buzzer',d:'Jouer 25 parties.',p:s=>[s.played,25]}
+];
+TROPHIES.push(...SN_T);
 const NG_NEED=8;
-const ORDER=[...TROPHIES.filter(t=>!t.ng&&!t.fd&&!t.gm&&!t.dz&&!t.bt&&!t.an&&!t.nb&&!t.nm&&!t.ew&&!t.el),...TROPHIES.filter(t=>t.fd&&!t.ngf),...TROPHIES.filter(t=>t.ng),...TROPHIES.filter(t=>t.ngf)];
+const ORDER=[...TROPHIES.filter(t=>!t.ng&&!t.fd&&!t.gm&&!t.dz&&!t.bt&&!t.an&&!t.nb&&!t.nm&&!t.ew&&!t.el&&!t.sn),...TROPHIES.filter(t=>t.fd&&!t.ngf),...TROPHIES.filter(t=>t.ng),...TROPHIES.filter(t=>t.ngf)];
 const FLOCK={};TROPHIES.forEach(t=>{if(t.fond)FLOCK[t.fond]=t});
-const ngOpen=s=>TROPHIES.filter(t=>!t.ng&&!t.fd&&!t.gm&&!t.dz&&!t.bt&&!t.an&&!t.nb&&!t.nm&&!t.ew&&!t.el&&baseDone(t,s)).length>=NG_NEED;
+const ngOpen=s=>TROPHIES.filter(t=>!t.ng&&!t.fd&&!t.gm&&!t.dz&&!t.bt&&!t.an&&!t.nb&&!t.nm&&!t.ew&&!t.el&&!t.sn&&baseDone(t,s)).length>=NG_NEED;
 function baseDone(t,s){const [v,g]=prog(t,s);return v>=g}
 const done=(t,s)=>baseDone(t,s)&&(!(t.ng||t.ngf)||ngOpen(s));
 function unlockedFor(name){const s=stats()[key(name)];return s?TROPHIES.filter(t=>done(t,s)).map(t=>t.id):[]}
@@ -549,6 +604,7 @@ css.textContent=`
 .trp-list{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow:auto;margin-bottom:10px}
 .trp{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;background:var(--panel)}
 .trp.off{opacity:.55}
+.trp-snh{background:linear-gradient(135deg,#0a3a3a,#3a0a5a)!important}.trp-snh b{color:#9ff5ff!important}
 .trp-ewh{background:linear-gradient(135deg,#4a3a0a,#1a2a5a)!important}.trp-ewh b{color:#ffe08a!important}
 .ewstage{justify-content:center;height:150px}
 .ew-layer{position:absolute;inset:0;pointer-events:none;z-index:8;overflow:hidden;font-style:normal}
@@ -759,19 +815,21 @@ function renderTrophies(){
 
 function fdT(id){const f=FONDS.find(x=>x.id===id);return f?`<span class="fdsw" style="background:${f.bg}"></span>`:''}
 function gmRow(t,s,avT){const [v,g]=prog(t,s),ok=done(t,s);
-  return `<div class="trp ${ok?'':'off'}" data-tid="${t.id}"><span class="ic">${t.ic}</span><span class="tx"><b>${t.n}${ok?' ✓':''}</b><small>${t.d}${t.fx?` · effet ${esc((FX.find(x=>x.id===t.fx)||{}).n||'')}`:''}${t.bt?` · boutons ${esc((BTNS.find(x=>x.id===t.bt)||{}).n||'')}`:''}${t.an?` · animation ${esc((ANIMS.find(x=>x.id===t.an)||{}).n||'')}`:''}${t.nb?` · chiffres ${esc((NUMS.find(x=>x.id===t.nb)||{}).n||'')}`:''}${t.nm?` · nom ${esc((NAMES.find(x=>x.id===t.nm)||{}).n||'')}`:''}${t.ew?` · victoire : ${esc((ENDW.find(x=>x.id===t.ew)||{}).n||'')}`:''}${t.el?` · défaite : ${esc((ENDL.find(x=>x.id===t.el)||{}).n||'')}`:''}${t.av?` · avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')}`:''}${t.fond?` · fond ${esc((FONDS.find(f=>f.id===t.fond)||{}).n||'')}`:''}</small>${ok?'':`<span class="bar"><i style="width:${Math.min(100,v/g*100)}%"></i></span><small>${Math.min(v,g)} / ${g}</small>`}</span>${t.av?avT(t.av):''}${t.fond?fdT(t.fond):''}${t.bt?btPrev(t.bt):''}${t.nb?`<span class="nbprev nbs-${t.nb}"><b>20</b></span>`:''}${t.nm?`<span class="nmprev nms-${t.nm}"><span class="nm">Nom</span></span>`:''}</div>`}
+  return `<div class="trp ${ok?'':'off'}" data-tid="${t.id}"><span class="ic">${t.ic}</span><span class="tx"><b>${t.n}${ok?' ✓':''}</b><small>${t.d}${t.fx?` · effet ${esc((FX.find(x=>x.id===t.fx)||{}).n||'')}`:''}${t.bt?` · boutons ${esc((BTNS.find(x=>x.id===t.bt)||{}).n||'')}`:''}${t.an?` · animation ${esc((ANIMS.find(x=>x.id===t.an)||{}).n||'')}`:''}${t.nb?` · chiffres ${esc((NUMS.find(x=>x.id===t.nb)||{}).n||'')}`:''}${t.nm?` · nom ${esc((NAMES.find(x=>x.id===t.nm)||{}).n||'')}`:''}${t.sn?` · son ${({sd:'points perdus',su:'points gagnés',sw:'victoire',sl:'défaite'})[t.sn]} : ${esc((SND[t.sn].find(x=>x.id===t.v)||{}).n||'')}`:''}${t.ew?` · victoire : ${esc((ENDW.find(x=>x.id===t.ew)||{}).n||'')}`:''}${t.el?` · défaite : ${esc((ENDL.find(x=>x.id===t.el)||{}).n||'')}`:''}${t.av?` · avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')}`:''}${t.fond?` · fond ${esc((FONDS.find(f=>f.id===t.fond)||{}).n||'')}`:''}</small>${ok?'':`<span class="bar"><i style="width:${Math.min(100,v/g*100)}%"></i></span><small>${Math.min(v,g)} / ${g}</small>`}</span>${t.av?avT(t.av):''}${t.fond?fdT(t.fond):''}${t.bt?btPrev(t.bt):''}${t.nb?`<span class="nbprev nbs-${t.nb}"><b>20</b></span>`:''}${t.nm?`<span class="nmprev nms-${t.nm}"><span class="nm">Nom</span></span>`:''}</div>`}
 function btPrev(id){const b=BTNS.find(x=>x.id===id);return b?`<span class="pmprev pmb-${id}"><span class="mi">${b.g[0]}</span><span class="pl">${b.g[1]}</span></span>`:''}
 function playerModal(s){
   const avT=id=>{const a=AV.find(x=>x.id===id);return a?`<span class="av">${a.svg}</span>`:''};
   openModal(`<h3>🏆 ${esc(s.name)}</h3><p class="m">${s.wins} victoire${s.wins>1?'s':''} sur ${s.played} partie${s.played>1?'s':''} · meilleure série : ${s.best}</p>
     <div class="trp-list">${ORDER.map((t,ix)=>{const [v,g]=prog(t,s),ok=done(t,s),lockedNg=(t.ng||t.ngf)&&!ngOpen(s);
       const prev=ORDER[ix-1]||{};
-      const head=(t.ngf&&!prev.ngf?`<div class="trp-ng trp-fd trp-ngf"><b>🔥🎨 Fonds New Game +</b><small>${ngOpen(s)?'Débloqué ! Les fonds les plus difficiles à obtenir.':`Se débloquent avec la série New Game + (${TROPHIES.filter(x=>!x.ng&&!x.fd&&!x.gm&&!x.dz&&!x.bt&&!x.an&&!x.nb&&!x.nm&&!x.ew&&!x.el&&baseDone(x,s)).length}/${NG_NEED} trophées classiques).`}</small></div>`:'')+(t.fd&&!t.ngf&&!prev.fd?`<div class="trp-ng trp-fd"><b>🎨 Fonds d'écran</b><small>Chaque trophée débloque un fond pour ton compteur de points de vie.</small></div>`:'')+(t.ng&&!prev.ng?`<div class="trp-ng"><b>🔥 New Game +</b><small>${ngOpen(s)?'Débloqué ! Des défis bien plus durs.':`Se débloque après ${NG_NEED} trophées classiques (${TROPHIES.filter(x=>!x.ng&&!x.fd&&!x.gm&&!x.dz&&!x.bt&&!x.an&&!x.nb&&!x.nm&&!x.ew&&!x.el&&baseDone(x,s)).length}/${NG_NEED}).`}</small></div>`:'');
+      const head=(t.ngf&&!prev.ngf?`<div class="trp-ng trp-fd trp-ngf"><b>🔥🎨 Fonds New Game +</b><small>${ngOpen(s)?'Débloqué ! Les fonds les plus difficiles à obtenir.':`Se débloquent avec la série New Game + (${TROPHIES.filter(x=>!x.ng&&!x.fd&&!x.gm&&!x.dz&&!x.bt&&!x.an&&!x.nb&&!x.nm&&!x.ew&&!x.el&&!x.sn&&baseDone(x,s)).length}/${NG_NEED} trophées classiques).`}</small></div>`:'')+(t.fd&&!t.ngf&&!prev.fd?`<div class="trp-ng trp-fd"><b>🎨 Fonds d'écran</b><small>Chaque trophée débloque un fond pour ton compteur de points de vie.</small></div>`:'')+(t.ng&&!prev.ng?`<div class="trp-ng"><b>🔥 New Game +</b><small>${ngOpen(s)?'Débloqué ! Des défis bien plus durs.':`Se débloque après ${NG_NEED} trophées classiques (${TROPHIES.filter(x=>!x.ng&&!x.fd&&!x.gm&&!x.dz&&!x.bt&&!x.an&&!x.nb&&!x.nm&&!x.ew&&!x.el&&!x.sn&&baseDone(x,s)).length}/${NG_NEED}).`}</small></div>`:'');
       if(lockedNg)return head+`<div class="trp off"><span class="ic">❔</span><span class="tx"><b>${t.n}</b><small>${t.d}</small></span>${t.av?avT(t.av):''}</div>`;
       return head+(()=>{
       return `<div class="trp ${ok?'':'off'}" data-tid="${t.id}"><span class="ic">${t.ic}</span><span class="tx"><b>${t.n}${ok?' ✓':''}</b><small>${t.d}${t.av?` · débloque l'avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')}`:''}</small>${ok?'':`<span class="bar"><i style="width:${Math.min(100,v/g*100)}%"></i></span><small>${Math.min(v,g)} / ${g}${t.id==='ngrate'?' %':''}</small>`}</span>${t.av?avT(t.av):''}${t.fond?fdT(t.fond):''}</div>`})()}).join('')}
       <div class="trp-ng trp-bth"><b>🔘 Boutons + et −</b><small>Chaque trophée débloque un style de boutons pour ton compteur.</small></div>
       <details class="trp-gd" style="--g1:#1a2a4a;--g2:#4a2a7a"><summary><span>🔘 Boutons</span><b>${BT_T.filter(t=>done(t,s)).length}/${BT_T.length}</b></summary>${BT_T.map(t=>gmRow(t,s,avT)).join('')}</details>
+      <div class="trp-ng trp-snh"><b>🎵 Sons</b><small>Des sons pour ton compteur : points perdus, points gagnés, victoire et défaite.</small></div>
+      <details class="trp-gd" style="--g1:#0a3a3a;--g2:#3a0a5a"><summary><span>🎵 Sons</span><b>${SN_T.filter(t=>done(t,s)).length}/${SN_T.length}</b></summary>${SN_T.map(t=>gmRow(t,s,avT)).join('')}</details>
       <div class="trp-ng trp-ewh"><b>🎬 Fin de partie</b><small>Une animation sur ton compteur quand tu gagnes… ou quand tu perds.</small></div>
       <details class="trp-gd" style="--g1:#4a3a0a;--g2:#1a2a5a"><summary><span>🎬 Fin de partie</span><b>${EW_T.filter(t=>done(t,s)).length}/${EW_T.length}</b></summary>${EW_T.map(t=>gmRow(t,s,avT)).join('')}</details>
       <div class="trp-ng trp-nmh"><b>🏷️ Nom</b><small>Le style de ton nom sur le compteur.</small></div>
@@ -830,10 +888,50 @@ function setFond(name,id){const m=load(FKEY,{});if(id)m[key(name)]=id;else delet
 const BKEY='cdp_pmbtn';
 function btUnlocked(id,name){const t=BT_T.find(x=>x.bt===id);if(!t)return true;const s=stats()[key(name)];return !!(s&&done(t,s))}
 const btOf=name=>{const id=load(BKEY,{})[key(name)];return id&&btUnlocked(id,name)?id:null};
-const TABS=(on)=>`<div class="avtabs">${[['tAv3','Avatar'],['tFd3','Fond'],['tFx3','Effet'],['tBt3','Boutons'],['tAn3','Anim'],['tNb3','Chiffres'],['tNm3','Nom'],['tEw3','Fin']].map(([id,l])=>l===on?`<button class="on">${l}</button>`:`<button id="${id}">${l}</button>`).join('')}</div>`;
+const TABS=(on)=>`<div class="avtabs">${[['tAv3','Avatar'],['tFd3','Fond'],['tFx3','Effet'],['tBt3','Boutons'],['tAn3','Anim'],['tNb3','Chiffres'],['tNm3','Nom'],['tEw3','Fin'],['tSn3','Sons']].map(([id,l])=>l===on?`<button class="on">${l}</button>`:`<button id="${id}">${l}</button>`).join('')}</div>`;
 function bindTabs(name,back){
   const t=(id,f)=>{const b=document.getElementById(id);if(b)b.onclick=f};
-  t('tAv3',back);t('tFd3',()=>fondModal(name,back));t('tFx3',()=>fxModal(name,back));t('tBt3',()=>btModal(name,back));t('tAn3',()=>anModal(name,back));t('tNb3',()=>nbModal(name,back));t('tNm3',()=>nmModal(name,back));t('tEw3',()=>ewModal(name,back));
+  t('tAv3',back);t('tFd3',()=>fondModal(name,back));t('tFx3',()=>fxModal(name,back));t('tBt3',()=>btModal(name,back));t('tAn3',()=>anModal(name,back));t('tNb3',()=>nbModal(name,back));t('tNm3',()=>nmModal(name,back));t('tEw3',()=>ewModal(name,back));t('tSn3',()=>snModal(name,back));
+}
+const SKEY='cdp_sounds';
+const soundOn=()=>load('cdp_sound_on',true);
+function snUnlocked(kind,id,name){const t=SN_T.find(x=>x.sn===kind&&x.v===id);if(!t)return true;const s=stats()[key(name)];return !!(s&&done(t,s))}
+const snOf=(kind,name)=>{const v=(load(SKEY,{})[key(name)]||{})[kind];return v&&snUnlocked(kind,v,name)?v:null};
+function playSnd(kind,id){if(!soundOn())return;const x=(SND[kind]||[]).find(y=>y.id===id);if(x)try{x.f()}catch(e){}}
+function snModal(name,back){
+  const TT={sd:'🔉 Quand tu perds des points',su:'🔊 Quand tu gagnes des points',sw:'🏆 Quand tu gagnes la partie',sl:'💀 Quand tu perds la partie'};
+  openModal(`<h3>Sons${name?' de '+esc(name):''}</h3>${TABS('Sons')}
+    <p class="m">Touche un son pour l'écouter. Les sons 🔒 se débloquent avec les trophées 🎵 Sons.</p>
+    <button class="btn ${soundOn()?'':'ghost'}" id="snAll">${soundOn()?'🔊 Sons activés (pour tout le monde)':'🔇 Sons coupés (pour tout le monde)'}</button>
+    ${Object.keys(TT).map(k=>{const cur=snOf(k,name);return `<h2 style="margin:8px 0 6px">${TT[k]}</h2><div class="angrid"><button class="anpick ${cur?'':'on'}" data-sk="${k}" data-sv="">Aucun</button>${SND[k].map(x=>`<button class="anpick ${cur===x.id?'on':''} ${snUnlocked(k,x.id,name)?'':'lock'}" data-sk="${k}" data-sv="${x.id}">${esc(x.n)}</button>`).join('')}</div>`}).join('')}
+    <button class="btn ghost" id="snNo">Fermer</button>`);
+  bindTabs(name,back);
+  $('#snAll').onclick=()=>{store('cdp_sound_on',!soundOn());snModal(name,back)};
+  document.querySelectorAll('#modal [data-sk]').forEach(b=>b.onclick=()=>{
+    const k=b.dataset.sk,id=b.dataset.sv;
+    if(id){const x=SND[k].find(y=>y.id===id);if(x)try{x.f()}catch(e){}}
+    if(!name){toast('Entre d\'abord le nom du joueur.',2200);return}
+    if(id&&!snUnlocked(k,id,name)){const t=SN_T.find(x=>x.sn===k&&x.v===id);toast(`🔒 ${esc(t.n)} : ${esc(t.d)}`,3000);return}
+    const m=load(SKEY,{}),kk=key(name);m[kk]=m[kk]||{};if(id)m[kk][k]=id;else delete m[kk][k];store(SKEY,m);
+    document.querySelectorAll(`#modal [data-sk="${k}"]`).forEach(x=>x.classList.toggle('on',x.dataset.sv===(id||'')));
+  });
+  $('#snNo').onclick=closeModal;
+}
+/* Bouton Sons dans le menu de chaque partie */
+const _rmS=window.renderMenu;
+window.renderMenu=function(){
+  _rmS.apply(this,arguments);
+  const g=$('#menuGrid');if(!g||!game)return;
+  const b=document.createElement('button');b.className='act';b.dataset.a='sound';
+  const lbl=()=>`<i>${soundOn()?'🔊':'🔇'}</i>Sons : ${soundOn()?'oui':'non'}`;b.innerHTML=lbl();
+  const r=g.querySelector('[data-a="reset"]');if(r)g.insertBefore(b,r);else g.appendChild(b);
+  b.onclick=()=>{store('cdp_sound_on',!soundOn());b.innerHTML=lbl();toast(soundOn()?'🔊 Sons activés':'🔇 Sons coupés',1500)};
+};
+const lastSnd={};
+function soundFor(i,d){
+  if(typeof game==='undefined'||!game||!game.players[i]||!d||!soundOn())return;
+  const now=Date.now();if(lastSnd[i]&&now-lastSnd[i]<90)return;lastSnd[i]=now;
+  const kind=d>0?'su':'sd',id=snOf(kind,game.players[i].name);if(id)playSnd(kind,id);
 }
 const EKEY='cdp_endanim';
 function ewUnlocked(kind,id,name){const t=EW_T.find(x=>x[kind]===id);if(!t)return true;const s=stats()[key(name)];return !!(s&&done(t,s))}
@@ -891,6 +989,8 @@ function endWinner(){
 }
 function endAnims(w){
   if(!game||game.endAnimated)return;game.endAnimated=true;
+  try{const W=game.players[w];const sw=W&&snOf('sw',W.name);if(sw)setTimeout(()=>playSnd('sw',sw),250);
+    game.players.forEach((p,i)=>{if(i===w)return;const sl=snOf('sl',p.name);if(sl)setTimeout(()=>playSnd('sl',sl),sw?1900+i*150:300+i*150)})}catch(e){}
   setTimeout(()=>game.players.forEach((p,i)=>{
     const kind=i===w?'ew':'el',id=ewOf(kind,p.name);if(!id)return;
     document.querySelectorAll(`#board .cell[data-p="${i}"] .inner`).forEach(el=>playEnd(kind,id,el,5200));
@@ -1093,7 +1193,7 @@ function applyDanger(){
   if(ch)saveGame();
 }
 const _cl=window.changeLife;
-window.changeLife=function(i,d,k){const before=game&&game.players[i]?game.players[i][k||'life']:0;const r=_cl.apply(this,arguments);try{const ww=endWinner();if(ww>=0)endAnims(ww);else if(game)game.endAnimated=false;}catch(e){}try{applyDanger();const now=game&&game.players[i]?game.players[i][k||'life']:0;animFor(i,now-before,k)}catch(e){}return r};
+window.changeLife=function(i,d,k){const before=game&&game.players[i]?game.players[i][k||'life']:0;const r=_cl.apply(this,arguments);try{const ww=endWinner();if(ww>=0)endAnims(ww);else if(game)game.endAnimated=false;}catch(e){}try{applyDanger();const now=game&&game.players[i]?game.players[i][k||'life']:0;animFor(i,now-before,k);soundFor(i,now-before)}catch(e){}return r};
 const _rbs=window.resetBoardState;
 if(_rbs)window.resetBoardState=function(){const r=_rbs.apply(this,arguments);try{if(game)game.players.forEach(p=>{delete p.dz})}catch(e){}return r};
 const _rb=window.renderBoard;
@@ -1112,6 +1212,6 @@ if(_rec)window.recordWin=function(w){
   }
   const news=[];
   names.forEach(n=>{const now=unlockedFor(n);now.filter(id=>!before[key(n)].includes(id)).forEach(id=>news.push([n,TROPHIES.find(t=>t.id===id)]))});
-  news.forEach(([n,t],i)=>setTimeout(()=>{vibrate(60);toast(`${t.ic} Nouveau trophée pour ${esc(n)} : <b>${esc(t.n)}</b>${t.av?`<br><small>Avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')} débloqué !</small>`:''}${t.fond?`<br><small>Fond « ${esc((FONDS.find(f=>f.id===t.fond)||{}).n||'')} » débloqué !</small>`:''}${t.fx?`<br><small>Effet « ${esc((FX.find(x=>x.id===t.fx)||{}).n||'')} » débloqué !</small>`:''}${t.bt?`<br><small>Boutons « ${esc((BTNS.find(x=>x.id===t.bt)||{}).n||'')} » débloqués !</small>`:''}${t.an?`<br><small>Animation « ${esc((ANIMS.find(x=>x.id===t.an)||{}).n||'')} » débloquée !</small>`:''}${t.nb?`<br><small>Chiffres « ${esc((NUMS.find(x=>x.id===t.nb)||{}).n||'')} » débloqués !</small>`:''}${t.nm?`<br><small>Nom « ${esc((NAMES.find(x=>x.id===t.nm)||{}).n||'')} » débloqué !</small>`:''}${t.ew||t.el?`<br><small>Animation de fin « ${esc(((t.ew?ENDW:ENDL).find(x=>x.id===(t.ew||t.el))||{}).n||'')} » débloquée !</small>`:''}`,3400)},2800+i*3600));
+  news.forEach(([n,t],i)=>setTimeout(()=>{vibrate(60);toast(`${t.ic} Nouveau trophée pour ${esc(n)} : <b>${esc(t.n)}</b>${t.av?`<br><small>Avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')} débloqué !</small>`:''}${t.fond?`<br><small>Fond « ${esc((FONDS.find(f=>f.id===t.fond)||{}).n||'')} » débloqué !</small>`:''}${t.fx?`<br><small>Effet « ${esc((FX.find(x=>x.id===t.fx)||{}).n||'')} » débloqué !</small>`:''}${t.bt?`<br><small>Boutons « ${esc((BTNS.find(x=>x.id===t.bt)||{}).n||'')} » débloqués !</small>`:''}${t.an?`<br><small>Animation « ${esc((ANIMS.find(x=>x.id===t.an)||{}).n||'')} » débloquée !</small>`:''}${t.nb?`<br><small>Chiffres « ${esc((NUMS.find(x=>x.id===t.nb)||{}).n||'')} » débloqués !</small>`:''}${t.nm?`<br><small>Nom « ${esc((NAMES.find(x=>x.id===t.nm)||{}).n||'')} » débloqué !</small>`:''}${t.sn?`<br><small>Son « ${esc((SND[t.sn].find(x=>x.id===t.v)||{}).n||'')} » débloqué !</small>`:''}${t.ew||t.el?`<br><small>Animation de fin « ${esc(((t.ew?ENDW:ENDL).find(x=>x.id===(t.ew||t.el))||{}).n||'')} » débloquée !</small>`:''}`,3400)},2800+i*3600));
 };
 })();
