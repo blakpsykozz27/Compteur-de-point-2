@@ -275,3 +275,13 @@ const sc=document.querySelector('#setupRb .scroll');if(sc)sc.insertAdjacentHTML(
 #setup .top{background:transparent}#setup .top b{visibility:hidden}
 #setup .mtgspace{height:min(22vh,170px)}`;document.head.appendChild(c);
 const sc=document.querySelector('#setup .scroll');if(sc)sc.insertAdjacentHTML('afterbegin','<div class="mtgspace"></div>');})();
+
+/* Menu Yu-Gi-Oh! : illustration */
+(function(){const c=document.createElement('style');c.textContent=`
+.tcg[data-t="ygo"]{background:#2a1006 url(ygo_menu.jpg) center 42%/cover!important}
+.tcg[data-t="ygo"] .art,.tcg[data-t="ygo"] .sym,.tcg[data-t="ygo"] .tag{display:none}
+.tcg[data-t="ygo"] b,.tcg[data-t="ygo"] small{visibility:hidden}
+#setupYgo{background:linear-gradient(180deg,rgba(16,8,4,0) 0%,rgba(16,8,4,.2) 22%,rgba(16,8,4,.82) 40%,rgba(16,8,4,.92) 100%),url(ygo_menu.jpg) 50% -150px/100% auto no-repeat #100804}
+#setupYgo .top{background:transparent}#setupYgo .top b{visibility:hidden}
+#setupYgo .ygospace{height:min(24vh,190px)}`;document.head.appendChild(c);
+const sc=document.querySelector('#setupYgo .scroll');if(sc)sc.insertAdjacentHTML('afterbegin','<div class="ygospace"></div>');})();
