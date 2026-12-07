@@ -66,7 +66,8 @@ if(window.RULES)RULES.cyberpunk={title:'Cyberpunk TCG',sections:[
 /* ---------- Gestion des dés de Gig ---------- */
 function sync(){
   const C=game.cp;
-  game.players.forEach((p,i)=>{p.gigs=C.dice.filter(x=>x.at===i).length});
+  game.players.forEach((p,i)=>{const mine=C.dice.filter(x=>x.at===i);p.gigs=mine.length;
+    const sum=mine.reduce((a,x)=>a+(x.v||0),0);p.life=Math.max(0,sum+(p.credAdj||0));updateLife(i)});
   saveGame();updateBadges();drawTrays();
   if(C.ot){const w=game.players.findIndex(p=>p.gigs>=7);if(w>=0)winAsk(w,'en prolongation')}
 }
@@ -112,9 +113,11 @@ function gigModal(act,arg){
       <div class="cpdice big">${ok.map(x=>`<button class="cpd" data-pk="${C.dice.indexOf(x)}" style="--oc:${COLORS[i][0]}"><b>d${x.d}</b></button>`).join('')}</div>
       <button class="btn ghost" id="tkNo">Annuler</button>`);
     document.querySelectorAll('#modal [data-pk]').forEach(b=>b.onclick=()=>{
-      const x=C.dice[+b.dataset.pk];x.v=roll(x.d);x.at=i;vibrate(25);sync();
-      toast(`🎲 ${esc(P[i].name)} : d${x.d} → <b>${x.v}</b>`,2000);
-      if(!(C.ot&&P[i].gigs>=7)){if(quick)closeModal();else draw()}
+      const x=C.dice[+b.dataset.pk],v=roll(x.d);
+      document.querySelectorAll('#modal [data-pk]').forEach(o=>{if(o!==b)o.style.opacity=.25;o.onclick=null});
+      rollAnim([b],x.d,v,()=>{x.v=v;x.at=i;sync();
+        toast(`🎲 ${esc(P[i].name)} : d${x.d} → <b>${x.v}</b>`,2000);
+        if(!(C.ot&&P[i].gigs>=7)){if(quick)closeModal();else draw()}});
     });
     $('#tkNo').onclick=quick?closeModal:draw;
   };
@@ -138,7 +141,7 @@ function gigModal(act,arg){
       <button class="btn ghost" id="dBack">↩ Remettre chez son fixer</button>
       <button class="btn ghost" id="dOk">Retour</button>`);
     document.querySelectorAll('#modal [data-dv]').forEach(b=>b.onclick=()=>{x.v=Math.max(1,Math.min(x.d,x.v+ +b.dataset.dv));sync();dieMenu(k)});
-    $('#dRe').onclick=()=>{x.v=roll(x.d);vibrate(20);sync();toast(`d${x.d} → <b>${x.v}</b>`,1500);dieMenu(k)};
+    $('#dRe').onclick=()=>{const v=roll(x.d);rollAnim([document.querySelector('#modal .tokrow b')],x.d,v,()=>{x.v=v;sync();toast(`d${x.d} → <b>${x.v}</b>`,1500);dieMenu(k)})};
     $('#dBack').onclick=()=>{x.at=-1;x.v=null;sync();if(quick)closeModal();else draw()};
     $('#dOk').onclick=quick?closeModal:draw;
   };
@@ -157,21 +160,43 @@ function drawTrays(){
       let t=inner.querySelector('.cptray');if(!t){t=document.createElement('div');t.className='cptray';inner.appendChild(t)}
       const mine=C.dice.filter(x=>x.at===i),fix=C.dice.filter(x=>x.o===i&&x.at===-1),sum=mine.reduce((a,x)=>a+(x.v||0),0);
       const fixOk=fix.filter(x=>x.d!==20).length?fix.filter(x=>x.d!==20):fix;
-      t.innerHTML=`<div class="cpt-h"><b>🎲 ${mine.length} Gig${mine.length>1?'s':''}${mine.length>=7?' 🏆':''}</b><span>Σ ${sum}</span><span class="tr">Tour ${C.turn[i]}</span>${C.ot?'<span class="ot">⏱️ Prolongation</span>':''}</div>
+      t.innerHTML=`<div class="cpt-h"><b>🎲 ${mine.length} Gig${mine.length>1?'s':''}${mine.length>=7?' 🏆':''}</b><span>Σ ${sum} → ⭐ ${p.life}</span><span class="tr">Tour ${C.turn[i]}</span>${C.ot?'<span class="ot">⏱️ Prolongation</span>':''}</div>
         <div class="cpt-d">${mine.map(x=>`<button class="cpd ${x.o!==i?'stolen':''}" data-k="${C.dice.indexOf(x)}" style="--oc:${COLORS[x.o][0]}"><small>d${x.d}</small><b>${x.v}</b></button>`).join('')}
         ${fix.map(x=>`<button class="cpd fix ${fixOk.includes(x)?'':'wait'}" data-take="${C.dice.indexOf(x)}" style="--oc:${COLORS[i][0]}"><small>fixer</small><b>d${x.d}</b></button>`).join('')}</div>
-        <div class="cpt-b"><button data-steal="1" ${C.dice.some(x=>x.at===1-i)?'':'disabled'}>🗡 Voler un dé</button><button data-start="1">▶ Début de tour</button></div>`;
+         <div class="cpt-b"><button data-roll="1" ${mine.length?'':'disabled'}>🎲 Relancer un dé</button><button data-steal="1" ${C.dice.some(x=>x.at===1-i)?'':'disabled'}>🗡 Voler un dé</button><button data-start="1">▶ Début de tour</button></div>`;
       const stop=e=>{e.stopPropagation()};
       ['pointerdown','pointerup','touchstart','touchend','mousedown','mouseup'].forEach(ev=>t.addEventListener(ev,stop));
       t.querySelectorAll('[data-k]').forEach(b=>b.onclick=e=>{e.stopPropagation();gigModal('die',+b.dataset.k)});
       t.querySelectorAll('[data-take]').forEach(b=>b.onclick=e=>{e.stopPropagation();const x=C.dice[+b.dataset.take];
         if(b.classList.contains('wait')){toast('Le d20 se prend toujours en dernier.',1800);return}
-        x.v=1+rnd(x.d);x.at=i;vibrate(25);sync();toast(`🎲 ${esc(p.name)} : d${x.d} → <b>${x.v}</b>`,1800)});
+        const v=1+rnd(x.d),k=C.dice.indexOf(x);
+        rollAnim([...document.querySelectorAll(`#board .cell[data-p="${i}"] [data-take="${k}"]`)],x.d,v,()=>{x.v=v;x.at=i;sync();toast(`🎲 ${esc(p.name)} : d${x.d} → <b>${x.v}</b>`,1800)})});
       t.querySelector('[data-steal]').onclick=e=>{e.stopPropagation();gigModal('steal',i)};
       t.querySelector('[data-start]').onclick=e=>{e.stopPropagation();gigModal('start',i)};
+      t.querySelector('[data-roll]').onclick=e=>{e.stopPropagation();
+        const list=C.dice.filter(x=>x.at===i);if(!list.length)return;
+        openModal(`<h3>🎲 Relancer un dé</h3><p class="m">Choisis le dé de ${esc(p.name)} à relancer.</p><div class="cpdice big">${list.map(x=>`<button class="cpd" data-rr="${C.dice.indexOf(x)}" style="--oc:${COLORS[x.o][0]}"><small>d${x.d}</small><b>${x.v}</b></button>`).join('')}</div><button class="btn ghost" id="rrNo">Annuler</button>`);
+        document.querySelectorAll('#modal [data-rr]').forEach(b=>b.onclick=()=>{const x=C.dice[+b.dataset.rr],v=1+rnd(x.d);
+          document.querySelectorAll('#modal [data-rr]').forEach(o=>{if(o!==b)o.style.opacity=.25;o.onclick=null});
+          rollAnim([b],x.d,v,()=>{x.v=v;sync();toast(`🎲 d${x.d} → <b>${v}</b>`,1600);setTimeout(closeModal,500)})});
+        $('#rrNo').onclick=closeModal;
+      };
     });
   });
 }
+const diceSum=i=>game.cp?game.cp.dice.filter(x=>x.at===i).reduce((a,x)=>a+(x.v||0),0):0;
+const _clCp=window.changeLife;
+window.changeLife=function(i,d,k){const r=_clCp.apply(this,arguments);
+  try{if(game&&game.tcg==='cyberpunk'&&(!k||k==='life')){const p=game.players[i];p.credAdj=p.life-diceSum(i)}}catch(e){}return r};
+/* Jet de dé animé : le chiffre défile puis s'arrête sur le résultat */
+function rollAnim(els,d,final,cb){
+  els=els.filter(Boolean);
+  if(!els.length){cb();return}
+  els.forEach(e=>e.classList.add('rolling'));vibrate(15);
+  let n=0;const it=setInterval(()=>{els.forEach(e=>{const b=e.querySelector('b')||e;b.textContent=1+rnd(d)});if(++n%3===0)vibrate(5)},60);
+  setTimeout(()=>{clearInterval(it);els.forEach(e=>{e.classList.remove('rolling');const b=e.querySelector('b')||e;b.textContent=final});vibrate(30);setTimeout(cb,250)},800);
+}
+window.cpRollAnim=rollAnim;
 const _rbCp=window.renderBoard;
 window.renderBoard=function(){const r=_rbCp.apply(this,arguments);try{drawTrays()}catch(e){}return r};
 
@@ -214,6 +239,10 @@ css.textContent=`
 .cptray .cpd.fix{background:transparent;border-style:dotted;opacity:.75}.cptray .cpd.fix b{color:#fff;font-size:12px}.cptray .cpd.wait{opacity:.3}
 .cpt-b{display:flex;gap:5px}.cpt-b button{flex:1;padding:6px 2px;border-radius:9px;background:#2a1840;color:#fff;font-weight:800;font-size:11.5px;border:1px solid #f3e60055}
 .cpt-b button:disabled{opacity:.35}
+.cpd.rolling{animation:cpRoll .18s linear infinite;border-color:#f3e600!important;box-shadow:0 0 14px #f3e600aa}
+.cpd.rolling b{color:#fff!important}
+@keyframes cpRoll{0%{transform:rotate(-12deg) scale(1.08)}50%{transform:rotate(12deg) scale(1.12)}100%{transform:rotate(-12deg) scale(1.08)}}
+.tokrow b.rolling{display:inline-block;animation:cpRoll .18s linear infinite;color:#f3e600}
 /* Menu Cyberpunk : illustration */
 .tcg[data-t="cyberpunk"]{background:#0a0414 url(cp_menu.jpg) center/cover!important}
 .tcg[data-t="cyberpunk"] .sym{display:none}
