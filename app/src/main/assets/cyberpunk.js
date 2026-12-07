@@ -265,3 +265,13 @@ document.head.appendChild(css);
 #setupRb .rbspace{height:min(30vh,230px)}
 .tcg[data-t="riftbound"] b{visibility:hidden}`;document.head.appendChild(c);
 const sc=document.querySelector('#setupRb .scroll');if(sc)sc.insertAdjacentHTML('afterbegin','<div class="rbspace"></div>');})();
+
+/* Menu Magic : illustration */
+(function(){const c=document.createElement('style');c.textContent=`
+.tcg[data-t="magic"]{background:#2a1a08 url(mtg_menu.jpg) center 8%/cover!important}
+.tcg[data-t="magic"] .art,.tcg[data-t="magic"] .sym,.tcg[data-t="magic"] .tag{display:none}
+.tcg[data-t="magic"] b,.tcg[data-t="magic"] small{visibility:hidden}
+#setup{background:linear-gradient(180deg,rgba(14,10,6,0) 0%,rgba(14,10,6,.25) 20%,rgba(14,10,6,.82) 38%,rgba(14,10,6,.92) 100%),url(mtg_menu.jpg) 50% 54px/100% auto no-repeat #0e0a06}
+#setup .top{background:transparent}#setup .top b{visibility:hidden}
+#setup .mtgspace{height:min(22vh,170px)}`;document.head.appendChild(c);
+const sc=document.querySelector('#setup .scroll');if(sc)sc.insertAdjacentHTML('afterbegin','<div class="mtgspace"></div>');})();
