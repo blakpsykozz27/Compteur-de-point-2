@@ -285,3 +285,13 @@ const sc=document.querySelector('#setup .scroll');if(sc)sc.insertAdjacentHTML('a
 #setupYgo .top{background:transparent}#setupYgo .top b{visibility:hidden}
 #setupYgo .ygospace{height:min(24vh,190px)}`;document.head.appendChild(c);
 const sc=document.querySelector('#setupYgo .scroll');if(sc)sc.insertAdjacentHTML('afterbegin','<div class="ygospace"></div>');})();
+
+/* Menu Star Wars : illustration */
+(function(){const c=document.createElement('style');c.textContent=`
+.tcg[data-t="sw"]{background:#050814 url(sw_menu.jpg) center 46%/cover!important}
+.tcg[data-t="sw"] .art,.tcg[data-t="sw"] .sym,.tcg[data-t="sw"] .tag{display:none}
+.tcg[data-t="sw"] b,.tcg[data-t="sw"] small{visibility:hidden}
+#setupSw{background:linear-gradient(180deg,rgba(4,6,16,0) 0%,rgba(4,6,16,.2) 26%,rgba(4,6,16,.82) 42%,rgba(4,6,16,.92) 100%),url(sw_menu.jpg) 50% -150px/100% auto no-repeat #040610}
+#setupSw .top{background:transparent}#setupSw .top b{visibility:hidden}
+#setupSw .swspace{height:min(27vh,220px)}`;document.head.appendChild(c);
+const sc=document.querySelector('#setupSw .scroll');if(sc)sc.insertAdjacentHTML('afterbegin','<div class="swspace"></div>');})();
