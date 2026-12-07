@@ -11,8 +11,8 @@ android {
         minSdk 24
         targetSdk 35
         // Incrémente versionCode à chaque nouvelle version publiée
-        versionCode 79
-        versionName "1.34.2"
+        versionCode 80
+        versionName "1.34.3"
     }
 
     signingConfigs {

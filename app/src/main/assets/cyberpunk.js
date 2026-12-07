@@ -254,3 +254,14 @@ css.textContent=`
 .tcg[data-t="cyberpunk"]{background-position:center top!important}`;
 document.head.appendChild(css);
 })();
+
+/* Menu Riftbound : illustration */
+(function(){const c=document.createElement('style');c.textContent=`
+.tcg[data-t="riftbound"]{background:#0a1a33 url(rb_menu.jpg) center 12%/cover!important}
+.tcg[data-t="riftbound"] .art,.tcg[data-t="riftbound"] .sym,.tcg[data-t="riftbound"] .tag{display:none}
+.tcg[data-t="riftbound"] b,.tcg[data-t="riftbound"] small{text-shadow:0 2px 6px #000}
+#setupRb{background:linear-gradient(180deg,rgba(6,10,24,0) 0%,rgba(6,10,24,.3) 20%,rgba(6,10,24,.82) 42%,rgba(6,10,24,.92) 100%),url(rb_menu.jpg) center top/cover no-repeat #060a18}
+#setupRb .top{background:transparent}#setupRb .top b{visibility:hidden}
+#setupRb .rbspace{height:min(30vh,230px)}
+.tcg[data-t="riftbound"] b{visibility:hidden}`;document.head.appendChild(c);
+const sc=document.querySelector('#setupRb .scroll');if(sc)sc.insertAdjacentHTML('afterbegin','<div class="rbspace"></div>');})();
