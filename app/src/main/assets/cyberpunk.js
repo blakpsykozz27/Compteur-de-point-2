@@ -295,3 +295,15 @@ const sc=document.querySelector('#setupYgo .scroll');if(sc)sc.insertAdjacentHTML
 #setupSw .top{background:transparent}#setupSw .top b{visibility:hidden}
 #setupSw .swspace{height:min(27vh,220px)}`;document.head.appendChild(c);
 const sc=document.querySelector('#setupSw .scroll');if(sc)sc.insertAdjacentHTML('afterbegin','<div class="swspace"></div>');})();
+
+/* Menus Lorcana, Flesh and Blood, Naruto : illustrations */
+(function(){const L=[['lorcana','setupLor','lor_menu.jpg','8,4,24','lorspace'],['fab','setupFab','fab_menu.jpg','20,8,6','fabspace'],['naruto','setupNaruto','nar_menu.jpg','24,8,8','narspace']];
+let css='';L.forEach(([t,s,img,rgb,sp])=>{css+=`
+.tcg[data-t="${t}"]{background:rgb(${rgb}) url(${img}) center 42%/cover!important}
+.tcg[data-t="${t}"] .art,.tcg[data-t="${t}"] .sym,.tcg[data-t="${t}"] .tag{display:none}
+.tcg[data-t="${t}"] b,.tcg[data-t="${t}"] small{visibility:hidden}
+#${s}{background:linear-gradient(180deg,rgba(${rgb},0) 0%,rgba(${rgb},.2) 26%,rgba(${rgb},.84) 44%,rgba(${rgb},.93) 100%),url(${img}) 50% -135px/100% auto no-repeat rgb(${rgb})}
+#${s} .top{background:transparent}#${s} .top b{visibility:hidden}
+#${s} .${sp}{height:min(29vh,235px)}`;});
+const c=document.createElement('style');c.textContent=css;document.head.appendChild(c);
+L.forEach(([t,s,img,rgb,sp])=>{const sc=document.querySelector('#'+s+' .scroll');if(sc)sc.insertAdjacentHTML('afterbegin','<div class="'+sp+'"></div>');});})();
