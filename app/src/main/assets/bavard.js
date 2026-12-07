@@ -14,7 +14,7 @@ const CFG={
   lorcana:{type:'score',big:3,near:g=>16},
   riftbound:{type:'score',big:2,near:g=>(g.goal||8)-2},
   naruto:{type:'score',big:3,near:()=>null},
-  cyberpunk:{type:'score',big:2,near:()=>6}
+  cyberpunk:{type:'score',big:3,near:()=>null}
 };
 const L={
   hurt:['Aïe !','Même pas mal.','Une égratignure.','C\'est tout ce que tu as ?','Hé, doucement !','Je l\'ai à peine senti.','Ça chatouille.','Je note, je note…'],

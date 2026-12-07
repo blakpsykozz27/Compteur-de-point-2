@@ -481,13 +481,13 @@ const SW_LIFE=30;
 const SETUP_SCREEN={magic:'setup',fab:'setupFab',lorcana:'setupLor',naruto:'setupNaruto',ygo:'setupYgo',sw:'setupSw',riftbound:'setupRb',cyberpunk:'setupCp'};
 /* Pas du toucher / de l'appui long, et bornes min-max */
 const STEPS={ygo:[100,1000]};
-const RANGES={cyberpunk:{life:[0,12],cred:[0,null]},lorcana:{life:[0,null]},riftbound:{life:[0,null]},naruto:{life:[0,null],chakra:[0,CHAKRA_MAX]}};
+const RANGES={cyberpunk:{life:[0,null]},lorcana:{life:[0,null]},riftbound:{life:[0,null]},naruto:{life:[0,null],chakra:[0,CHAKRA_MAX]}};
 const UNITS={lorcana:`◆ lore · objectif 20`,ygo:'LP'};
 /* Jeux qui se gagnent en atteignant un score (Lorcana, Riftbound) */
-function goalOf(g){return g.tcg==='cyberpunk'?7:g.tcg==='lorcana'?LORE_GOAL:g.tcg==='riftbound'?(g.goal||8):null}
+function goalOf(g){return g.tcg==='lorcana'?LORE_GOAL:g.tcg==='riftbound'?(g.goal||8):null}
 function unitOf(g){return g.tcg==='riftbound'?`⬢ points · objectif ${goalOf(g)}`:UNITS[g.tcg]}
 /* Jeux avec deux compteurs par joueur */
-const DUAL={naruto:{top:['life','⭐ points'],bot:['chakra','🌀 chakra']},cyberpunk:{top:['life','🎲 Gigs · objectif 7'],bot:['cred','⭐ Street Cred']}};
+const DUAL={naruto:{top:['life','⭐ points'],bot:['chakra','🌀 chakra']}};
 const ARCH_LIVES=[30,40,50,60];
 const COLORS=[
   ['#b8323a','#5a1218'],['#2f6fb5','#13304f'],['#2e9150','#123f22'],['#8a43b5','#3a1650'],['#c98a1e','#5a3a08']
@@ -983,7 +983,7 @@ function updateLife(i){
   if(DUAL[game.tcg]){const k=DUAL[game.tcg].bot[0],el=$('#'+k+i);if(el)setNum(el,p[k]||0)}
   document.querySelectorAll(`.cell[data-p="${i}"] .inner`).forEach(inner=>{
     if(goalOf(game))inner.classList.toggle('win',p.life>=goalOf(game));
-    else if(game.tcg!=='naruto')inner.classList.toggle('dead',p.life<=0);
+    else if(game.tcg!=='naruto'&&game.tcg!=='cyberpunk')inner.classList.toggle('dead',p.life<=0);
     if(game.tcg==='magic')inner.classList.toggle('low',p.life>0&&p.life<=10);
   });
 }
@@ -1195,7 +1195,7 @@ function winModal(){
 function scoreText(p){
   if(game.tcg==='lorcana')return p.life+' lore';
   if(game.tcg==='riftbound')return p.life+' pts';
-  if(game.tcg==='cyberpunk')return p.life+' gigs · '+(p.cred||0)+' street cred';
+  if(game.tcg==='cyberpunk')return (p.gigs||0)+' gigs · '+p.life+' street cred';
   if(game.tcg==='naruto')return p.life+' pts · '+(p.chakra||0)+' chakra · '+(p.missions||0)+' pts mission';
   if(game.tcg==='ygo')return p.life+' LP';
   return p.life+' PV';
@@ -1396,7 +1396,7 @@ function timerModal(){
 
 function resetBoardState(){
   if(game.tc){const on=game.tc.on;game.tc=null;if(on)tcInit()}
-  game.players.forEach(p=>{p.life=p.start;p.city=false;if(game.tcg==='fab'){p.might=0;p.agility=0}if(game.tcg==='naruto'){p.chakra=0;p.missions=0}if(game.tcg==='cyberpunk')p.cred=0});if(game.tcg==='cyberpunk'&&window.cpNewDice)game.cp=cpNewDice();game.monarch=null;game.recorded=false;game.askedWin=false;game.log=[];
+  game.players.forEach(p=>{p.life=p.start;p.city=false;if(game.tcg==='fab'){p.might=0;p.agility=0}if(game.tcg==='naruto'){p.chakra=0;p.missions=0}if(game.tcg==='cyberpunk')p.gigs=0});if(game.tcg==='cyberpunk'&&window.cpNewDice)game.cp=cpNewDice();game.monarch=null;game.recorded=false;game.askedWin=false;game.log=[];
 }
 function nextRound(){
   resetBoardState();game.match.round++;saveGame();renderBoard();renderHud();

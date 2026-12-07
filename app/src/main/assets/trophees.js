@@ -417,8 +417,8 @@ function inDanger(g,i){
   if(Z.life)return p.life>0&&p.life<=Z.life;
   const others=g.players.filter((x,k)=>k!==i);
   if(Z.gap)return others.some(o=>(o.life||0)-(p.life||0)>=Z.gap);
-  const near=Z.near||((g.goal||8)-Z.nearOff);
-  return p.life<near&&others.some(o=>o.life>=near);
+  const near=Z.near||((g.goal||8)-Z.nearOff),v=x=>g.tcg==='cyberpunk'?(x.gigs||0):x.life;
+  return v(p)<near&&others.some(o=>v(o)>=near);
 }
 const FX=[
   {id:'pulse',n:'Cœur battant',d:'Le compteur pulse en rouge comme un cœur.'},

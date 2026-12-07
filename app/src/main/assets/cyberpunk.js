@@ -14,6 +14,7 @@ window.cpSetup=Object.assign({names:['',''],random:true},load('cdp_cp_setup',{})
 const S=window.cpSetup;
 function saveCp(){store('cdp_cp_setup',S)}
 function renderCpSetup(){
+  const sc=document.querySelector('#setupCp .scroll');if(sc&&!sc.querySelector('.cpbanner'))sc.insertAdjacentHTML('afterbegin','<div class="cpbanner"></div>');
   defAv(S,2);
   let h='';
   for(let i=0;i<2;i++)h+=`<div class="prow">${avBtn(i,S.avatars[i],COLORS[i][0])}<input class="field" data-i="${i}" maxlength="18" placeholder="Joueur ${i+1}" value="${esc(S.names[i]||'')}"></div>`;
@@ -26,7 +27,7 @@ $('#cpRandToggle').onclick=()=>{S.random=!S.random;saveCp();$('#cpRandSw').class
 window.cpNewDice=()=>({turn:[0,0],ot:false,dice:[0,1].flatMap(o=>DICE.map(d=>({o,d,v:null,at:-1})))});
 $('#cpStartBtn').onclick=()=>{
   defAv(S,2);
-  game={tcg:'cyberpunk',players:[0,1].map(i=>({name:(S.names[i]||'').trim()||`Joueur ${i+1}`,named:!!(S.names[i]||'').trim(),avatar:S.avatars[i],life:0,start:0,cred:0})),cp:cpNewDice()};
+  game={tcg:'cyberpunk',players:[0,1].map(i=>({name:(S.names[i]||'').trim()||`Joueur ${i+1}`,named:!!(S.names[i]||'').trim(),avatar:S.avatars[i],life:0,start:0,gigs:0})),cp:cpNewDice()};
   initMatch();saveGame();startBoard();
   if(S.random)setTimeout(pickFirst,450);
 };
@@ -65,27 +66,27 @@ if(window.RULES)RULES.cyberpunk={title:'Cyberpunk TCG',sections:[
 /* ---------- Gestion des dés de Gig ---------- */
 function sync(){
   const C=game.cp;
-  game.players.forEach((p,i)=>{const mine=C.dice.filter(x=>x.at===i);p.life=mine.length;p.cred=mine.reduce((a,x)=>a+(x.v||0),0);updateLife(i)});
-  saveGame();updateBadges();
-  if(C.ot){const w=game.players.findIndex(p=>p.life>=7);if(w>=0)winAsk(w,'en prolongation')}
+  game.players.forEach((p,i)=>{p.gigs=C.dice.filter(x=>x.at===i).length});
+  saveGame();updateBadges();drawTrays();
+  if(C.ot){const w=game.players.findIndex(p=>p.gigs>=7);if(w>=0)winAsk(w,'en prolongation')}
 }
 function winAsk(w,why){
   const p=game.players[w];vibrate(80);callout(w,'7 Gigs !',3000);
-  openModal(`<h3>🏆 ${esc(p.name)} gagne ${why} !</h3><p class="m">${p.life} Gigs · ${p.cred} Street Cred</p>
+  openModal(`<h3>🏆 ${esc(p.name)} gagne ${why} !</h3><p class="m">${p.gigs} Gigs · ${p.life} Street Cred</p>
     ${game.recorded?'':(allNamed()||isBo3())?'<button class="btn" id="cwOk">'+(isBo3()?'Valider la manche':'Enregistrer la victoire')+'</button>':'<p class="m">Entre le nom des deux joueurs (« Modifier ») pour garder la victoire dans l\'historique.</p>'}<button class="btn ghost" id="cwNo">Fermer</button>`);
   const ok=$('#cwOk');if(ok)ok.onclick=()=>{closeModal();recordWin(w)};
   $('#cwNo').onclick=closeModal;
 }
 const roll=d=>1+rnd(d);
 function dieLabel(x){return `d${x.d}${x.v!=null?' · '+x.v:''}`}
-function gigModal(){
+function gigModal(act,arg){
   if(!game.cp)game.cp=cpNewDice();
   const C=game.cp,P=game.players;
   const draw=()=>{
     openModal(`<h3>🎲 Gigs</h3>
       ${C.ot?'<p class="m" style="color:var(--gold);font-weight:800">⏱️ Prolongation : le premier à 7 Gigs gagne immédiatement !</p>':'<p class="m">Commence ton tour avec 7 Gigs pour gagner. Touche un dé pour changer sa valeur, le relancer ou le rendre.</p>'}
       ${P.map((p,i)=>{const mine=C.dice.filter(x=>x.at===i),fix=C.dice.filter(x=>x.o===i&&x.at===-1);
-        return `<div class="cpbox" style="--pc:${COLORS[i][0]}"><div class="cphd"><b>${esc(p.name)}</b><span>Tour ${C.turn[i]} · 🎲 ${mine.length} · ⭐ ${p.cred}</span></div>
+        return `<div class="cpbox" style="--pc:${COLORS[i][0]}"><div class="cphd"><b>${esc(p.name)}</b><span>Tour ${C.turn[i]} · 🎲 ${mine.length} · ⭐ ${p.life}</span></div>
           <div class="cpdice">${mine.length?mine.map(x=>{const k=C.dice.indexOf(x);return `<button class="cpd ${x.o!==i?'stolen':''}" data-k="${k}" style="--oc:${COLORS[x.o][0]}"><small>d${x.d}</small><b>${x.v}</b></button>`}).join(''):'<span class="note" style="margin:0">Aucun Gig</span>'}</div>
           <div class="cpfix">Fixer : ${fix.length?fix.map(x=>'d'+x.d).join(' · '):'vide'}</div>
           <div class="cpbtns"><button data-start="${i}">▶ Début de tour</button><button data-take="${i}" ${fix.length?'':'disabled'}>🎲 Prendre</button><button data-steal="${i}" ${C.dice.some(x=>x.at===1-i)?'':'disabled'}>🗡 Voler</button></div></div>`}).join('')}
@@ -103,6 +104,7 @@ function gigModal(){
     if(window.tcStart&&game.tc&&game.tc.on)tcStart(i);
     if(C.dice.some(x=>x.o===i&&x.at===-1))take(i,true);else{toast(`${esc(P[i].name)} : plus de dé chez le fixer`,1800);draw()}
   };
+  const quick=act;
   const take=(i,auto)=>{
     const fix=C.dice.filter(x=>x.o===i&&x.at===-1);if(!fix.length){draw();return}
     const ok=fix.filter(x=>x.d!==20).length?fix.filter(x=>x.d!==20):fix;
@@ -112,9 +114,9 @@ function gigModal(){
     document.querySelectorAll('#modal [data-pk]').forEach(b=>b.onclick=()=>{
       const x=C.dice[+b.dataset.pk];x.v=roll(x.d);x.at=i;vibrate(25);sync();
       toast(`🎲 ${esc(P[i].name)} : d${x.d} → <b>${x.v}</b>`,2000);
-      if(!(C.ot&&P[i].life>=7))draw();
+      if(!(C.ot&&P[i].gigs>=7)){if(quick)closeModal();else draw()}
     });
-    $('#tkNo').onclick=draw;
+    $('#tkNo').onclick=quick?closeModal:draw;
   };
   const steal=i=>{
     const r=1-i,list=C.dice.filter(x=>x.at===r);
@@ -124,9 +126,9 @@ function gigModal(){
     document.querySelectorAll('#modal [data-sk]').forEach(b=>b.onclick=()=>{
       const x=C.dice[+b.dataset.sk];x.at=i;vibrate(30);sync();
       toast(`🗡 ${esc(P[i].name)} vole le d${x.d} (${x.v})`,1800);
-      if(!(C.ot&&P[i].life>=7)){if(C.dice.some(y=>y.at===r))steal(i);else draw()}
+      if(!(C.ot&&P[i].gigs>=7)){if(quick)closeModal();else if(C.dice.some(y=>y.at===r))steal(i);else draw()}
     });
-    $('#stNo').onclick=draw;
+    $('#stNo').onclick=quick?closeModal:draw;
   };
   const dieMenu=k=>{
     const x=C.dice[k];
@@ -137,11 +139,41 @@ function gigModal(){
       <button class="btn ghost" id="dOk">Retour</button>`);
     document.querySelectorAll('#modal [data-dv]').forEach(b=>b.onclick=()=>{x.v=Math.max(1,Math.min(x.d,x.v+ +b.dataset.dv));sync();dieMenu(k)});
     $('#dRe').onclick=()=>{x.v=roll(x.d);vibrate(20);sync();toast(`d${x.d} → <b>${x.v}</b>`,1500);dieMenu(k)};
-    $('#dBack').onclick=()=>{x.at=-1;x.v=null;sync();draw()};
-    $('#dOk').onclick=draw;
+    $('#dBack').onclick=()=>{x.at=-1;x.v=null;sync();if(quick)closeModal();else draw()};
+    $('#dOk').onclick=quick?closeModal:draw;
   };
-  draw();
+  if(act==='take')take(arg);else if(act==='steal')steal(arg);else if(act==='die')dieMenu(arg);else if(act==='start')startTurn(arg);else draw();
 }
+
+/* ---------- Plateau de dés sur le compteur de chaque joueur ---------- */
+UNITS.cyberpunk='⭐ Street Cred';
+function drawTrays(){
+  if(!game||game.tcg!=='cyberpunk')return;
+  if(!game.cp)game.cp=cpNewDice();
+  const C=game.cp;
+  game.players.forEach((p,i)=>{
+    p.gigs=C.dice.filter(x=>x.at===i).length;
+    document.querySelectorAll(`#board .cell[data-p="${i}"] .inner`).forEach(inner=>{
+      let t=inner.querySelector('.cptray');if(!t){t=document.createElement('div');t.className='cptray';inner.appendChild(t)}
+      const mine=C.dice.filter(x=>x.at===i),fix=C.dice.filter(x=>x.o===i&&x.at===-1),sum=mine.reduce((a,x)=>a+(x.v||0),0);
+      const fixOk=fix.filter(x=>x.d!==20).length?fix.filter(x=>x.d!==20):fix;
+      t.innerHTML=`<div class="cpt-h"><b>🎲 ${mine.length} Gig${mine.length>1?'s':''}${mine.length>=7?' 🏆':''}</b><span>Σ ${sum}</span><span class="tr">Tour ${C.turn[i]}</span>${C.ot?'<span class="ot">⏱️ Prolongation</span>':''}</div>
+        <div class="cpt-d">${mine.map(x=>`<button class="cpd ${x.o!==i?'stolen':''}" data-k="${C.dice.indexOf(x)}" style="--oc:${COLORS[x.o][0]}"><small>d${x.d}</small><b>${x.v}</b></button>`).join('')}
+        ${fix.map(x=>`<button class="cpd fix ${fixOk.includes(x)?'':'wait'}" data-take="${C.dice.indexOf(x)}" style="--oc:${COLORS[i][0]}"><small>fixer</small><b>d${x.d}</b></button>`).join('')}</div>
+        <div class="cpt-b"><button data-steal="1" ${C.dice.some(x=>x.at===1-i)?'':'disabled'}>🗡 Voler un dé</button><button data-start="1">▶ Début de tour</button></div>`;
+      const stop=e=>{e.stopPropagation()};
+      ['pointerdown','pointerup','touchstart','touchend','mousedown','mouseup'].forEach(ev=>t.addEventListener(ev,stop));
+      t.querySelectorAll('[data-k]').forEach(b=>b.onclick=e=>{e.stopPropagation();gigModal('die',+b.dataset.k)});
+      t.querySelectorAll('[data-take]').forEach(b=>b.onclick=e=>{e.stopPropagation();const x=C.dice[+b.dataset.take];
+        if(b.classList.contains('wait')){toast('Le d20 se prend toujours en dernier.',1800);return}
+        x.v=1+rnd(x.d);x.at=i;vibrate(25);sync();toast(`🎲 ${esc(p.name)} : d${x.d} → <b>${x.v}</b>`,1800)});
+      t.querySelector('[data-steal]').onclick=e=>{e.stopPropagation();gigModal('steal',i)};
+      t.querySelector('[data-start]').onclick=e=>{e.stopPropagation();gigModal('start',i)};
+    });
+  });
+}
+const _rbCp=window.renderBoard;
+window.renderBoard=function(){const r=_rbCp.apply(this,arguments);try{drawTrays()}catch(e){}return r};
 
 /* ---------- Menu de partie ---------- */
 ACTIONS.gigs=['🎲','Gigs'];
@@ -158,7 +190,7 @@ window.updateBadges=function(){
   _badges.apply(this,arguments);
   if(!game||game.tcg!=='cyberpunk'||!game.cp)return;
   game.players.forEach((p,i)=>{const el=$('#badges'+i);if(!el)return;
-    el.insertAdjacentHTML('afterbegin',`<span class="badge cpb">Tour ${game.cp.turn[i]}${game.cp.ot?' · ⏱️ Prolongation':''}</span>`)});
+    });
 };
 
 const css=document.createElement('style');
@@ -174,6 +206,19 @@ css.textContent=`
 .cpd.stolen{border-style:dashed}
 .cpfix{font-size:12px;color:var(--muted);font-weight:700;margin-bottom:8px}
 .cpbtns{display:flex;gap:6px}.cpbtns button{flex:1;padding:9px 4px;border-radius:10px;background:#2a2e3a;font-weight:800;font-size:12.5px}
-.cpbtns button:disabled{opacity:.35}`;
+.cpbtns button:disabled{opacity:.35}
+.cptray{position:absolute;left:4%;right:4%;bottom:3%;z-index:6;background:rgba(10,4,20,.72);border:1.5px solid #f3e60066;border-radius:14px;padding:6px 8px;backdrop-filter:blur(2px)}
+.cpt-h{display:flex;gap:8px;align-items:center;font-size:12.5px;margin-bottom:4px}.cpt-h b{color:#f3e600}.cpt-h span{color:#bfe8ff;font-weight:800}.cpt-h .ot{color:#ff8a5a}.cpt-h .tr{margin-left:auto;color:#f3e600aa}
+.cpt-d{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:5px}
+.cptray .cpd{min-width:36px;height:38px;border-radius:9px}.cptray .cpd b{font-size:15px}.cptray .cpd small{font-size:8.5px}
+.cptray .cpd.fix{background:transparent;border-style:dotted;opacity:.75}.cptray .cpd.fix b{color:#fff;font-size:12px}.cptray .cpd.wait{opacity:.3}
+.cpt-b{display:flex;gap:5px}.cpt-b button{flex:1;padding:6px 2px;border-radius:9px;background:#2a1840;color:#fff;font-weight:800;font-size:11.5px;border:1px solid #f3e60055}
+.cpt-b button:disabled{opacity:.35}
+/* Menu Cyberpunk : illustration */
+.tcg[data-t="cyberpunk"]{background:#0a0414 url(cp_menu.jpg) center/cover!important}
+.tcg[data-t="cyberpunk"] .sym{display:none}
+.tcg[data-t="cyberpunk"] b,.tcg[data-t="cyberpunk"] small{text-shadow:0 2px 6px #000}
+#setupCp .cpbanner{width:100%;aspect-ratio:1672/941;border-radius:16px;background:url(cp_menu.jpg) center/cover;margin:4px 0 12px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+#setupCp{background:radial-gradient(circle at 50% 0%,#3a0a4a 0%,transparent 60%),var(--bg,#0b0d12)}`;
 document.head.appendChild(css);
 })();
