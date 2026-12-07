@@ -247,7 +247,10 @@ css.textContent=`
 .tcg[data-t="cyberpunk"]{background:#0a0414 url(cp_menu.jpg) center/cover!important}
 .tcg[data-t="cyberpunk"] .sym{display:none}
 .tcg[data-t="cyberpunk"] b,.tcg[data-t="cyberpunk"] small{text-shadow:0 2px 6px #000}
-#setupCp .cpbanner{width:100%;aspect-ratio:1672/941;border-radius:16px;background:url(cp_menu.jpg) center/cover;margin:4px 0 12px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
-#setupCp{background:radial-gradient(circle at 50% 0%,#3a0a4a 0%,transparent 60%),var(--bg,#0b0d12)}`;
+#setupCp .cpbanner{height:min(26vh,190px);margin:0 0 6px}
+#setupCp{background:linear-gradient(180deg,rgba(5,2,12,0) 0%,rgba(5,2,12,.35) 22%,rgba(5,2,12,.82) 45%,rgba(5,2,12,.9) 100%),url(cp_menu.jpg) center top/cover no-repeat #05020c}
+#setupCp .top{background:transparent}#setupCp .top b{visibility:hidden}
+.tcg[data-t="cyberpunk"] .tag{display:none}
+.tcg[data-t="cyberpunk"]{background-position:center top!important}`;
 document.head.appendChild(css);
 })();
