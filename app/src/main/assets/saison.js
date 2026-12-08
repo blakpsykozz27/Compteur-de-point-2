@@ -10,8 +10,8 @@ const SEASON={n:'Saison d\'hiver',ic:'❄️'};
 const MC=[['mccool','Creeper cool'],['mcvache','Renne meuh'],['mccochon','Cochon lutin'],['mcblaze','Blaze givré'],['mcender','Enderman Noël']];
 const FIMG={mccool:'cool',mcvache:'vache',mccochon:'cochon',mcblaze:'blaze',mcender:'ender'};
 /* Season pass : 20 paliers, une seule récompense par palier (objet ou Flowzz) */
-const CPI={creeper:['Creeper de Noël','cmp_creeper_body.png'],zombie:['Zombie cool','cmp_zombie_body.png'],vache:['Renne meuh','cmp_vache_body.png'],
-  cochon:['Cochon de Noël','cmp_cochon_body.png'],blaze:['Blaze givré','cmp_blaze_body.png'],ender:['Enderman Père Noël','cmp_ender_body.png']};
+const CPI={creeper:['Creeper de Noël','cmp_creeper_prev.png'],zombie:['Zombie cool','cmp_zombie_prev.png'],vache:['Renne meuh','cmp_vache_body.png'],
+  cochon:['Cochon de Noël','cmp_cochon_body.png'],blaze:['Blaze givré','cmp_blaze_body.png'],ender:['Enderman Père Noël','cmp_ender_prev.png']};
 const cp=id=>({kind:'cp',id,n:CPI[id][0],what:'Compagnon',img:CPI[id][1]});
 const av=(id,n,img)=>({kind:'av',id,n,what:'Avatar',img});
 const fdr=(id,n)=>({kind:'fd',id,n,what:'Fond',img:'mc_fond_'+FIMG[id]+'.jpg'});
