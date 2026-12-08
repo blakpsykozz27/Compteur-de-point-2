@@ -8,8 +8,20 @@
 "use strict";
 const key=n=>String(n||'').trim().toLowerCase();
 const KEY='cdp_compagnon';
-const COMPS=[{id:'creeper',n:'Creeper de Noël',head:'cmp_creeper_head.png',body:'cmp_creeper_body.png',ratio:237/360,cut:160/360,
-  tap:['Sss…','Sssss ?','Pas touche !','Sssss… Joyeux Noël !'],boomLine:'Sssss… Joyeux Noël !',hiss:true}];
+const COMPS=[
+  {id:'creeper',n:'Creeper de Noël',head:'cmp_creeper_head.png',body:'cmp_creeper_body.png',ratio:237/360,dead:'💥',d:'Siffle, gonfle… et explose.',
+   tap:['Sss…','Sssss ?','Pas touche !','Sssss… Joyeux Noël !'],sp:'explode',hiss:true},
+  {id:'vache',n:'Renne meuh',body:'cmp_vache_body.png',ratio:258/360,dead:'💨',d:'Saute en faisant sonner sa clochette.',
+   tap:['Meuh ?','Meuh meuh !','Tu veux du lait ?','Meuuuh… Joyeux Noël !'],sp:'moo'},
+  {id:'cochon',n:'Cochon de Noël',body:'cmp_cochon_body.png',ratio:398/360,wide:1,dead:'💨',d:'Tourne sur lui-même, tout content.',
+   tap:['Groin ?','Groin groin !','Tu as une carotte ?','Groin groin… Joyeux Noël !'],sp:'oink'},
+  {id:'blaze',n:'Blaze givré',body:'cmp_blaze_body.png',ratio:341/360,dead:'💨',d:'S\'embrase dans une gerbe de flammes.',
+   tap:['Fsshh…','Attention, ça brûle !','Même givré, je chauffe.','Fshhh… Joyeux Noël !'],sp:'fire'},
+  {id:'ender',n:'Enderman Père Noël',head:'cmp_ender_head.png',body:'cmp_ender_body.png',ratio:232/360,dead:'💨',d:'Se téléporte dans l\'autre coin.',
+   tap:['…','Ne me regarde pas !','Un cadeau pour toi ?','Vwoop… Joyeux Noël !'],sp:'tp'},
+  {id:'zombie',n:'Zombie cool',head:'cmp_zombie_head.png',body:'cmp_zombie_body.png',ratio:242/360,dead:'💨',d:'Avance en titubant et grogne.',
+   tap:['Grrr…','Uuuuh…','Trop cool pour toi.','Grraaah… Joyeux Noël !'],sp:'shamble'}
+];
 const LIFE={magic:1,fab:1,sw:1,ygo:1};
 const compOf=name=>{const k=key(name);const id=k&&load(KEY,{})[k];return COMPS.find(c=>c.id===id)||null};
 function setComp(name,id){const m=load(KEY,{});if(id)m[key(name)]=id;else delete m[key(name)];store(KEY,m)}
@@ -56,6 +68,22 @@ const css=document.createElement('style');css.textContent=`
 .cmp .boom{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-size:180%;animation:cmpBoom .9s ease-out forwards;pointer-events:none;z-index:2}
 @keyframes cmpBoom{0%{opacity:1;transform:translate(-50%,-50%) scale(.3)}40%{opacity:1;transform:translate(-50%,-50%) scale(2.4)}100%{opacity:0;transform:translate(-50%,-50%) scale(3)}}
 .cmp.tap .ci{animation:cmpJump .5s ease}
+.cmp.wide.ko .ci{transform:translateY(-8%) rotate(180deg);transform-origin:50% 55%}
+.cmp.wide.ko .ci::after{transform:rotate(180deg);right:auto;left:-15%;top:auto;bottom:-20%}
+.cmp.wide .ci{animation-duration:3.4s}
+.cmp.hop2 .ci{animation:cmpJump .7s cubic-bezier(.3,.7,.4,1) 2}
+.cmp.spin .ci{animation:cmpSpin 1.2s ease-in-out}
+@keyframes cmpSpin{0%{transform:none}25%{transform:translateY(-15%) scaleX(-1)}50%{transform:translateY(0) scaleX(1)}75%{transform:translateY(-15%) scaleX(-1)}100%{transform:none}}
+.cmp.blazeup .ci{animation:cmpBlaze 2s ease-in-out}
+.cmp.blazeup img{animation:cmpGlow 2s ease-in-out}
+@keyframes cmpBlaze{0%,100%{transform:none}20%{transform:translateY(-10%) scale(1.08)}40%{transform:translateY(-6%) rotate(-4deg) scale(1.12)}60%{transform:translateY(-10%) rotate(4deg) scale(1.12)}80%{transform:translateY(-4%) scale(1.05)}}
+@keyframes cmpGlow{0%,100%{filter:none}30%,70%{filter:drop-shadow(0 0 10px #ff8a1a) drop-shadow(0 0 22px #ff3d1a) brightness(1.25)}}
+.cmp.tpout .ci{animation:none;transform:scale(.1,1.4);opacity:0;transition:transform .35s ease-in,opacity .35s}
+.cmp.tpin .ci{animation:cmpTpIn .38s ease-out}
+@keyframes cmpTpIn{0%{transform:scale(.1,1.4);opacity:0}100%{transform:none;opacity:1}}
+.cmp.walk .ci{animation:cmpWalk 2.6s ease-in-out}
+.cmp.walk .ch{animation:cmpHeadDance .45s ease-in-out infinite}
+@keyframes cmpWalk{0%,100%{transform:none}12%{transform:translateX(-12%) rotate(-5deg)}25%{transform:translateX(-24%) rotate(4deg)}37%{transform:translateX(-36%) rotate(-5deg)}50%{transform:translateX(-40%) rotate(3deg)}62%{transform:translateX(-30%) rotate(-5deg)}75%{transform:translateX(-18%) rotate(4deg)}87%{transform:translateX(-8%) rotate(-4deg)}}
 .cmp.xpl .ci{animation:cmpFuse 1.6s ease-in forwards}
 .cmp.xpl img{animation:cmpFlash .2s steps(2) 8}
 @keyframes cmpFuse{0%{transform:scale(1)}60%{transform:scale(1.12,1.08)}85%{transform:scale(1.25,1.18)}100%{transform:scale(1.34,1.26)}}
@@ -71,7 +99,7 @@ const css=document.createElement('style');css.textContent=`
 /* État de chaque compagnon pendant la partie (ko, victoire…) */
 let G=null,ST={};
 function el(i){return document.querySelector(`#board .cell[data-p="${i}"] .inner .cmp`)}
-function size(inner){const W=inner.offsetWidth,H=inner.offsetHeight;const h=Math.round(Math.min(H<300?H*.32:H*.3,W*.24/COMPS[0].ratio));return h}
+function size(inner,C){const W=inner.offsetWidth,H=inner.offsetHeight;return Math.round(Math.min(H<300?H*.32:H*.3,W*(C.wide?.3:.25)/C.ratio))}
 function mount(){
   if(typeof game==='undefined'||!game||!game.players)return;
   if(G!==game){G=game;ST={}}
@@ -79,16 +107,16 @@ function mount(){
     document.querySelectorAll(`#board .cell[data-p="${i}"] .inner`).forEach(inner=>{
       inner.querySelectorAll('.cmp').forEach(x=>x.remove());
       if(!C)return;
-      const h=size(inner),w=Math.round(h*C.ratio);
-      inner.insertAdjacentHTML('beforeend',`<div class="cmp ${ST[i]||''}" data-cmp="${i}" style="width:${w}px;height:${h}px;font-size:${Math.round(h*.22)}px">
-        <div class="ci"><img class="cb" src="${C.body}" alt=""><img class="ch" src="${C.head}" alt=""></div><div class="fx"></div></div>`);
+      const h=size(inner,C),w=Math.round(h*C.ratio);
+      inner.insertAdjacentHTML('beforeend',`<div class="cmp ${ST[i]||''} ${C.wide?'wide':''} c-${C.id}" data-cmp="${i}" style="width:${w}px;height:${h}px;font-size:${Math.round(h*.22)}px">
+        <div class="ci"><img class="cb" src="${C.body}" alt="">${C.head?`<img class="ch" src="${C.head}" alt="">`:''}</div><div class="fx"></div></div>`);
       const d=inner.querySelector('.cmp');
       d.addEventListener('click',e=>{e.stopPropagation();tapped(i,C)});
       ['pointerdown','touchstart','mousedown'].forEach(ev=>d.addEventListener(ev,e=>e.stopPropagation()));
     });
   });
 }
-function play(i,cls,ms){const d=el(i);if(!d)return;d.classList.remove('hurt','fuse','heal','tap');void d.offsetWidth;d.classList.add(cls);clearTimeout(d._t);d._t=setTimeout(()=>d.classList.remove(cls),ms)}
+function play(i,cls,ms){const d=el(i);if(!d)return;d.classList.remove('hurt','fuse','heal','tap','hop2','spin','blazeup','walk');void d.offsetWidth;d.classList.add(cls);clearTimeout(d._t);d._t=setTimeout(()=>d.classList.remove(cls),ms)}
 function fx(i,chars,n){const d=el(i);if(!d)return;const box=d.querySelector('.fx');for(let k=0;k<n;k++){const s=document.createElement('i');s.textContent=chars[k%chars.length];
   s.style.left=(15+Math.random()*70)+'%';s.style.top=(30+Math.random()*40)+'%';s.style.fontSize=(60+Math.random()*50)+'%';s.style.animationDelay=(k*.09)+'s';box.appendChild(s);setTimeout(()=>s.remove(),1600)}}
 function bubble(i,t){const d=el(i);if(!d)return;d.querySelectorAll('.cmpbub').forEach(x=>x.remove());const b=document.createElement('div');b.className='cmpbub';b.textContent=t;d.appendChild(b);setTimeout(()=>b.remove(),1700)}
@@ -98,10 +126,23 @@ function hiss(){if(!load('cdp_sound_on',true))return;try{AC=AC||new (window.Audi
   const c=AC,t=c.currentTime,n=Math.floor(c.sampleRate*.7),b=c.createBuffer(1,n,c.sampleRate),dd=b.getChannelData(0);for(let k=0;k<n;k++)dd[k]=Math.random()*2-1;
   const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type='bandpass';f.frequency.setValueAtTime(3500,t);f.frequency.linearRampToValueAtTime(5000,t+.6);f.Q.value=.9;
   g.gain.setValueAtTime(.01,t);g.gain.exponentialRampToValueAtTime(.25,t+.5);g.gain.exponentialRampToValueAtTime(.0001,t+.7);s.connect(f).connect(g).connect(c.destination);s.start(t)}catch(e){}}
-function tapped(i,C){if(ST[i]==='ko')return;const d=el(i);if(d&&d.classList.contains('xpl'))return;
+function tapped(i,C){if(ST[i]==='ko')return;const d=el(i);if(d&&(d.classList.contains('xpl')||d.classList.contains('xpl0')))return;
   const line=C.tap[Math.floor(Math.random()*C.tap.length)];vibrate(6);bubble(i,line);
-  if(line===C.boomLine){explode(i);return}
+  if(line===C.tap[C.tap.length-1]&&SP[C.sp]){SP[C.sp](i,C);return}
   play(i,'tap',520);if(C.hiss)hiss()}
+const snd=k=>{if(!load('cdp_sound_on',true))return;const f=(window.cdpSeasonSnd||{})[k];if(f)try{f()}catch(e){}};
+function busy(i,ms){const d=el(i);if(!d)return null;d.classList.add('xpl0');setTimeout(()=>{const x=el(i);if(x)x.classList.remove('xpl0')},ms);return d}
+const SP={
+  explode:i=>explode(i),
+  moo:i=>{if(!busy(i,1900))return;snd('sw:vache');play(i,'hop2',1500);fx(i,['🔔','🎶','🔔','❄️'],8)},
+  oink:i=>{if(!busy(i,1600))return;snd('sw:cochon');play(i,'spin',1300);fx(i,['💗','🐽','💗','✨'],8)},
+  fire:i=>{if(!busy(i,2200))return;snd('sw:blaze');play(i,'blazeup',2000);fx(i,['🔥','🔥','✨','🔥','❄️'],14);setTimeout(()=>fx(i,['🔥','🔥','✨'],8),700)},
+  tp:i=>{const d=busy(i,5200);if(!d)return;snd('sl:ender');fx(i,['🟪','✨','🟣'],8);d.classList.add('tpout');
+    setTimeout(()=>{const x=el(i);if(!x)return;x.style.right='auto';x.style.left='3%';x.classList.remove('tpout');x.classList.add('tpin');fx(i,['🟪','✨','🟣'],8);
+      setTimeout(()=>{const y=el(i);if(!y)return;y.classList.remove('tpin');fx(i,['🟪','✨'],6);y.classList.add('tpout');
+        setTimeout(()=>{const z=el(i);if(!z)return;z.style.left='';z.style.right='';z.classList.remove('tpout');z.classList.add('tpin');setTimeout(()=>{const q=el(i);if(q)q.classList.remove('tpin')},400)},380)},3600)},380)},
+  shamble:i=>{if(!busy(i,2800))return;snd('sl:zombie');play(i,'walk',2600);fx(i,['🎁','💚'],3)}
+};
 /* Le vrai creeper : il siffle en gonflant, explose, puis réapparaît */
 function explode(i){const d=el(i);if(!d)return;const inner=d.closest('.inner');
   d.classList.remove('hurt','fuse','heal','tap');d.classList.add('xpl');
@@ -111,7 +152,7 @@ function explode(i){const d=el(i);if(!d)return;const inner=d.closest('.inner');
     fx(i,['💨','☁️','💨','🔥','☁️'],9);if(inner){inner.classList.remove('cmpquake');void inner.offsetWidth;inner.classList.add('cmpquake');setTimeout(()=>inner.classList.remove('cmpquake'),650)}
     setTimeout(()=>{const y=el(i);if(!y)return;y.classList.remove('xpl','xgone');play(i,'heal',680);fx(i,['✨','❄️'],4)},1900)},1600)}
 function setState(i,s){ST[i]=s;const d=el(i);if(!d)return;d.classList.remove('win','sad','ko');if(s)d.classList.add(s)}
-function boom(i,then){const d=el(i);if(!d)return;play(i,'fuse',1150);setTimeout(()=>{const b=document.createElement('div');b.className='boom';b.textContent='💥';d.appendChild(b);vibrate(40);setTimeout(()=>b.remove(),950);then&&then()},1050)}
+function boom(i,then){const d=el(i);if(!d)return;const C=compOf(game.players[i].name)||{};play(i,'fuse',1150);setTimeout(()=>{const b=document.createElement('div');b.className='boom';b.textContent=C.dead||'💥';d.appendChild(b);vibrate(40);setTimeout(()=>b.remove(),950);then&&then()},1050)}
 
 /* Réactions aux points */
 const _cl=window.changeLife;
@@ -148,7 +189,7 @@ window.cdpCompModal=function(name,back){
   openModal(`<h3>Compagnon${name?' de '+esc(name):''}</h3>${window.cdpTabs?window.cdpTabs('Compagnon'):''}
     <p class="m">Un petit compagnon animé dans le coin de ton compteur. Il réagit quand tu perds ou gagnes des points, danse quand tu gagnes… et tu peux le toucher.</p>
     <button class="cmpick ${cur?'':'on'}" data-cp="">Aucun compagnon</button>
-    ${COMPS.map(c=>`<button class="cmpick ${cur&&cur.id===c.id?'on':''}" data-cp="${c.id}"><span class="pv"><img src="${c.body}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain"><img src="${c.head}" style="position:absolute;left:0;top:0;width:100%"></span><span><b>${esc(c.n)}</b><br><small style="color:var(--muted)">Respire, tremble, saute, danse… et explose.</small></span></button>`).join('')}
+    ${COMPS.map(c=>`<button class="cmpick ${cur&&cur.id===c.id?'on':''}" data-cp="${c.id}"><span class="pv" style="width:${c.wide?72:52}px"><img src="${c.body}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain">${c.head?`<img src="${c.head}" style="position:absolute;left:0;top:${Math.round((80-(c.wide?72:52)/c.ratio)/2)}px;width:100%">`:''}</span><span><b>${esc(c.n)}</b><br><small style="color:var(--muted)">${esc(c.d)} Touche-le et attends son « Joyeux Noël ! ».</small></span></button>`).join('')}
     <button class="btn ghost" id="cpNo">Fermer</button>`);
   if(window.cdpBindTabs&&name)window.cdpBindTabs(name,back);
   document.querySelectorAll('#modal [data-cp]').forEach(b=>b.onclick=()=>{

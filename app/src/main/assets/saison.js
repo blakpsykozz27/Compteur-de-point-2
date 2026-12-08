@@ -231,6 +231,7 @@ function zombieS(){const c=ctx();if(!c)return;const t=c.currentTime;
   r(t,1.15,112);r(t+1.35,1.3,98)}
 window.cdpCreeperBoom=creeper;
 const SNDF={'sl:creeper':creeper,'sw:vache':moo,'sw:cochon':oink,'sw:blaze':blazeS,'sl:ender':enderS,'sl:zombie':zombieS};
+window.cdpSeasonSnd=SNDF;
 const SND=window.CDP_SND;
 if(SND){[['sl','creeper','Creeper 💥'],['sw','vache','Meuh 🐮'],['sw','cochon','Groin 🐷'],['sw','blaze','Blaze 🔥'],['sl','ender','Enderman 🟣'],['sl','zombie','Zombie 🧟']].forEach(([k,id,n])=>{
   if(SND[k]&&!SND[k].some(x=>x.id===id))SND[k].push({id,n,f:SNDF[k+':'+id]})})}
