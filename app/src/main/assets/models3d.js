@@ -87,6 +87,10 @@ const css=document.createElement('style');css.textContent=`
 .cmp.blazeup .fl{animation:cmpGlow 2s ease-in-out}
 .cmp.blazeup .rt{animation-duration:.6s!important}
 .cmp.win .m3{animation:c3spin 1.6s linear infinite}
+/* tour sur lui-même en vraie 3D (au lieu du retournement à plat) */
+.cmp.is3d.spin .ci{animation:cmpJump .6s cubic-bezier(.3,.7,.4,1) 2}
+.cmp.is3d.spin .m3{animation:c3spin2 1.2s ease-in-out}
+@keyframes c3spin2{from{transform:rotateX(-14deg) rotateY(-38deg)}to{transform:rotateX(-14deg) rotateY(682deg)}}
 @keyframes c3spin{from{transform:rotateX(-14deg) rotateY(0)}to{transform:rotateX(-14deg) rotateY(360deg)}}
 /* éclairs blancs (touché, mèche, explosion) sur le calque .fl : la 3D reste intacte */
 .cmp.hurt .fl{animation:cmpFlash .5s steps(2)}

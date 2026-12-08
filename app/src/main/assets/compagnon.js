@@ -130,7 +130,7 @@ function mount(){
       inner.querySelectorAll('.cmp').forEach(x=>x.remove());
       if(!C)return;
       const h=size(inner,C),w=Math.round(h*(C.m3&&window.cdpModel3d?C.ratio3:C.ratio));
-      inner.insertAdjacentHTML('beforeend',`<div class="cmp ${ST[i]||''} ${C.wide?'wide':''} ${C.d3?'d3':''} c-${C.id}" data-cmp="${i}" style="width:${w}px;height:${h}px;font-size:${Math.round(h*.22)}px">
+      inner.insertAdjacentHTML('beforeend',`<div class="cmp ${ST[i]||''} ${C.wide?'wide':''} ${C.d3?'d3':''} ${C.m3&&window.cdpModel3d?'is3d':''} c-${C.id}" data-cmp="${i}" style="width:${w}px;height:${h}px;font-size:${Math.round(h*.22)}px">
         <div class="ci">${C.m3&&window.cdpModel3d?window.cdpModel3d(C.m3,h):C.d3?`<div class="ci3"><img class="cb" src="${C.body}" alt="">${C.layers.map(([src,z,cl])=>`<img class="ly ${cl}" src="${src}" alt="" style="transform:translateZ(${Math.round(z*h/170)}px)">`).join('')}<div class="shine" style="-webkit-mask-image:url(${C.body});mask-image:url(${C.body})"></div></div>`:`<img class="cb" src="${C.body}" alt="">${C.head?`<img class="ch" src="${C.head}" alt="">`:''}`}</div>${C.d3?'<div class="gs"></div>':''}<div class="fx"></div></div>`);
       const d=inner.querySelector('.cmp');
       d.addEventListener('click',e=>{e.stopPropagation();tapped(i,C)});
