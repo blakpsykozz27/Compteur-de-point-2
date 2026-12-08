@@ -14,28 +14,24 @@ const CPI={creeper:['Creeper de Noël','cmp_creeper_body.png'],zombie:['Zombie c
   cochon:['Cochon de Noël','cmp_cochon_body.png'],blaze:['Blaze givré','cmp_blaze_body.png'],ender:['Enderman Père Noël','cmp_ender_body.png']};
 const cp=id=>({kind:'cp',id,n:CPI[id][0],what:'Compagnon',img:CPI[id][1]});
 const av=(id,n,img)=>({kind:'av',id,n,what:'Avatar',img});
-const fz=v=>({kind:'fz',id:'fz'+v,v,n:v+' Flowzz',what:'Flowzz',ic:'🪙'});
+const fdr=(id,n)=>({kind:'fd',id,n,what:'Fond',img:'mc_fond_'+FIMG[id]+'.jpg'});
+const cdr=(id,n)=>({kind:'cd',id,n,what:'Cadre',img:'mc_cadre_'+FIMG[id]+'.jpg'});
+const snr=(id,n,what,ic)=>({kind:'sn',id,n,what,ic});
+/* Season pass : 30 niveaux, un objet par niveau ; des Flowzz en bonus tous les 5 niveaux */
 const REWARDS=[
-  av(AV_ID,'Creeper givré','saison_av.jpg'),fz(100),
-  {kind:'fd',id:FD_ID,n:'Village enneigé',what:'Fond',img:'saison_fond.jpg'},cp('creeper'),fz(150),
-  {kind:'cd',id:CD_ID,n:'Cadre givré',what:'Cadre',img:'saison_cadre.png'},
-  {kind:'sn',id:'sl:creeper',n:'Sss… BOUM !',what:'Son de défaite',ic:'💥'},fz(200),
-  av('mccool','Creeper cool','mc_av_cool.jpg'),cp('zombie'),fz(250),
-  av('mcvache','Renne meuh','mc_av_vache.jpg'),cp('vache'),fz(300),
-  av('mccochon','Cochon lutin','mc_av_cochon.jpg'),cp('cochon'),fz(400),
-  av('mcblaze','Blaze givré','mc_av_blaze.jpg'),cp('blaze'),cp('ender')];
+  av(AV_ID,'Creeper givré','saison_av.jpg'),{kind:'fd',id:FD_ID,n:'Village enneigé',what:'Fond',img:'saison_fond.jpg'},cp('creeper'),
+  {kind:'cd',id:CD_ID,n:'Cadre givré',what:'Cadre',img:'saison_cadre.png'},snr('sl:creeper','Sss… BOUM !','Son de défaite','💥'),
+  av('mccool','Creeper cool','mc_av_cool.jpg'),fdr('mccool','Creeper cool'),cdr('mccool','Creeper cool'),cp('zombie'),snr('sl:zombie','Grognement zombie','Son de défaite','🧟'),
+  av('mcvache','Renne meuh','mc_av_vache.jpg'),fdr('mcvache','Renne meuh'),cp('vache'),cdr('mcvache','Renne meuh'),snr('sw:vache','Meuuuh !','Son de victoire','🐮'),
+  av('mccochon','Cochon lutin','mc_av_cochon.jpg'),fdr('mccochon','Cochon lutin'),cp('cochon'),cdr('mccochon','Cochon lutin'),snr('sw:cochon','Groin groin','Son de victoire','🐷'),
+  av('mcblaze','Blaze givré','mc_av_blaze.jpg'),fdr('mcblaze','Blaze givré'),cp('blaze'),cdr('mcblaze','Blaze givré'),snr('sw:blaze','Souffle du Blaze','Son de victoire','🔥'),
+  av('mcender','Enderman Noël','mc_av_ender.jpg'),fdr('mcender','Enderman Noël'),cdr('mcender','Enderman Noël'),snr('sl:ender','Vwoop','Son de défaite','🟣'),cp('ender')];
 REWARDS.forEach((r,i)=>r.p=i);
-const PTITLE=REWARDS.map(r=>r.kind==='sn'||r.kind==='fz'||r.n.startsWith(r.what)?r.n:`${r.what} ${r.n}`);
-/* Boutique : ce qui n'est pas dans le pass s'achète avec les Flowzz */
-const SHOP=[
-  {kind:'av',id:'mcender',n:'Enderman Noël',what:'Avatar',img:'mc_av_ender.jpg',price:120},
-  ...MC.map(([id,n])=>({kind:'fd',id,n,what:'Fond',img:'mc_fond_'+FIMG[id]+'.jpg',price:100})),
-  ...MC.map(([id,n])=>({kind:'cd',id,n,what:'Cadre',img:'mc_cadre_'+FIMG[id]+'.jpg',price:150})),
-  {kind:'sn',id:'sw:vache',n:'Meuuuh !',what:'Son de victoire',ic:'🐮',price:60},
-  {kind:'sn',id:'sw:cochon',n:'Groin groin',what:'Son de victoire',ic:'🐷',price:60},
-  {kind:'sn',id:'sw:blaze',n:'Souffle du Blaze',what:'Son de victoire',ic:'🔥',price:60},
-  {kind:'sn',id:'sl:ender',n:'Vwoop',what:'Son de défaite',ic:'🟣',price:60},
-  {kind:'sn',id:'sl:zombie',n:'Grognement zombie',what:'Son de défaite',ic:'🧟',price:60}];
+const BONUS_FZ={4:100,9:150,14:200,19:250,24:300,29:400};
+REWARDS.forEach(r=>{if(BONUS_FZ[r.p])r.b=BONUS_FZ[r.p]});
+const PTITLE=REWARDS.map(r=>(r.kind==='sn'||r.n.startsWith(r.what)?r.n:`${r.what} ${r.n}`)+(r.b?` + ${r.b} Flowzz 🪙`:''));
+/* Boutique : vide pour l'instant (on la remplira plus tard) */
+const SHOP=[];
 SHOP.forEach(x=>x.key=x.kind+':'+x.id);
 const PALIERS=[
   [{ic:'🎲',n:'Premiers pas',d:'Jouer 1 partie',f:s=>[s.played,1]},
@@ -53,7 +49,7 @@ const PALIERS=[
 ];
 
 /* Paliers 5 et suivants : 2 défis chacun, un peu plus longs à chaque fois */
-const ODD=[['📅','days',3],['👥','multi',1],['📅','days',4],['🧭','tcgs',2],['📅','days',5],['👥','multi',2],['📅','days',6],['🧭','tcgs',3],['📅','days',7],['👥','multi',3]];
+const ODD=[['📅','days',3],['👥','multi',1],['📅','days',4],['🧭','tcgs',2],['📅','days',5],['👥','multi',2],['📅','days',6],['🧭','tcgs',3],['📅','days',7],['👥','multi',3],['📅','days',8],['🧭','tcgs',4],['📅','days',9],['👥','multi',4]];
 for(let k=0;PALIERS.length<REWARDS.length;k++){
   const P=12+k;let sec;
   if(k%2===0){const W=6+k/2;sec={ic:'🏆',n:'Victoires',d:`Gagner ${W} parties`,f:s=>[s.wins,W]}}
@@ -93,7 +89,7 @@ function tiers(name){
 /* Verrous lus par le menu des trophées (avatar / fond) */
 const SH_KEY='cdp_shop';
 const bought=name=>{const k=key(name);return k?(load(SH_KEY,{})[k]||[]):[]};
-const earned=name=>{const t=tiers(name);return REWARDS.filter(r=>r.kind==='fz'&&r.p<t).reduce((a,r)=>a+r.v,0)};
+const earned=name=>{const t=tiers(name);return REWARDS.filter(r=>r.b&&r.p<t).reduce((a,r)=>a+r.b,0)};
 const spent=name=>bought(name).reduce((a,kk)=>a+((SHOP.find(x=>x.key===kk)||{}).price||0),0);
 const wallet=name=>Math.max(0,earned(name)-spent(name));
 window.cdpFlowzz=wallet;
@@ -144,6 +140,7 @@ const css=document.createElement('style');css.textContent=`
 .sp-rw .im{height:64px;border-radius:9px;background:#0a1430 center/cover no-repeat;margin-bottom:5px}
 .sp-rw.cd .im,.sp-rw.cp .im{background-size:contain;background-color:#0e1a10}
 .sp-rw.fz .im{display:grid;place-items:center;font-size:34px;background:radial-gradient(circle,#ffd34d66,#2a1a04 70%)}
+.fzb{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:9px;background:#ffd34d26;border:1px solid #ffd34d66;color:#ffd34d;font-size:11px;font-weight:800}
 .fzbal{display:flex;align-items:center;gap:6px;padding:10px 12px;border-radius:12px;background:linear-gradient(90deg,#3a2a0a,#1a1408);border:1px solid #ffd34d55;margin-bottom:10px;font-size:15px}
 .fzbal b{color:#ffd34d;font-size:20px}.fzbal small{color:var(--muted);flex:1}.fzbal .spplay{margin:0}
 .shgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:6px}
@@ -285,12 +282,12 @@ function passModal(){
   if(!SEL){openModal(`<h3>${SEASON.ic} Season pass</h3><p class="m">Ajoute d'abord un joueur (dans une partie ou dans 🏆 Trophées).</p><button class="btn ghost" id="spX">Fermer</button>`);$('#spX').onclick=closeModal;return}
   const s=statsFor(SEL),t=tiers(SEL),test=(load(TEST_KEY,{})[key(SEL)]||0)>startOf(key(SEL));
   const all=PALIERS.flat(),nd=test?all.length:all.filter(c=>{const [v,g]=c.f(s);return v>=g}).length;
-  openModal(`<div class="sp-hero"><div><b>${SEASON.ic} Season pass · ${SEASON.n}</b><small>20 niveaux : avatars, compagnons, fond, cadre, son… et des Flowzz 🪙 à dépenser dans la boutique.</small></div></div>
+  openModal(`<div class="sp-hero"><div><b>${SEASON.ic} Season pass · ${SEASON.n}</b><small>30 niveaux : avatars, fonds, cadres, sons, compagnons… et des Flowzz 🪙 en bonus tous les 5 niveaux.</small></div></div>
     <div class="sp-pl">${L.map(n=>`<button data-pl="${esc(n)}" class="${key(n)===key(SEL)?'on':''}">${esc(n)}</button>`).join('')}</div>
     <div class="fzbal">🪙 <b>${wallet(SEL)}</b> Flowzz <small>pour ${esc(SEL)}</small><button class="spplay" id="spShop">🛒 Boutique</button></div>
     <div class="sp-bar"><i style="width:${Math.round(nd/all.length*100)}%"></i></div>
     <p class="m" style="margin:-6px 0 4px">${nd}/${all.length} défis réussis${test?' (mode test)':''} · les paliers se débloquent dans l'ordre. Seules les parties jouées depuis le début de la saison comptent.</p>
-    ${PALIERS.map((P,i)=>`<div class="sp-pa ${t>=i?'':'off'}">Palier ${i+1} · ${esc(PTITLE[i])} ${t>i?'✓':t<i?'🔒':''}</div><div class="sp-rws">${REWARDS.filter(r=>r.p===i).map(r=>`<div class="sp-rw ${r.kind} ${t>i?'ok':''}"><div class="im" style="${r.img?`background-image:url(${r.img})`:''}">${r.ic?r.ic:''}</div>${t>i?'':'<span class="lk">🔒</span>'}<b>${esc(r.n)}</b><small>${r.what}</small>${r.kind==='sn'?`<button class="spplay" data-play="${r.id}">▶ Écouter</button>`:''}</div>`).join('')}</div>`+P.map(c=>{const [v,g]=c.f(s),ok=test||v>=g;
+    ${PALIERS.map((P,i)=>`<div class="sp-pa ${t>=i?'':'off'}">Palier ${i+1} · ${esc(PTITLE[i])} ${t>i?'✓':t<i?'🔒':''}</div><div class="sp-rws">${REWARDS.filter(r=>r.p===i).map(r=>`<div class="sp-rw ${r.kind} ${t>i?'ok':''}"><div class="im" style="${r.img?`background-image:url(${r.img})`:''}">${r.ic?r.ic:''}</div>${t>i?'':'<span class="lk">🔒</span>'}<b>${esc(r.n)}</b><small>${r.what}</small>${r.b?`<span class="fzb">+${r.b} 🪙</span>`:''}${r.kind==='sn'?`<button class="spplay" data-play="${r.id}">▶ Écouter</button>`:''}</div>`).join('')}</div>`+P.map(c=>{const [v,g]=c.f(s),ok=test||v>=g;
       return `<div class="sp-df ${ok?'ok':''}"><span class="ic">${c.ic}</span><span class="tx"><b>${esc(c.n)}${ok?' ✓':''}</b><small>${esc(c.d)}</small>${ok?'':`<span class="bar"><i style="width:${Math.min(100,v/g*100)}%"></i></span>`}</span><span class="n">${Math.min(ok?g:v,g)}/${g}</span></div>`}).join('')).join('')}
     ${t>=1?`<p class="m" style="margin-top:10px">Pour équiper une récompense : touche l'avatar de ${esc(SEL)} dans la configuration d'une partie, puis les onglets Avatar, Fond, Cadre ou Sons.</p>`:''}
     <button class="btn ghost" id="spTest">🧪 Tout débloquer pour ${esc(SEL)} (test)</button>
@@ -319,7 +316,8 @@ function shopModal(){
   openModal(`<h3>🛒 Boutique · ${SEASON.ic} ${SEASON.n}</h3><p class="m">Dépense tes Flowzz 🪙, gagnés dans le Season pass. Chaque joueur a son porte-monnaie.</p>
     <div class="sp-pl">${L.map(n=>`<button data-pl="${esc(n)}" class="${key(n)===key(SEL)?'on':''}">${esc(n)}</button>`).join('')}</div>
     <div class="fzbal">🪙 <b>${W}</b> Flowzz <small>pour ${esc(SEL)}</small><button class="spplay" id="shPass">${SEASON.ic} Season pass</button></div>
-    ${grp.map(([k,t])=>`<h2 style="margin:12px 0 6px">${t}</h2><div class="shgrid">${SHOP.filter(x=>x.kind===k).map(x=>{const own=B.includes(x.key);
+    ${SHOP.length?'':'<div class="note" style="text-align:center;padding:24px 8px;font-size:15px">🛒 La boutique est vide pour l\'instant.<br><small>De nouveaux objets arriveront bientôt. Garde tes Flowzz !</small></div>'}
+    ${grp.filter(([k])=>SHOP.some(x=>x.kind===k)).map(([k,t])=>`<h2 style="margin:12px 0 6px">${t}</h2><div class="shgrid">${SHOP.filter(x=>x.kind===k).map(x=>{const own=B.includes(x.key);
       return `<div class="shit ${x.kind} ${own?'own':''}"><div class="im" style="${x.img?`background-image:url(${x.img})`:''}">${x.ic||''}</div><b>${esc(x.n)}</b><small>${x.what}</small>${x.kind==='sn'?`<button class="spplay" data-play="${x.id}" style="margin:0 0 6px">▶ Écouter</button>`:''}
         <button class="shbuy ${own?'own':W<x.price?'off':''}" data-buy="${x.key}">${own?'✓ Possédé':`🪙 ${x.price}`}</button></div>`}).join('')}</div>`).join('')}
     <p class="m" style="margin-top:10px">Pour équiper un achat : touche l'avatar de ${esc(SEL)} dans la configuration d'une partie, puis l'onglet qui va bien.</p>
@@ -382,7 +380,7 @@ if(_rec)window.recordWin=function(){
   const names=(typeof game!=='undefined'&&game&&game.players)?game.players.map(p=>p.name):[],before={};
   names.forEach(n=>before[key(n)]=tiers(n));
   const r=_rec.apply(this,arguments);
-  try{names.forEach((n,j)=>{const now=tiers(n);for(let i=before[key(n)];i<now;i++){const RR=REWARDS.filter(r=>r.p===i),R={what:RR.map(r=>r.kind==='fz'?'Gain de':r.what).join(', '),n:PTITLE[i]};
+  try{names.forEach((n,j)=>{const now=tiers(n);for(let i=before[key(n)];i<now;i++){const RR=REWARDS.filter(r=>r.p===i),R={what:RR.map(r=>r.kind==='fz'?'Flowzz':r.what).join(', '),n:PTITLE[i]};
     setTimeout(()=>{vibrate(60);toast(`${SEASON.ic} Season pass · ${esc(n)} : palier ${i+1} !<br><small>${R.what} « ${esc(R.n)} » débloqué</small>`,3600)},1800+(j*3+i)*1200)}})}catch(e){}
   return r;
 };
