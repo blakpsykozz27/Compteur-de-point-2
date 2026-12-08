@@ -16,26 +16,19 @@ function playFile(f,btn){
 function refresh(){document.querySelectorAll('#modal [data-sbf]').forEach(b=>{const on=b.dataset.sbf===curId;b.classList.toggle('on',on);b.querySelector('i').textContent=on?'⏹':(FILES.find(f=>f.id===b.dataset.sbf)||{}).ic||'🎵'})}
 const css=document.createElement('style');css.textContent=`
 .sbgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
-.sbb{padding:12px 6px;border-radius:12px;background:var(--panel);border:2px solid transparent;color:inherit;font:inherit;font-size:13px;font-weight:700;line-height:1.2;text-align:center}
+.sbb{padding:12px 6px;border-radius:12px;background:#ffffff10;border:2px solid transparent;color:inherit;font:inherit;font-size:13px;font-weight:700;line-height:1.2;text-align:center}
 .sbb i{display:block;font-style:normal;font-size:24px;margin-bottom:4px}
 .sbb.on{border-color:var(--gold);background:#272114}
 .sbb:active{transform:scale(.95)}
 `;document.head.appendChild(css);
 function boardModal(){
-  const SN=window.CDP_SND||{},SP=window.cdpSeasonSnd||{};
-  const mc=[['sl:creeper','💥','Creeper'],['sw:vache','🐮','Meuh'],['sw:cochon','🐷','Groin'],['sw:blaze','🔥','Blaze'],['sl:ender','🟣','Enderman'],['sl:zombie','🧟','Zombie']].filter(x=>SP[x[0]]);
-  const grp={sd:'🔉 Points perdus',su:'🔊 Points gagnés',sw:'🏆 Victoire',sl:'💀 Défaite'};
-  openModal(`<h3>🎵 Table de sons</h3><p class="m">Touche un bouton pour jouer le son. Ils marchent même si les sons automatiques sont coupés.</p>
-    <h2 style="margin:6px 0">🎶 Musiques</h2>
-    ${FILES.length?`<div class="sbgrid">${FILES.map(f=>`<button class="sbb" data-sbf="${f.id}"><i>${f.ic||'🎵'}</i>${esc(f.n)}</button>`).join('')}</div>`:'<p class="note" style="margin:0 0 8px">Aucune musique pour l\'instant.</p>'}
-    ${mc.length?`<h2 style="margin:10px 0 6px">⛏️ Minecraft</h2><div class="sbgrid">${mc.map(([k,ic,n])=>`<button class="sbb" data-sbs="${k}"><i>${ic}</i>${n}</button>`).join('')}</div>`:''}
-    ${Object.keys(grp).filter(k=>SN[k]).map(k=>`<h2 style="margin:10px 0 6px">${grp[k]}</h2><div class="sbgrid">${SN[k].filter(x=>!mc.some(m=>m[0]===k+':'+x.id)).map(x=>`<button class="sbb" data-sbk="${k}" data-sbi="${x.id}"><i>▶</i>${esc(x.n)}</button>`).join('')}</div>`).join('')}
-    <button class="btn ghost" id="sbStop">⏹ Arrêter la musique</button>
+  openModal(`<h3>🎵 Table de sons</h3><p class="m">Touche un son pour le lancer, retouche-le pour l'arrêter. Ils marchent même si les sons automatiques sont coupés.</p>
+    
+    ${FILES.length?`<div class="sbgrid">${FILES.map(f=>`<button class="sbb" data-sbf="${f.id}"><i>${f.ic||'🎵'}</i>${esc(f.n)}</button>`).join('')}</div>`:'<p class="note" style="margin:0 0 8px">Aucun son pour l\'instant.</p>'}
+    <button class="btn ghost" id="sbStop">⏹ Arrêter le son</button>
     <button class="btn ghost" id="sbX">Fermer</button>`);
   refresh();
   document.querySelectorAll('#modal [data-sbf]').forEach(b=>b.onclick=()=>{const f=FILES.find(x=>x.id===b.dataset.sbf);if(f)playFile(f,b)});
-  document.querySelectorAll('#modal [data-sbs]').forEach(b=>b.onclick=()=>{const f=SP[b.dataset.sbs];if(f)try{f()}catch(e){}});
-  document.querySelectorAll('#modal [data-sbk]').forEach(b=>b.onclick=()=>{const x=(SN[b.dataset.sbk]||[]).find(y=>y.id===b.dataset.sbi);if(x)try{x.f()}catch(e){}});
   $('#sbStop').onclick=()=>{stopFile();refresh()};
   $('#sbX').onclick=closeModal;
 }
