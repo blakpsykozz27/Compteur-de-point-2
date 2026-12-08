@@ -79,11 +79,11 @@ function cochon(u){
   const elfHat=box({u,w:9,h:2,d:9,x:0,y:-1,z:0,t:six('pzb',9,2,9,P.red,{f:zig,b:zig,s:zig})})
     +box({u,w:7,h:3,d:7,x:0,y:-3.5,z:0,t:six('pea',7,3,7,P.elf)})+box({u,w:5,h:3,d:5,x:.8,y:-6,z:-.4,rz:14,t:six('peb',5,3,5,P.elf)})
     +box({u,w:3,h:3,d:3,x:2.8,y:-7.6,z:-.8,rz:34,t:six('pec',3,3,3,P.elf)})+box({u,w:2.2,h:2.2,d:2.2,x:5,y:-6.8,z:-1,rz:20,t:six('pbl',2,2,2,P.gold)});
-  const headG=grp('head',0,-13*u,10*u,box({u,w:8,h:8,d:8,x:0,y:0,z:0,t:head})+box({u,w:4,h:3,d:1,x:0,y:1.5,z:4.5,t:snout})+grp('hat',0,-4*u,0,elfHat));
+  const headG=grp('head',0,-14.5*u,11*u,box({u,w:8,h:8,d:8,x:0,y:0,z:0,t:head})+box({u,w:4,h:3,d:1,x:0,y:1.5,z:4.5,t:snout})+grp('hat',0,-4*u,0,elfHat),' scale3d(1.45,1.45,1.45)');
   const tunic=box({u,w:11,h:6,d:9,x:0,y:-11,z:3.5,t:six('ptu',11,6,9,P.elf,{f:(px,w,h)=>{for(let x=0;x<w;x++)px(x,h-1,pick(P.red))},s:(px,w,h)=>{for(let x=0;x<w;x++)px(x,h-1,pick(P.red))}})})
-    +box({u,w:11.4,h:1.2,d:9.4,x:0,y:-9,z:3.5,t:six('pbe',11,1,9,P.brown)})+box({u,w:2.4,h:2,d:.5,x:0,y:-9,z:8.3,t:six('pbk',2,2,1,P.gold)})
+    +box({u,w:11.4,h:1.2,d:9.4,x:0,y:-9,z:3.5,t:six('pbe',11,1,9,P.brown)})
     +box({u,w:11.6,h:1.6,d:9.6,x:0,y:-14.2,z:3.5,t:six('pco',11,2,9,P.red,{f:zig,s:zig})})
-    +[-4,0,4].map(x=>box({u,w:1.4,h:1.4,d:1.4,x,y:-13,z:8.4,t:six('pbe'+x,1,1,1,P.gold)})).join('');
+    +[-4,4].map(x=>box({u,w:1.4,h:1.4,d:1.4,x,y:-13,z:8.4,t:six('pbe'+x,1,1,1,P.gold)})).join('');
   const tail=box({u,w:1.5,h:1.5,d:1.5,x:0,y:-11,z:-8.6,t:six('pta',2,2,2,P.pigd)});
   return `<b class="m3">${legs}${box({u,w:10,h:8,d:16,x:0,y:-10,z:0,t:six('pb',10,8,16,P.pig)})}${tunic}${tail}${headG}</b>`;
 }
@@ -176,7 +176,7 @@ function chat(u){
   return `<b class="m3">${haunch}${hfeet}${torso}${legs}${collar}${bag}${tail}${headG}</b>`;
 }
 Object.assign(MODELS,{
-  zombie:{units:45,ground:0,build:zombie},ender:{units:62,ground:0,build:ender},cochon:{units:32,ground:0,build:cochon},
+  zombie:{units:45,ground:0,build:zombie},ender:{units:62,ground:0,build:ender},cochon:{units:38,ground:0,build:cochon},
   vache:{units:48,ground:0,build:vache},blaze:{units:36,ground:0,build:blaze},chat:{units:22.5,ground:0,build:chat}
 });
 const css=document.createElement('style');css.textContent=`
