@@ -21,11 +21,11 @@ const COMPS=[
    tap:['…','Ne me regarde pas !','Un cadeau pour toi ?','Vwoop… Joyeux Noël !'],sp:'tp'},
   {id:'zombie',n:'Zombie cool',head:'cmp_zombie_head.png',body:'cmp_zombie_body.png',ratio:242/360,dead:'💨',d:'Avance en titubant et grogne.',
    tap:['Grrr…','Uuuuh…','Trop cool pour toi.','Grraaah… Joyeux Noël !'],sp:'shamble'},
-  {id:'chat',n:'Chat sauveteur',body:'cmp_chat_body.png',ratio:302/360,dead:'💨',d:'Accourt en sifflant dans son sifflet.',
+  {id:'chat',n:'Chat sauveteur',body:'cmp_chat_body.png',ratio:300/360,dead:'💨',d:'Accourt en sifflant dans son sifflet.',
    tap:['Miaou ?','Prrrr…','Besoin d\'aide ?','Miaou ! J\'arrive à la rescousse !'],sp:'whistle'},
-  {id:'pika',n:'Détective jaune',body:'cmp_pika_body.png',ratio:350/360,dead:'💨',d:'Mène l\'enquête… et lâche un éclair.',
+  {id:'pika',n:'Détective jaune',body:'cmp_pika_body.png',ratio:355/360,dead:'💨',d:'Mène l\'enquête… et lâche un éclair.',
    tap:['Pika ?','Hmm… suspect.','Je mène l\'enquête.','Pika ! J\'ai trouvé un indice !'],sp:'zap'},
-  {id:'briar',n:'Briar',body:'cmp_briar_body.png',ratio:222/360,dead:'🍂',d:'Appelle les ronces et la forêt.',
+  {id:'briar',n:'Briar',body:'cmp_briar_body.png',ratio:221/360,dead:'🍂',d:'Appelle les ronces et la forêt.',
    tap:['…','La forêt m\'écoute.','Ne touche pas à mes ronces.','Les racines me répondent !'],sp:'nature'}
 ];
 const LIFE={magic:1,fab:1,sw:1,ygo:1};
