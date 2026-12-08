@@ -11,15 +11,15 @@ const KEY='cdp_compagnon';
 const COMPS=[
   {id:'creeper',n:'Creeper de Noël',head:'cmp_creeper_head.png',body:'cmp_creeper_body.png',ratio:237/360,m3:'creeper',ratio3:.7,dead:'💥',d:'Siffle, gonfle… et explose.',
    tap:['Sss…','Sssss ?','Pas touche !','Sssss… Joyeux Noël !'],sp:'explode',hiss:true},
-  {id:'vache',n:'Renne meuh',body:'cmp_vache_body.png',ratio:258/360,dead:'💨',d:'Saute en faisant sonner sa clochette.',
+  {id:'vache',m3:'vache',ratio3:0.82,n:'Renne meuh',body:'cmp_vache_body.png',ratio:258/360,dead:'💨',d:'Saute en faisant sonner sa clochette.',
    tap:['Meuh ?','Meuh meuh !','Tu veux du lait ?','Meuuuh… Joyeux Noël !'],sp:'moo'},
-  {id:'cochon',n:'Cochon de Noël',body:'cmp_cochon_body.png',ratio:398/360,wide:1,dead:'💨',d:'Tourne sur lui-même, tout content.',
+  {id:'cochon',m3:'cochon',ratio3:1.05,n:'Cochon de Noël',body:'cmp_cochon_body.png',ratio:398/360,wide:1,dead:'💨',d:'Tourne sur lui-même, tout content.',
    tap:['Groin ?','Groin groin !','Tu as une carotte ?','Groin groin… Joyeux Noël !'],sp:'oink'},
-  {id:'blaze',n:'Blaze givré',body:'cmp_blaze_body.png',ratio:341/360,dead:'💨',d:'S\'embrase dans une gerbe de flammes.',
+  {id:'blaze',m3:'blaze',ratio3:0.85,n:'Blaze givré',body:'cmp_blaze_body.png',ratio:341/360,dead:'💨',d:'S\'embrase dans une gerbe de flammes.',
    tap:['Fsshh…','Attention, ça brûle !','Même givré, je chauffe.','Fshhh… Joyeux Noël !'],sp:'fire'},
-  {id:'ender',n:'Enderman Père Noël',head:'cmp_ender_head.png',body:'cmp_ender_body.png',ratio:232/360,dead:'💨',d:'Se téléporte dans l\'autre coin.',
+  {id:'ender',m3:'ender',ratio3:0.42,n:'Enderman Père Noël',head:'cmp_ender_head.png',body:'cmp_ender_body.png',ratio:232/360,dead:'💨',d:'Se téléporte dans l\'autre coin.',
    tap:['…','Ne me regarde pas !','Un cadeau pour toi ?','Vwoop… Joyeux Noël !'],sp:'tp'},
-  {id:'zombie',n:'Zombie cool',head:'cmp_zombie_head.png',body:'cmp_zombie_body.png',ratio:242/360,dead:'💨',d:'Avance en titubant et grogne.',
+  {id:'zombie',m3:'zombie',ratio3:0.6,n:'Zombie cool',head:'cmp_zombie_head.png',body:'cmp_zombie_body.png',ratio:242/360,dead:'💨',d:'Avance en titubant et grogne.',
    tap:['Grrr…','Uuuuh…','Trop cool pour toi.','Grraaah… Joyeux Noël !'],sp:'shamble'},
   {id:'chat',n:'Chat sauveteur',body:'cmp_chat_body.png',ratio:300/360,dead:'💨',d:'Accourt en sifflant dans son sifflet.',
    tap:['Miaou ?','Prrrr…','Besoin d\'aide ?','Miaou ! J\'arrive à la rescousse !'],sp:'whistle'},
@@ -123,7 +123,7 @@ const css=document.createElement('style');css.textContent=`
 /* État de chaque compagnon pendant la partie (ko, victoire…) */
 let G=null,ST={};
 function el(i){return document.querySelector(`#board .cell[data-p="${i}"] .inner .cmp`)}
-function size(inner,C){const W=inner.offsetWidth,H=inner.offsetHeight;return Math.round(Math.min(H<300?H*.32:H*.3,W*(C.wide?.3:.25)/C.ratio))}
+function size(inner,C){const W=inner.offsetWidth,H=inner.offsetHeight,r=C.m3&&window.cdpModel3d?C.ratio3:C.ratio;return Math.round(Math.min(H<300?H*.32:H*.3,W*(C.wide?.3:.25)/r))}
 function mount(){
   if(typeof game==='undefined'||!game||!game.players)return;
   if(G!==game){G=game;ST={}}

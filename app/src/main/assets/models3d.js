@@ -29,7 +29,7 @@ const FLAKE=(px,w,h)=>{const cx=Math.floor(w/2),cy=Math.floor(h/2);[[0,0],[1,0],
 
 /* ---------- Pavé 3D : 6 faces ---------- */
 function box(o){/* o:{w,h,d,x,y,z,rx,ry,rz,t:{f,b,l,r,u,dn},cls} en unités pixel Minecraft */
-  const u=o.u,W=o.w*u,H=o.h*u,D=o.d*u,f=(t,ww,hh,tr,extra)=>`<i class="fc ${extra||''}" style="width:${ww}px;height:${hh}px;left:${(W-ww)/2}px;top:${(H-hh)/2}px;transform:${tr};background-image:url(${t})"></i>`;
+  const u=o.u,W=o.w*u,H=o.h*u,D=o.d*u,f=(t,ww,hh,tr,extra)=>`<i class="fc ${extra||''}" style="width:${ww}px;height:${hh}px;left:${(W-ww)/2}px;top:${(H-hh)/2}px;transform:${tr};${t[0]==='#'?'background:'+t:'background-image:url('+t+')'}"></i>`;
   const T=o.t;
   return `<b class="bx ${o.cls||''}" style="width:${W}px;height:${H}px;margin:${-H/2}px 0 0 ${-W/2}px;transform:translate3d(${o.x*u}px,${o.y*u}px,${o.z*u}px) rotateX(${o.rx||0}deg) rotateY(${o.ry||0}deg) rotateZ(${o.rz||0}deg)${o.origin?';transform-origin:'+o.origin:''}">
     ${f(T.f,W,H,`translateZ(${D/2}px)`,'sf')}${f(T.b||T.f,W,H,`rotateY(180deg) translateZ(${D/2}px)`,'sb')}
@@ -58,9 +58,12 @@ function creeper(u){
   const bodyB=box({u,w:8,h:12,d:4,x:0,y:0,z:0,t:body});
   return `<b class="m3">${bodyB}${scarf}${legs}${headG}</b>`;
 }
+const MODELS={creeper:{units:37,ground:12,build:creeper}};
+window.CDP_M3={MODELS,box,tex,skin,red,white,pick,rnd,FLAKE,GREENS,RED,WHITE};
 window.cdpModel3d=function(kind,h){
-  const u=h/37;
-  return `<div class="fl"><div class="scn"><div class="sp3">${creeper(u)}</div></div></div><div class="gs3"></div>`;
+  const M=MODELS[kind];if(!M)return '';
+  const u=h/M.units,top=(h*.96-M.ground*u)/h*100;
+  return `<div class="fl"><div class="scn"><div class="sp3 m3-${kind}" style="top:${top}%">${M.build(u)}</div></div></div><div class="gs3"></div>`;
 };
 const css=document.createElement('style');css.textContent=`
 .cmp .fl{position:absolute;inset:0}
@@ -75,12 +78,14 @@ const css=document.createElement('style');css.textContent=`
 .cmp .m3 .hat{animation:c3hat 4.5s ease-in-out infinite}
 .cmp .gs3{position:absolute;left:18%;right:18%;bottom:1%;height:8%;border-radius:50%;background:radial-gradient(#000b,transparent 70%);pointer-events:none}
 @keyframes c3turn{0%,100%{transform:rotateX(-14deg) rotateY(-38deg)}50%{transform:rotateX(-14deg) rotateY(38deg)}}
-@keyframes c3head{0%,100%{transform:translate3d(0,var(--hy,0),0) rotateY(0)}30%{transform:translate3d(0,var(--hy,0),0) rotateY(22deg)}70%{transform:translate3d(0,var(--hy,0),0) rotateY(-18deg) rotateX(4deg)}}
+@keyframes c3head{0%,100%{rotate:y 0deg}30%{rotate:y 22deg}70%{rotate:y -18deg}}
 @keyframes c3hat{0%,100%{rotate:0deg}50%{rotate:0 0 1 4deg}}
 @keyframes c3leg{0%,100%{rotate:1 0 0 26deg}50%{rotate:1 0 0 -26deg}}
 /* les pattes marchent quand il bouge */
-.cmp.walk .lg0,.cmp.walk .lg3,.cmp.win .lg0,.cmp.win .lg3,.cmp.tap .lg0,.cmp.tap .lg3,.cmp.heal .lg0,.cmp.heal .lg3{animation:c3leg .45s ease-in-out infinite}
-.cmp.walk .lg1,.cmp.walk .lg2,.cmp.win .lg1,.cmp.win .lg2,.cmp.tap .lg1,.cmp.tap .lg2,.cmp.heal .lg1,.cmp.heal .lg2{animation:c3leg .45s ease-in-out infinite reverse}
+.cmp:is(.walk,.win,.tap,.heal,.hop2,.spin) :is(.lg0,.lg3,.am1){animation:c3leg .45s ease-in-out infinite}
+.cmp:is(.walk,.win,.tap,.heal,.hop2,.spin) :is(.lg1,.lg2,.am0){animation:c3leg .45s ease-in-out infinite reverse}
+.cmp.blazeup .fl{animation:cmpGlow 2s ease-in-out}
+.cmp.blazeup .rt{animation-duration:.6s!important}
 .cmp.win .m3{animation:c3spin 1.6s linear infinite}
 @keyframes c3spin{from{transform:rotateX(-14deg) rotateY(0)}to{transform:rotateX(-14deg) rotateY(360deg)}}
 /* éclairs blancs (touché, mèche, explosion) sur le calque .fl : la 3D reste intacte */
@@ -90,6 +95,6 @@ const css=document.createElement('style');css.textContent=`
 .cmp.sad .fl{filter:grayscale(.55) brightness(.8)}
 .cmp.ko .fl{filter:grayscale(.7) brightness(.75)}
 .cmp.sad .m3,.cmp.ko .m3{animation:none;transform:rotateX(-14deg) rotateY(-20deg)}
-.cmp.sad .m3 .head{animation:none;transform:translate3d(0,var(--hy,0),0) rotateX(-18deg)}
+.cmp.sad .m3 .head{animation:none;rotate:x -18deg}
 `;document.head.appendChild(css);
 })();
