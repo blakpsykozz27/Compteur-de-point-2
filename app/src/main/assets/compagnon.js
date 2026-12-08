@@ -23,7 +23,7 @@ const COMPS=[
    tap:['Grrr…','Uuuuh…','Trop cool pour toi.','Grraaah… Joyeux Noël !'],sp:'shamble'},
   {id:'chat',prev:'cmp_chat_prev3d.png',m3:'chat',ratio3:.9,n:'Chat sauveteur',body:'cmp_chat_prev3d.png',ratio:201/300,dead:'💨',d:'Accourt en sifflant dans son sifflet.',
    tap:['Miaou ?','Prrrr…','Besoin d\'aide ?','Miaou ! J\'arrive à la rescousse !'],sp:'whistle'},
-  {id:'dragon',prev:'cmp_dragon_prev3d.png',m3:'dragon',ratio3:1.1,wide:1,n:'Dragon rouge',body:'cmp_dragon_prev3d.png',ratio:1.1,dead:'💨',d:'Bat des ailes… et crache du feu.',
+  {id:'dragon',fly:1,prev:'cmp_dragon_prev3d.png',m3:'dragon',ratio3:1.1,wide:1,n:'Dragon rouge',body:'cmp_dragon_prev3d.png',ratio:1.1,dead:'💨',d:'Bat des ailes et crache du feu. Touche-le 3 fois de suite : il s\'envole !',
    tap:['Grrr…','Rrrooaar !','Mon trésor, n\'y touche pas.','ROOAAR… Joyeux Noël !'],sp:'dragonfire'}
 ];
 const LIFE={magic:1,fab:1,sw:1,ygo:1};
@@ -151,6 +151,8 @@ function hiss(){if(!load('cdp_sound_on',true))return;try{AC=AC||new (window.Audi
   const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type='bandpass';f.frequency.setValueAtTime(3500,t);f.frequency.linearRampToValueAtTime(5000,t+.6);f.Q.value=.9;
   g.gain.setValueAtTime(.01,t);g.gain.exponentialRampToValueAtTime(.25,t+.5);g.gain.exponentialRampToValueAtTime(.0001,t+.7);s.connect(f).connect(g).connect(c.destination);s.start(t)}catch(e){}}
 function tapped(i,C){if(ST[i]==='ko')return;const d=el(i);if(d&&(d.classList.contains('xpl')||d.classList.contains('xpl0')))return;
+  /* le dragon s'envole si on le touche 3 fois de suite */
+  if(C.fly&&d){const now=Date.now();d._taps=(d._taps||[]).filter(t=>now-t<1800);d._taps.push(now);if(d._taps.length>=3){d._taps=[];fly(i);return}}
   const line=C.tap[Math.floor(Math.random()*C.tap.length)];vibrate(6);bubble(i,line);
   if(line===C.tap[C.tap.length-1]&&SP[C.sp]){SP[C.sp](i,C);return}
   play(i,'tap',520);if(C.hiss)hiss()}
@@ -165,6 +167,15 @@ function sfx(k){if(!load('cdp_sound_on',true))return;try{AC=AC||new (window.Audi
 }catch(e){}}
 const snd=k=>{if(!load('cdp_sound_on',true))return;const f=(window.cdpSeasonSnd||{})[k];if(f)try{f()}catch(e){}};
 function busy(i,ms){const d=el(i);if(!d)return null;d.classList.add('xpl0');setTimeout(()=>{const x=el(i);if(x)x.classList.remove('xpl0')},ms);return d}
+/* Vol du dragon : décolle, fait le tour du compteur en battant des ailes, puis se repose */
+function fly(i){const d=busy(i,5400);if(!d)return;const inner=d.closest('.inner');if(!inner)return;
+  const W=inner.offsetWidth-d.offsetWidth,H=inner.offsetHeight-d.offsetHeight;
+  bubble(i,'Rrrooaar ! Je m\'envole !');sfx('roar');d.classList.add('flying');
+  d.animate([{transform:'translate(0,0)'},{transform:`translate(${-W*.08}px,${-H*.02}px) scale(1.05)`,offset:.1},{transform:`translate(${-W*.55}px,${H*.12}px) scale(1.15)`,offset:.32},
+    {transform:`translate(${-W*.9}px,${H*.45}px) scale(1.2)`,offset:.48},{transform:`translate(${-W*.6}px,${H*.8}px) scale(1.1)`,offset:.62},
+    {transform:`translate(${-W*.2}px,${H*.55}px) scale(1.05)`,offset:.8},{transform:`translate(0,${H*.12}px)`,offset:.92},{transform:'translate(0,0)'}],{duration:5000,easing:'ease-in-out'});
+  for(let k=1;k<5;k++)setTimeout(()=>fx(i,['💨','✨'],2),k*900);
+  setTimeout(()=>{const x=el(i);if(x){x.classList.remove('flying');play(i,'heal',680)}},5000)}
 const SP={
   explode:i=>explode(i),
   moo:i=>{if(!busy(i,1900))return;snd('sw:vache');play(i,'hop2',1500);fx(i,['🔔','🎶','🔔','❄️'],8)},

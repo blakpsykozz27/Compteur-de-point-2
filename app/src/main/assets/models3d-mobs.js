@@ -251,6 +251,15 @@ const css=document.createElement('style');css.textContent=`
 .cmp.breath .m3{animation:none;transform:rotateX(-12deg) rotateY(-75deg);transition:transform .35s ease-out}
 @keyframes c3fire{0%{scale:0}12%{scale:1}35%{scale:1.15 .9 1}55%{scale:.95 1.1 1.05}80%{scale:1.15}100%{scale:0}}
 .cmp .m3 .flm .fc{filter:brightness(1.3)!important}
+.cmp.flying .m3{animation:c3fly 5s ease-in-out}
+.cmp.flying .m3 .wing{animation-duration:.38s}
+.cmp.flying .m3 .leg{animation:none;rotate:x 55deg}
+.cmp.flying .m3 .head{animation:none}
+.cmp.flying .gs3{opacity:0;transition:opacity .3s}
+.cmp.flying .ci{animation:none}
+@keyframes c3fly{0%{transform:rotateX(-14deg) rotateY(-38deg)}10%{transform:rotateX(-20deg) rotateY(-80deg) rotateZ(6deg)}32%{transform:rotateX(-16deg) rotateY(-100deg) rotateZ(-14deg)}
+  48%{transform:rotateX(-10deg) rotateY(-160deg) rotateZ(-18deg)}62%{transform:rotateX(-12deg) rotateY(-260deg) rotateZ(-12deg)}80%{transform:rotateX(-16deg) rotateY(-300deg) rotateZ(10deg)}
+  92%{transform:rotateX(-14deg) rotateY(-340deg)}100%{transform:rotateX(-14deg) rotateY(-398deg)}}
 .cmp .m3 .tail3{animation:c3tail 1.6s ease-in-out infinite;transform-origin:0 100%}
 @keyframes c3tail{0%,100%{rotate:z -10deg}50%{rotate:z 14deg}}
 `;document.head.appendChild(css);
