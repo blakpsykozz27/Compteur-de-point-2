@@ -33,6 +33,7 @@ const PTITLE=REWARDS.map(r=>(r.kind==='sn'||r.n.startsWith(r.what)?r.n:`${r.what
 /* Boutique : vide pour l'instant (on la remplira plus tard) */
 const SHOP=[
   {kind:'cp',id:'chat',n:'Chat sauveteur',what:'Compagnon',img:'cmp_chat_prev3d.png',price:250},
+  {kind:'cp',id:'dragon',n:'Dragon rouge',what:'Compagnon',img:'cmp_dragon_prev3d.png',price:500},
   {kind:'tb',id:'epique',n:'Épopée',what:'Table de sons',ic:'⚔️',src:'sons/epique.mp3',grad:'linear-gradient(160deg,#5a1a1a,#1a0a2a 60%,#000)',price:100},
   {kind:'tb',id:'noel',n:'Clochettes de Noël',what:'Table de sons',ic:'🎄',src:'sons/noel.mp3',grad:'linear-gradient(160deg,#1a5a2a,#7a1a1a)',price:100},
   {kind:'tb',id:'mignon',n:'Boîte à musique',what:'Table de sons',ic:'🧚',src:'sons/mignon.mp3',grad:'linear-gradient(160deg,#ffb3d9,#8a6aff)',price:100}];

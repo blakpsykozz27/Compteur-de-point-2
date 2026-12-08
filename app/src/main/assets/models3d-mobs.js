@@ -175,9 +175,54 @@ function chat(u){
   const tail=`<b class="grp tail3" style="transform:translate3d(${-2.2*u}px,${-1.4*u}px,${-3.4*u}px)">${box({u,w:1.8,h:4,d:1.8,x:-1,y:-1.2,z:0,rz:30,t:{f:tT('ct3'),b:tT('ct3'),r:tT('ct3'),l:tT('ct3'),u:'#7c7c84',dn:FUR}})+box({u,w:1.8,h:5,d:1.8,x:-2.6,y:-5,z:0,rz:6,t:{f:tT('ct4'),b:tT('ct4'),r:tT('ct4'),l:tT('ct4'),u:FUR,dn:FUR}})}</b>`;
   return `<b class="m3">${haunch}${hfeet}${torso}${legs}${collar}${bag}${tail}${headG}</b>`;
 }
+/* ---------- DRAGON ROUGE : écailles, ventre crème, ailes qui battent, cornes, queue enroulée, souffle de feu ---------- */
+function dragon(u){
+  const R=['#b8201c','#c42a20','#a81a18','#d0362a','#9c1614'],C=['#f0d2a0','#e8c48e','#f5dcb0'],H=['#3a2a1e','#4a3624','#2e2016'];
+  const scales=(k,w,h)=>tex(k,w,h,(px)=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++)px(x,y,((x+y*2)%4===0)?'#8a1210':pick(R))});
+  const sc=(k,w,h,d,belly)=>({f:scales(k+'f',w,h),b:scales(k+'b',w,h),r:scales(k+'r',d,h),l:scales(k+'l',d,h),u:scales(k+'u',w,d),dn:belly?noise(k+'d',w,d,C):scales(k+'d',w,d)});
+  const cream=(k,w,h,d)=>({f:noise(k+'f',w,h,C),b:noise(k+'b',w,h,C),r:noise(k+'r',d,h,C),l:noise(k+'l',d,h,C),u:noise(k+'u',w,d,C),dn:noise(k+'d',w,d,C)});
+  const horn=(k,w,h,d)=>({f:noise(k+'f',w,h,H),b:noise(k+'b',w,h,H),r:noise(k+'r',d,h,H),l:noise(k+'l',d,h,H),u:'#5a4630',dn:'#2a1c12'});
+  /* pattes : cuisse, jambe, pied griffu */
+  const claw=tex('dclaw',4,1,(px)=>{for(let x=0;x<4;x++)px(x,0,x%2?'#e8dcc0':'#2a1c12')});
+  const leg=(x,z,k,c)=>`<b class="grp leg ${c}" style="transform:translate3d(${x*u}px,${-8.7*u}px,${z*u}px)">`
+    +box({u,w:3,h:5,d:3.4,x:0,y:2.5,z:0,t:sc('dt'+k,3,5,3)})+box({u,w:2.2,h:3.8,d:2.4,x:0,y:6.3,z:.3,t:sc('ds'+k,2,4,2)})
+    +box({u,w:3,h:1,d:4,x:0,y:8.2,z:.9,t:{f:claw,b:'#8a1210',r:'#a81a18',l:'#a81a18',u:'#b8201c',dn:'#2a1c12'}})+`</b>`;
+  const legs=leg(-3,4.5,'a','lg0')+leg(3,4.5,'b','lg1')+leg(-3.2,-4,'c','lg2')+leg(3.2,-4,'d','lg3');
+  /* corps, poitrail, ventre */
+  const body=box({u,w:7,h:6.4,d:12,x:0,y:-10.2,z:0,t:sc('dbo',7,6,12,true)})+box({u,w:5,h:.8,d:10,x:0,y:-6.9,z:.5,t:cream('dbe',5,1,10)})
+    +box({u,w:6,h:6.4,d:4,x:0,y:-11.4,z:6.6,t:{...sc('dch',6,6,4),f:noise('dchf',6,6,C)}});
+  /* cou (3 segments qui montent vers l'avant) */
+  const neck=box({u,w:4.2,h:4.4,d:4,x:0,y:-15,z:8.6,rx:-22,t:{...sc('dn1',4,4,4),f:noise('dn1f',4,4,C)}})
+    +box({u,w:3.8,h:4,d:3.6,x:0,y:-18.4,z:10,rx:-30,t:{...sc('dn2',4,4,4),f:noise('dn2f',4,4,C)}})
+    +box({u,w:3.6,h:3.6,d:3.4,x:0,y:-21.4,z:11.2,rx:-14,t:{...sc('dn3',4,4,3),f:noise('dn3f',4,4,C)}});
+  /* tête : crâne, museau, mâchoire, yeux jaunes, cornes, crête */
+  const eye=(px,w,h)=>{px(1,1,'#ffd23b');px(2,1,'#ffb000');px(1,2,'#1a0a04')};
+  const skull={f:scales('dskf',5,4),b:scales('dskb',5,4),r:scales('dskr',5,4).replace?tex('dskr2',5,4,(px)=>{for(let y=0;y<4;y++)for(let x=0;x<5;x++)px(x,y,pick(R));eye(px)}):'',l:tex('dskl2',5,4,(px)=>{for(let y=0;y<4;y++)for(let x=0;x<5;x++)px(x,y,pick(R));px(3,1,'#ffd23b');px(2,1,'#ffb000');px(3,2,'#1a0a04')}),u:scales('dsku',5,5),dn:noise('dskd',5,5,C)};
+  const snout={f:tex('dsnf',4,2,(px)=>{for(let y=0;y<2;y++)for(let x=0;x<4;x++)px(x,y,pick(R));px(0,0,'#3a0806');px(3,0,'#3a0806')}),b:'#a81a18',r:scales('dsnr',4,2),l:scales('dsnl',4,2),u:scales('dsnu',4,4),dn:'#8a1210'};
+  const teeth=tex('dteeth',4,1,(px)=>{for(let x=0;x<4;x++)px(x,0,x%2?'#fff6e0':'#e8dcc0')});
+  const jaw=box({u,w:3.4,h:1,d:3.8,x:0,y:2.3,z:3.4,t:{f:teeth,b:'#e8c48e',r:noise('djr',4,1,C),l:noise('djl',4,1,C),u:'#8a1210',dn:noise('djd',3,4,C)},cls:'jaw'});
+  const horns=[-1,1].map(s=>box({u,w:1,h:1,d:5.4,x:s*1.7,y:-2.6,z:-3.2,rx:28,ry:s*-12,t:horn('dh'+s,1,1,5)})+box({u,w:.8,h:.8,d:2.6,x:s*2.4,y:-1.2,z:-2.6,rx:14,ry:s*-30,t:horn('dh2'+s,1,1,3)})).join('');
+  const crest=[0,1,2].map(i=>box({u,w:.6,h:1.4,d:1,x:0,y:-2.6+i*.2,z:-1-i*1.4,rx:-20,t:horn('dcr'+i,1,1,1)})).join('');
+  const fire=`<b class="grp fire3" style="transform:translate3d(0,${1.6*u}px,${6.6*u}px)">${[0,1,2,3,4].map(i=>box({u,w:1.8+i*1.7,h:1.6+i*1.5,d:3,x:0,y:0,z:1.8+i*3.2,t:{f:i<2?'#fff2a0':'#ffb02e',b:'#ff7a1a',r:i<2?'#ffd23b':'#ff8a1a',l:i<2?'#ffd23b':'#ff8a1a',u:'#ffe46a',dn:'#ff6a10'},cls:'flm flm'+i})).join('')}</b>`;
+  const headG=grp('head',0,-24.4*u,12.8*u,box({u,w:5,h:4,d:5,x:0,y:0,z:0,t:skull})+box({u,w:3.8,h:2.2,d:4.2,x:0,y:.6,z:4.4,t:snout})+jaw+horns+crest+fire);
+  /* épines du dos */
+  const spikes=[6,3.6,1.2,-1.2,-3.6,-6].map((z,i)=>box({u,w:.7,h:1.6,d:1.4,x:0,y:-13.9,z,rx:-25,t:horn('dsp'+i,1,2,1)})).join('');
+  /* queue qui s'enroule */
+  const T=[[4,4,4,0,-9.4,-7.6,0],[3.4,3.4,3.4,0,-8.4,-10.8,0],[3,3,3,.8,-7.4,-13.4,-14],[2.6,2.6,2.6,2.4,-6.4,-15.4,-34],[2.2,2.2,2.2,4.4,-5.6,-16.6,-56],[1.8,1.8,1.8,6.4,-5,-17,-74]];
+  const tail=`<b class="grp tail3 dtail" style="transform:translate3d(0,0,0)">${T.map(([w,h,d,x,y,z,ry],i)=>box({u,w,h,d,x,y,z,ry,t:sc('dta'+i,Math.ceil(w),Math.ceil(h),Math.ceil(d))})+box({u,w:.6,h:1.2,d:1,x,y:y-h/2-.4,z,rx:-25,ry,t:horn('dts'+i,1,1,1)})).join('')
+    +box({u,w:2.6,h:.8,d:2.6,x:8,y:-4.8,z:-17,ry:-45,t:sc('dtip',3,1,3)})}</b>`;
+  /* ailes : os + membrane translucide qui battent */
+  const memb=tex('dmemb',24,18,(px,w,h)=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++){const edge=h-1-Math.floor(3*Math.abs(Math.sin(x*Math.PI/6)));if(y>edge)continue;
+      const t=y/h;px(x,y,t<.3?'#c42a20':t<.7?'#d8482a':'#e8702e')}
+    for(let x=0;x<w;x++){[0,6,12,18].forEach(c=>{const yy=Math.round((x-c)*.6);if(x>=c&&yy>=0&&yy<h-2)px(x,yy,'#7a1210')})}});
+  const wing=s=>`<b class="grp wing wg${s>0?'r':'l'}" style="transform:translate3d(${s*3.2*u}px,${-13.4*u}px,${3.4*u}px)">`
+    +box({u,w:12,h:.9,d:.9,x:s*6,y:-6,z:-1,rz:s*-28,t:sc('dwb'+s,12,1,1)})
+    +box({u,w:12,h:9,d:.25,x:s*6.4,y:-3.2,z:-1.6,rz:s*-14,ry:s*-12,t:{f:memb,b:memb,r:'#a81a18',l:'#a81a18',u:'#a81a18',dn:'#a81a18'},cls:'memb'})+`</b>`;
+  return `<b class="m3">${legs}${body}${spikes}${neck}${tail}${wing(-1)}${wing(1)}${headG}</b>`;
+}
 Object.assign(MODELS,{
   zombie:{units:45,ground:0,build:zombie},ender:{units:62,ground:0,build:ender},cochon:{units:38,ground:0,build:cochon},
-  vache:{units:48,ground:0,build:vache},blaze:{units:36,ground:0,build:blaze},chat:{units:22.5,ground:0,build:chat}
+  vache:{units:48,ground:0,build:vache},blaze:{units:36,ground:0,build:blaze},chat:{units:22.5,ground:0,build:chat},dragon:{units:34,ground:0,build:dragon}
 });
 const css=document.createElement('style');css.textContent=`
 .cmp .m3 .lite .fc{filter:brightness(1.25)!important}
@@ -191,6 +236,21 @@ const css=document.createElement('style');css.textContent=`
 @keyframes c3emb{0%{translate:0 0;opacity:1}100%{translate:0 var(--fall);opacity:0}}
 .cmp .m3 .ice .fc{filter:brightness(1.1) saturate(1.1)}
 .cmp .m3 .arm{transform-origin:50% 0}
+.cmp .m3 .wing{animation:c3flap 1.8s ease-in-out infinite}
+.cmp .m3 .wgr{animation-name:c3flapR}
+@keyframes c3flap{0%,100%{rotate:z 14deg}50%{rotate:z -22deg}}
+@keyframes c3flapR{0%,100%{rotate:z -14deg}50%{rotate:z 22deg}}
+.cmp .m3 .memb .fc{opacity:.93}
+.cmp .m3 .dtail{animation:c3dtail 3s ease-in-out infinite;transform-origin:0 0}
+@keyframes c3dtail{0%,100%{rotate:y -8deg}50%{rotate:y 8deg}}
+.cmp .m3 .fire3{scale:0}
+.cmp.breath .m3 .fire3{animation:c3fire 1.8s ease-out}
+.cmp.breath .m3 .jaw{rotate:x 28deg}
+.cmp.breath .m3 .head{animation:none;rotate:x -8deg}
+.cmp.breath .m3 .wing{animation-duration:.5s}
+.cmp.breath .m3{animation:none;transform:rotateX(-12deg) rotateY(-75deg);transition:transform .35s ease-out}
+@keyframes c3fire{0%{scale:0}12%{scale:1}35%{scale:1.15 .9 1}55%{scale:.95 1.1 1.05}80%{scale:1.15}100%{scale:0}}
+.cmp .m3 .flm .fc{filter:brightness(1.3)!important}
 .cmp .m3 .tail3{animation:c3tail 1.6s ease-in-out infinite;transform-origin:0 100%}
 @keyframes c3tail{0%,100%{rotate:z -10deg}50%{rotate:z 14deg}}
 `;document.head.appendChild(css);
