@@ -5,7 +5,9 @@
 (function(){
 "use strict";
 const L=window.CDP_M3;if(!L)return;
-const {MODELS,box,tex,pick,rnd,FLAKE,RED,WHITE}=L;
+const {MODELS,box,pick,rnd,FLAKE,RED,WHITE}=L;
+/* clés de textures préfixées : évite de récupérer celles du Creeper (même nom = même image en cache) */
+const tex=(k,w,h,draw)=>L.tex('mob_'+k,w,h,draw);
 /* ---------- textures ---------- */
 const noise=(key,w,h,pal,extra)=>tex(key,w,h,(px)=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++)px(x,y,pick(pal));extra&&extra(px,w,h)});
 const six=(k,w,h,d,pal,ex)=>({f:noise(k+'f',w,h,pal,ex&&ex.f),b:noise(k+'b',w,h,pal,ex&&ex.b),r:noise(k+'r',d,h,pal,ex&&ex.s),l:noise(k+'l',d,h,pal,ex&&ex.s),u:noise(k+'u',w,d,pal,ex&&ex.u),dn:noise(k+'d',w,d,pal,ex&&ex.dn)});
@@ -94,7 +96,8 @@ function vache(u){
   const leg=k=>six('cl'+k,4,12,4,P.cow,{f:(px,w,h)=>{patches(px,w,h-2);darkBottom(2)(px,w,h)},b:darkBottom(2),s:(px,w,h)=>{patches(px,w,h-2);darkBottom(2)(px,w,h)},dn:darkBottom(4)});
   const legs=[[-4,6,'lg0'],[4,6,'lg1'],[-4,-6,'lg2'],[4,-6,'lg3']].map(([x,z,c])=>box({u,w:4,h:12,d:4,x,y:-6,z,t:leg(c),cls:'leg '+c,origin:'50% 0'})).join('');
   const body=six('cb',12,10,18,P.cow,{f:patches,b:patches,s:patches});
-  const snow=box({u,w:12.4,h:1.2,d:18.4,x:0,y:-22.4,z:0,t:six('csn',12,1,18,P.white)});
+  const drip=(px,w,h)=>{for(let x=0;x<w;x++){const n=rnd()<.5?h:Math.floor(rnd()*h);for(let y=n;y<h;y++)px(x,y,'transparent')}};
+  const snow=box({u,w:12.4,h:1.2,d:18.4,x:0,y:-22.4,z:0,t:six('csn',12,1,18,P.white)})+[-1,1].map(sx=>box({u,w:.3,h:2.4,d:18.4,x:sx*6.2,y:-21.2,z:0,ry:0,t:{f:'transparent',b:'transparent',r:tex('cdr'+sx,18,3,(px,w,h)=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++)px(x,y,pick(P.white));drip(px,w,h)}),l:tex('cdl'+sx,18,3,(px,w,h)=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++)px(x,y,pick(P.white));drip(px,w,h)}),u:'transparent',dn:'transparent'}})).join('');
   const ant=s=>{const b=(w,h,d,x,y,z,k)=>box({u,w,h,d,x:s*x,y,z,t:six('ca'+k+s,w,h,d,P.brown)});
     const cap=(x,y,k)=>box({u,w:2.2,h:1,d:2.2,x:s*x,y,z:0,t:six('cc'+k+s,2,1,2,P.white)});
     const lan=(x,y)=>box({u,w:1.6,h:2.4,d:1.6,x:s*x,y,z:0,t:{f:'#ffcf4a',b:'#ffcf4a',r:'#ffb52a',l:'#ffb52a',u:'#3a2a1a',dn:'#3a2a1a'},cls:'lite'});
@@ -105,7 +108,7 @@ function vache(u){
     +[-1,1].map(s=>box({u,w:2,h:1.2,d:1,x:s*5,y:-2.6,z:0,t:six('cer'+s,2,1,1,P.cow)})).join('')+ant(-1)+ant(1)+holly);
   const plaid=(px,w,h)=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++)px(x,y,(x%3===0||y%3===0)?'#8a1018':pick(P.red))};
   const scarfC=box({u,w:10,h:3,d:5,x:0,y:-19.5,z:9.2,t:six('csc',10,3,5,P.red,{f:plaid,s:plaid,b:plaid})})
-    +box({u,w:3,h:8,d:1,x:2.2,y:-14.5,z:11.9,t:{f:tex('cst',3,8,(px)=>{plaid(px,3,8);FLAKE(px,3,8)}),b:'#8a1018',r:'#a31520',u:'#a31520'}})
+    +[-1,1].map(sx=>box({u,w:3,h:8,d:1,x:sx*2.6,y:-14.5,z:11.9,rz:sx*-4,t:{f:tex('cst'+sx,3,8,(px)=>{plaid(px,3,8);FLAKE(px,3,8);for(let x=0;x<3;x++)px(x,7,'#f2e8e0')}),b:'#8a1018',r:'#a31520',u:'#a31520'}})).join('')
     +box({u,w:2.6,h:2.6,d:2.2,x:-1.2,y:-16.4,z:12,t:six('cbl',3,3,2,P.gold)});
   return `<b class="m3">${legs}${box({u,w:12,h:10,d:18,x:0,y:-17,z:0,t:body})}${snow}${scarfC}${headG}</b>`;
 }

@@ -29,7 +29,7 @@ const FLAKE=(px,w,h)=>{const cx=Math.floor(w/2),cy=Math.floor(h/2);[[0,0],[1,0],
 
 /* ---------- Pavé 3D : 6 faces ---------- */
 function box(o){/* o:{w,h,d,x,y,z,rx,ry,rz,t:{f,b,l,r,u,dn},cls} en unités pixel Minecraft */
-  const u=o.u,W=o.w*u,H=o.h*u,D=o.d*u,f=(t,ww,hh,tr,extra)=>`<i class="fc ${extra||''}" style="width:${ww}px;height:${hh}px;left:${(W-ww)/2}px;top:${(H-hh)/2}px;transform:${tr};${t[0]==='#'?'background:'+t:'background-image:url('+t+')'}"></i>`;
+  const u=o.u,W=o.w*u,H=o.h*u,D=o.d*u,f=(t,ww,hh,tr,extra)=>`<i class="fc ${extra||''}" style="width:${ww}px;height:${hh}px;left:${(W-ww)/2}px;top:${(H-hh)/2}px;transform:${tr};${t[0]==='#'||t==='transparent'?'background:'+t:'background-image:url('+t+')'}"></i>`;
   const T=o.t;
   return `<b class="bx ${o.cls||''}" style="width:${W}px;height:${H}px;margin:${-H/2}px 0 0 ${-W/2}px;transform:translate3d(${o.x*u}px,${o.y*u}px,${o.z*u}px) rotateX(${o.rx||0}deg) rotateY(${o.ry||0}deg) rotateZ(${o.rz||0}deg)${o.origin?';transform-origin:'+o.origin:''}">
     ${f(T.f,W,H,`translateZ(${D/2}px)`,'sf')}${f(T.b||T.f,W,H,`rotateY(180deg) translateZ(${D/2}px)`,'sb')}
