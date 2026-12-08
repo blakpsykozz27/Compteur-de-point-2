@@ -20,7 +20,13 @@ const COMPS=[
   {id:'ender',n:'Enderman Père Noël',head:'cmp_ender_head.png',body:'cmp_ender_body.png',ratio:232/360,dead:'💨',d:'Se téléporte dans l\'autre coin.',
    tap:['…','Ne me regarde pas !','Un cadeau pour toi ?','Vwoop… Joyeux Noël !'],sp:'tp'},
   {id:'zombie',n:'Zombie cool',head:'cmp_zombie_head.png',body:'cmp_zombie_body.png',ratio:242/360,dead:'💨',d:'Avance en titubant et grogne.',
-   tap:['Grrr…','Uuuuh…','Trop cool pour toi.','Grraaah… Joyeux Noël !'],sp:'shamble'}
+   tap:['Grrr…','Uuuuh…','Trop cool pour toi.','Grraaah… Joyeux Noël !'],sp:'shamble'},
+  {id:'chat',n:'Chat sauveteur',body:'cmp_chat_body.png',ratio:302/360,dead:'💨',d:'Accourt en sifflant dans son sifflet.',
+   tap:['Miaou ?','Prrrr…','Besoin d\'aide ?','Miaou ! J\'arrive à la rescousse !'],sp:'whistle'},
+  {id:'pika',n:'Détective jaune',body:'cmp_pika_body.png',ratio:350/360,dead:'💨',d:'Mène l\'enquête… et lâche un éclair.',
+   tap:['Pika ?','Hmm… suspect.','Je mène l\'enquête.','Pika ! J\'ai trouvé un indice !'],sp:'zap'},
+  {id:'briar',n:'Briar',body:'cmp_briar_body.png',ratio:222/360,dead:'🍂',d:'Appelle les ronces et la forêt.',
+   tap:['…','La forêt m\'écoute.','Ne touche pas à mes ronces.','Les racines me répondent !'],sp:'nature'}
 ];
 const LIFE={magic:1,fab:1,sw:1,ygo:1};
 const lockOf=(id,name)=>(window.cdpLock&&window.cdpLock('cp',id,name))||{ok:true,d:''};
@@ -82,6 +88,12 @@ const css=document.createElement('style');css.textContent=`
 .cmp.tpout .ci{animation:none;transform:scale(.1,1.4);opacity:0;transition:transform .35s ease-in,opacity .35s}
 .cmp.tpin .ci{animation:cmpTpIn .38s ease-out}
 @keyframes cmpTpIn{0%{transform:scale(.1,1.4);opacity:0}100%{transform:none;opacity:1}}
+.cmp.zapup .ci{animation:cmpShake .3s linear 5}
+.cmp.zapup img{animation:cmpZap 1.8s steps(6)}
+@keyframes cmpZap{0%,100%{filter:none}20%,60%{filter:drop-shadow(0 0 10px #ffe94d) drop-shadow(0 0 24px #ffd000) brightness(1.5)}40%,80%{filter:brightness(1.1)}}
+.cmp.natureup .ci{animation:cmpBlaze 2.1s ease-in-out}
+.cmp.natureup img{animation:cmpLeaf 2.1s ease-in-out}
+@keyframes cmpLeaf{0%,100%{filter:none}30%,70%{filter:drop-shadow(0 0 10px #8aff5a) drop-shadow(0 0 22px #2ac83a) brightness(1.2)}}
 .cmp.walk .ci{animation:cmpWalk 2.6s ease-in-out}
 .cmp.walk .ch{animation:cmpHeadDance .45s ease-in-out infinite}
 @keyframes cmpWalk{0%,100%{transform:none}12%{transform:translateX(-12%) rotate(-5deg)}25%{transform:translateX(-24%) rotate(4deg)}37%{transform:translateX(-36%) rotate(-5deg)}50%{transform:translateX(-40%) rotate(3deg)}62%{transform:translateX(-30%) rotate(-5deg)}75%{transform:translateX(-18%) rotate(4deg)}87%{transform:translateX(-8%) rotate(-4deg)}}
@@ -117,7 +129,7 @@ function mount(){
     });
   });
 }
-function play(i,cls,ms){const d=el(i);if(!d)return;d.classList.remove('hurt','fuse','heal','tap','hop2','spin','blazeup','walk');void d.offsetWidth;d.classList.add(cls);clearTimeout(d._t);d._t=setTimeout(()=>d.classList.remove(cls),ms)}
+function play(i,cls,ms){const d=el(i);if(!d)return;d.classList.remove('hurt','fuse','heal','tap','hop2','spin','blazeup','walk','zapup','natureup');void d.offsetWidth;d.classList.add(cls);clearTimeout(d._t);d._t=setTimeout(()=>d.classList.remove(cls),ms)}
 function fx(i,chars,n){const d=el(i);if(!d)return;const box=d.querySelector('.fx');for(let k=0;k<n;k++){const s=document.createElement('i');s.textContent=chars[k%chars.length];
   s.style.left=(15+Math.random()*70)+'%';s.style.top=(30+Math.random()*40)+'%';s.style.fontSize=(60+Math.random()*50)+'%';s.style.animationDelay=(k*.09)+'s';box.appendChild(s);setTimeout(()=>s.remove(),1600)}}
 function bubble(i,t){const d=el(i);if(!d)return;d.querySelectorAll('.cmpbub').forEach(x=>x.remove());const b=document.createElement('div');b.className='cmpbub';b.textContent=t;d.appendChild(b);setTimeout(()=>b.remove(),1700)}
@@ -131,6 +143,14 @@ function tapped(i,C){if(ST[i]==='ko')return;const d=el(i);if(d&&(d.classList.con
   const line=C.tap[Math.floor(Math.random()*C.tap.length)];vibrate(6);bubble(i,line);
   if(line===C.tap[C.tap.length-1]&&SP[C.sp]){SP[C.sp](i,C);return}
   play(i,'tap',520);if(C.hiss)hiss()}
+/* petits bruitages des compagnons de la boutique */
+function sfx(k){if(!load('cdp_sound_on',true))return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const c=AC,t=c.currentTime;
+  const osc=(type,f0,f1,at,d,v)=>{const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f0,t+at);o.frequency.exponentialRampToValueAtTime(f1,t+at+d);g.gain.setValueAtTime(.0001,t+at);g.gain.exponentialRampToValueAtTime(v,t+at+.02);g.gain.exponentialRampToValueAtTime(.0001,t+at+d);o.connect(g).connect(c.destination);o.start(t+at);o.stop(t+at+d+.05);return o};
+  const noise=(at,d,f,q,v,type)=>{const n=Math.floor(c.sampleRate*d),b=c.createBuffer(1,n,c.sampleRate),dd=b.getChannelData(0);for(let k=0;k<n;k++)dd[k]=Math.random()*2-1;const s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=b;fl.type=type||'bandpass';fl.frequency.value=f;fl.Q.value=q;g.gain.setValueAtTime(.0001,t+at);g.gain.exponentialRampToValueAtTime(v,t+at+d*.3);g.gain.exponentialRampToValueAtTime(.0001,t+at+d);s.connect(fl).connect(g).connect(c.destination);s.start(t+at)};
+  if(k==='whistle'){[0,.32].forEach(at=>{const o=osc('sine',2600,2700,at,.26,.3);const l=c.createOscillator(),lg=c.createGain();l.frequency.value=38;lg.gain.value=120;l.connect(lg).connect(o.frequency);l.start(t+at);l.stop(t+at+.3);noise(at,.26,2600,3,.06)})}
+  if(k==='zap'){osc('sawtooth',1800,120,0,.35,.25);osc('square',900,60,.05,.4,.15);for(let j=0;j<10;j++)noise(Math.random()*.5,.05,4000,1,.3,'highpass');osc('sine',1400,2200,.55,.25,.18)}
+  if(k==='leaves'){noise(0,1.2,1800,.8,.35);noise(.3,1,900,1,.25);[1568,1976,2349,2637].forEach((f,j)=>osc('sine',f,f,.4+j*.12,.9,.12))}
+}catch(e){}}
 const snd=k=>{if(!load('cdp_sound_on',true))return;const f=(window.cdpSeasonSnd||{})[k];if(f)try{f()}catch(e){}};
 function busy(i,ms){const d=el(i);if(!d)return null;d.classList.add('xpl0');setTimeout(()=>{const x=el(i);if(x)x.classList.remove('xpl0')},ms);return d}
 const SP={
@@ -142,6 +162,9 @@ const SP={
     setTimeout(()=>{const x=el(i);if(!x)return;x.style.right='auto';x.style.left='3%';x.classList.remove('tpout');x.classList.add('tpin');fx(i,['🟪','✨','🟣'],8);
       setTimeout(()=>{const y=el(i);if(!y)return;y.classList.remove('tpin');fx(i,['🟪','✨'],6);y.classList.add('tpout');
         setTimeout(()=>{const z=el(i);if(!z)return;z.style.left='';z.style.right='';z.classList.remove('tpout');z.classList.add('tpin');setTimeout(()=>{const q=el(i);if(q)q.classList.remove('tpin')},400)},380)},3600)},380)},
+  whistle:i=>{if(!busy(i,1600))return;sfx('whistle');play(i,'hop2',1500);fx(i,['💖','🐾','💖','🚑'],8)},
+  zap:i=>{if(!busy(i,2000))return;sfx('zap');play(i,'zapup',1800);fx(i,['⚡','🔍','❓','⚡'],10);setTimeout(()=>fx(i,['⚡','⚡','✨'],6),600)},
+  nature:i=>{if(!busy(i,2300))return;sfx('leaves');play(i,'natureup',2100);fx(i,['🌿','🍃','🌱','✨','🍃'],14);setTimeout(()=>fx(i,['🌿','🍃','🌸'],8),700)},
   shamble:i=>{if(!busy(i,2800))return;snd('sl:zombie');play(i,'walk',2600);fx(i,['🎁','💚'],3)}
 };
 /* Le vrai creeper : il siffle en gonflant, explose, puis réapparaît */

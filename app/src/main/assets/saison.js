@@ -31,7 +31,10 @@ const BONUS_FZ={4:100,9:150,14:200,19:250,24:300,29:400};
 REWARDS.forEach(r=>{if(BONUS_FZ[r.p])r.b=BONUS_FZ[r.p]});
 const PTITLE=REWARDS.map(r=>(r.kind==='sn'||r.n.startsWith(r.what)?r.n:`${r.what} ${r.n}`)+(r.b?` + ${r.b} Flowzz 🪙`:''));
 /* Boutique : vide pour l'instant (on la remplira plus tard) */
-const SHOP=[];
+const SHOP=[
+  {kind:'cp',id:'chat',n:'Chat sauveteur',what:'Compagnon',img:'cmp_chat_body.png',price:250},
+  {kind:'cp',id:'briar',n:'Briar',what:'Compagnon',img:'cmp_briar_body.png',price:300},
+  {kind:'cp',id:'pika',n:'Détective jaune',what:'Compagnon',img:'cmp_pika_body.png',price:350}];
 SHOP.forEach(x=>x.key=x.kind+':'+x.id);
 const PALIERS=[
   [{ic:'🎲',n:'Premiers pas',d:'Jouer 1 partie',f:s=>[s.played,1]},
@@ -147,7 +150,7 @@ const css=document.createElement('style');css.textContent=`
 .shit{border-radius:12px;padding:8px;background:#ffffff0d;border:1px solid #ffffff1f;text-align:center;position:relative}
 .shit.own{border-color:#5ef03a;background:#3ad02a1a}
 .shit .im{height:78px;border-radius:9px;background:#0a1430 center/cover no-repeat;margin-bottom:6px;display:grid;place-items:center;font-size:34px}
-.shit.cd .im{background-size:contain}.shit.av .im{width:78px;margin:0 auto 6px;border-radius:50%}
+.shit.cd .im,.shit.cp .im{background-size:contain}.shit.cp .im{height:110px;background-color:#ffffff0a}.shit.av .im{width:78px;margin:0 auto 6px;border-radius:50%}
 .shit b{display:block;font-size:13px}.shit small{display:block;font-size:11px;color:var(--muted);margin-bottom:6px}
 .shbuy{width:100%;padding:8px;border-radius:9px;border:none;font:inherit;font-weight:800;font-size:13px;background:linear-gradient(180deg,#ffe07a,#d8a020);color:#2a1a02}
 .shbuy.off{background:#ffffff14;color:var(--muted)}.shbuy.own{background:#3ad02a33;color:#bfffb0}
@@ -312,7 +315,7 @@ window.cdpSeasonPass=passModal;
 function shopModal(){
   const L=players();if(!SEL||!L.some(n=>key(n)===key(SEL)))SEL=L[0]||null;
   if(!SEL){openModal(`<h3>🛒 Boutique</h3><p class="m">Ajoute d'abord un joueur (dans une partie ou dans 🏆 Trophées).</p><button class="btn ghost" id="shX">Fermer</button>`);$('#shX').onclick=closeModal;return}
-  const W=wallet(SEL),B=bought(SEL),grp=[['av','🧑 Avatars'],['fd','🖼️ Fonds du compteur'],['cd','🖼️ Cadres'],['sn','🎵 Sons']];
+  const W=wallet(SEL),B=bought(SEL),grp=[['cp','🐾 Compagnons'],['av','🧑 Avatars'],['fd','🖼️ Fonds du compteur'],['cd','🖼️ Cadres'],['sn','🎵 Sons']];
   openModal(`<h3>🛒 Boutique · ${SEASON.ic} ${SEASON.n}</h3><p class="m">Dépense tes Flowzz 🪙, gagnés dans le Season pass. Chaque joueur a son porte-monnaie.</p>
     <div class="sp-pl">${L.map(n=>`<button data-pl="${esc(n)}" class="${key(n)===key(SEL)?'on':''}">${esc(n)}</button>`).join('')}</div>
     <div class="fzbal">🪙 <b>${W}</b> Flowzz <small>pour ${esc(SEL)}</small><button class="spplay" id="shPass">${SEASON.ic} Season pass</button></div>
