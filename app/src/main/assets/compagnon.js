@@ -15,14 +15,15 @@ const compOf=name=>{const k=key(name);const id=k&&load(KEY,{})[k];return COMPS.f
 function setComp(name,id){const m=load(KEY,{});if(id)m[key(name)]=id;else delete m[key(name)];store(KEY,m)}
 
 const css=document.createElement('style');css.textContent=`
-#board .inner .cmp{position:absolute;right:3%;bottom:2.5%;z-index:3;pointer-events:auto;-webkit-tap-highlight-color:transparent}
+#board .inner .cmp{position:absolute;right:3%;top:3%;z-index:3;pointer-events:auto;-webkit-tap-highlight-color:transparent}
 .cmp .ci{position:relative;width:100%;height:100%;transform-origin:50% 100%;animation:cmpBreath 2.8s ease-in-out infinite}
 .cmp img{position:absolute;left:0;width:100%;pointer-events:none;-webkit-user-drag:none;user-select:none}
 .cmp .cb{top:0;height:100%;filter:drop-shadow(0 3px 4px #0009)}
 .cmp .ch{top:0;transform-origin:50% 92%;animation:cmpHead 3.6s ease-in-out infinite;filter:drop-shadow(0 2px 3px #0007)}
 .cmp .fx{position:absolute;inset:-30% -40% 0 -40%;pointer-events:none;overflow:visible}
 .cmp .fx i{position:absolute;font-style:normal;animation:cmpUp 1.1s ease-out forwards}
-.cmp .tb{position:absolute;bottom:102%;right:10%;white-space:nowrap;background:#fff;color:#1b1b1b;font-weight:800;font-size:12px;padding:4px 8px;border-radius:10px;animation:cmpPop 1.6s ease forwards;pointer-events:none}
+.cmp .cmpbub{position:absolute;top:50%;right:104%;width:auto;height:auto;line-height:1.2;white-space:nowrap;background:#fff;color:#1b1b1b;font-weight:800;font-size:13px;padding:5px 9px;border-radius:10px;box-shadow:0 2px 8px #0008;animation:cmpPop 1.6s ease forwards;pointer-events:none;z-index:4}
+.cmp .cmpbub::after{content:'';position:absolute;right:-6px;top:50%;margin-top:-6px;border:6px solid transparent;border-right:0;border-left-color:#fff}
 @keyframes cmpBreath{0%,100%{transform:translateY(0) scale(1,1)}50%{transform:translateY(-1.5%) scale(1.015,.985)}}
 @keyframes cmpHead{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg) translateY(-1%)}}
 @keyframes cmpUp{0%{opacity:0;transform:translateY(0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translateY(-120%) scale(1.1)}}
@@ -63,7 +64,7 @@ const css=document.createElement('style');css.textContent=`
 /* État de chaque compagnon pendant la partie (ko, victoire…) */
 let G=null,ST={};
 function el(i){return document.querySelector(`#board .cell[data-p="${i}"] .inner .cmp`)}
-function size(inner){const W=inner.offsetWidth,H=inner.offsetHeight;const h=Math.round(Math.min(H<300?H*.34:H*.4,W*.3/COMPS[0].ratio));return h}
+function size(inner){const W=inner.offsetWidth,H=inner.offsetHeight;const h=Math.round(Math.min(H<300?H*.32:H*.3,W*.24/COMPS[0].ratio));return h}
 function mount(){
   if(typeof game==='undefined'||!game||!game.players)return;
   if(G!==game){G=game;ST={}}
@@ -83,7 +84,7 @@ function mount(){
 function play(i,cls,ms){const d=el(i);if(!d)return;d.classList.remove('hurt','fuse','heal','tap');void d.offsetWidth;d.classList.add(cls);clearTimeout(d._t);d._t=setTimeout(()=>d.classList.remove(cls),ms)}
 function fx(i,chars,n){const d=el(i);if(!d)return;const box=d.querySelector('.fx');for(let k=0;k<n;k++){const s=document.createElement('i');s.textContent=chars[k%chars.length];
   s.style.left=(15+Math.random()*70)+'%';s.style.top=(30+Math.random()*40)+'%';s.style.fontSize=(60+Math.random()*50)+'%';s.style.animationDelay=(k*.09)+'s';box.appendChild(s);setTimeout(()=>s.remove(),1600)}}
-function bubble(i,t){const d=el(i);if(!d)return;d.querySelectorAll('.tb').forEach(x=>x.remove());const b=document.createElement('div');b.className='tb';b.textContent=t;d.appendChild(b);setTimeout(()=>b.remove(),1700)}
+function bubble(i,t){const d=el(i);if(!d)return;d.querySelectorAll('.cmpbub').forEach(x=>x.remove());const b=document.createElement('div');b.className='cmpbub';b.textContent=t;d.appendChild(b);setTimeout(()=>b.remove(),1700)}
 /* petit sifflement quand on le touche */
 let AC=null;
 function hiss(){if(!load('cdp_sound_on',true))return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
