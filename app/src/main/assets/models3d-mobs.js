@@ -124,9 +124,44 @@ function blaze(u){
   const embers=Array.from({length:6},(_,k)=>`<b class="emb" style="transform:translate3d(${(rnd()*6-3)*u}px,${-8*u}px,${(rnd()*6-3)*u}px);animation-delay:${(k*.35).toFixed(2)}s;--fall:${(7*u).toFixed(1)}px">${box({u,w:1,h:1,d:1,x:0,y:0,z:0,t:{f:'#ffd23b',b:'#ffd23b',r:'#ffb52a',l:'#ffb52a',u:'#fff0a0',dn:'#ffb52a'}})}</b>`).join('');
   return `<b class="m3"><b class="grp flo">${tier(4,6.4,-21,'rt1',0)}${tier(4,5,-13,'rt2',45)}${tier(3,3.2,-6,'rt3',20)}${scarf(u,'bs',-19.4,10,8,1.6,-15.4,4.1)}${headG}${embers}</b></b>`;
 }
+/* ---------- CHAT SAUVETEUR (assis, casque jaune, sacoche, clochette) ---------- */
+function chat(u){
+  const W=['#ffffff','#f4f4f6','#ebebef'],G=['#7a7a82','#8a8a92','#6c6c74'];
+  const tabby=(k,w,h,dens)=>tex(k,w,h,(px)=>{for(let y=0;y<h;y++){const st=(y%3===0);for(let x=0;x<w;x++)px(x,y,st&&rnd()<(dens||.85)?pick(G):pick(W))}});
+  const whiteT=(k,w,h,ex)=>noise(k,w,h,W,ex);
+  const six2=(k,w,h,d,f,sd,b)=>({f,b:b||tabby(k+'b',w,h),r:sd||tabby(k+'r',d,h),l:sd||tabby(k+'l',d,h),u:tabby(k+'u',w,d),dn:whiteT(k+'d',w,d)});
+  const face=(px)=>{for(let x=0;x<8;x++){px(x,0,pick(G));if(x%2===0)px(x,1,pick(G))}
+    [[1,3],[2,3],[1,4],[2,4],[5,3],[6,3],[5,4],[6,4]].forEach(([x,y])=>px(x,y,'#7a4a1c'));px(1,3,'#ffffff');px(5,3,'#ffffff');px(2,4,'#3a2210');px(6,4,'#3a2210');
+    px(3,4,'#f08a9a');px(4,4,'#f08a9a');px(2,5,'#9a9aa2');px(5,5,'#9a9aa2');px(3,5,'#d8606e');px(4,5,'#d8606e')};
+  const head={f:whiteT('chf',8,7,face),b:tabby('chb',8,7),r:tabby('chr',7,7,.6),l:tabby('chl',7,7,.6),u:tabby('chu',8,7),dn:whiteT('chd',8,7)};
+  const Y=['#f6c62a','#e9b81e','#ffd23f'],GR='#3f7a1e';
+  const band=tex('cyb',9,2,(px)=>{for(let x=0;x<9;x++){px(x,0,pick(Y));px(x,1,GR)}});
+  const cross=tex('cyc',8,2,(px)=>{for(let y=0;y<2;y++)for(let x=0;x<8;x++)px(x,y,pick(Y));px(3,0,GR);px(4,0,GR);px(2,1,GR);px(3,1,GR);px(4,1,GR);px(5,1,GR)});
+  const yb=(k,w,h,d,f)=>({f:f||noise(k+'f',w,h,Y),b:noise(k+'b',w,h,Y),r:noise(k+'r',d,h,Y),l:noise(k+'l',d,h,Y),u:noise(k+'u',w,d,Y),dn:'#b8901a'});
+  const helmet=box({u,w:9.4,h:2,d:8.6,x:0,y:-2.4,z:.2,t:{f:band,b:band,r:tex('cyb2',9,2,(px)=>{for(let x=0;x<9;x++){px(x,0,pick(Y));px(x,1,GR)}}),l:band,u:noise('cyu',9,9,Y),dn:'#b8901a'}})
+    +box({u,w:8.4,h:2,d:7.6,x:0,y:-4.2,z:0,t:yb('cy1',8,2,8,cross)})+box({u,w:6.4,h:1.2,d:5.6,x:0,y:-5.6,z:0,t:yb('cy2',6,1,6)})
+    +box({u,w:10.4,h:.6,d:9.6,x:0,y:-1.3,z:.4,t:yb('cy3',10,1,10)});
+  const earT=tex('cer',3,3,(px)=>{for(let y=0;y<3;y++)for(let x=0;x<3;x++)px(x,y,(x===1&&y>0)?'#f2a0ac':'#f4f4f6')});
+  const ears=[-1,1].map(s=>box({u,w:2.4,h:2.6,d:1,x:s*2.9,y:-5.8,z:-.6,rz:s*10,t:{f:earT,b:'#ebebef',r:'#dcdce2',l:'#dcdce2',u:'#f4f4f6'}})).join('');
+  const strap=[-1,1].map(s=>box({u,w:.6,h:4.6,d:.6,x:s*4.2,y:.6,z:1,t:{f:'#6b4224',b:'#5c381e',r:'#6b4224',l:'#6b4224',u:'#7a4e2a'}})).join('');
+  const whisk=[-1,1].map(s=>[0,1].map(i=>box({u,w:3,h:.25,d:.25,x:s*5,y:1.4+i*.8,z:3.4,rz:s*(i?-8:8),t:{f:'#ffffff',b:'#e6e6e6',r:'#ffffff',u:'#ffffff'}})).join('')).join('');
+  const headG=grp('head',0,-13.5*u,.8*u,box({u,w:8,h:7,d:7,x:0,y:0,z:0,t:head})+ears+helmet+strap+whisk);
+  const torso=box({u,w:6,h:7,d:5,x:0,y:-6.5,z:0,t:six2('ct',6,7,5,whiteT('ctf',6,7),tabby('cts',5,7))});
+  const haunch=[-1,1].map(s=>box({u,w:3,h:4,d:5.5,x:s*2.4,y:-2,z:-.6,t:six2('chn'+s,3,4,5,tabby('chnf'+s,3,4))})).join('');
+  const pawT=tex('cpw',2,1,(px)=>{px(0,0,'#f2a0ac');px(1,0,'#f2a0ac')});
+  const legs=[[-1.4,'lg0'],[1.4,'lg1']].map(([x,c])=>box({u,w:2,h:5,d:2,x,y:-2.5,z:2.6,t:{f:whiteT('clf'+c,2,5,(px)=>px(0,4,'#f6d0d6')),b:whiteT('clb'+c,2,5),r:whiteT('clr'+c,2,5),l:whiteT('cll'+c,2,5),u:'#ffffff',dn:pawT},cls:'leg '+c,origin:'50% 0'})).join('');
+  const collar=box({u,w:6.4,h:1,d:5.4,x:0,y:-10.2,z:.2,t:{f:'#6b4224',b:'#5c381e',r:'#6b4224',l:'#6b4224',u:'#7a4e2a',dn:'#4f331b'}})
+    +box({u,w:1.8,h:1.8,d:1.6,x:0,y:-9.2,z:3.1,t:{f:tex('cbel',2,2,(px)=>{px(0,0,'#ffd54a');px(1,0,'#f6c427');px(0,1,'#e9b21c');px(1,1,'#3a2a0a')}),b:'#e9b21c',r:'#e9b21c',l:'#e9b21c',u:'#ffe27a',dn:'#b8901a'}});
+  const bagT=tex('cbag',3,3,(px)=>{for(let y=0;y<3;y++)for(let x=0;x<3;x++)px(x,y,'#7a4e2a');px(1,1,'#f2d8a8');px(0,0,'#f2d8a8');px(2,0,'#f2d8a8');px(1,2,'#5c381e')});
+  const bag=box({u,w:1.4,h:3,d:3.2,x:3.7,y:-5,z:.6,t:{f:'#6b4224',b:'#5c381e',r:bagT,l:'#5c381e',u:'#7a4e2a',dn:'#4f331b'}})
+    +box({u,w:.6,h:8.6,d:.6,x:.4,y:-6.6,z:2.7,rz:-34,t:{f:'#6b4224',b:'#5c381e',r:'#6b4224',l:'#6b4224',u:'#7a4e2a'}});
+  const tailT=k=>tabby(k,2,6,1);
+  const tail=`<b class="grp tail3" style="transform:translate3d(${1.6*u}px,${-2.6*u}px,${-3.2*u}px)">${box({u,w:1.6,h:4.5,d:1.6,x:.9,y:-1.6,z:0,rz:-28,t:{f:tailT('ct1'),b:tailT('ct1'),r:tailT('ct1'),l:tailT('ct1'),u:'#7a7a82'}})+box({u,w:1.6,h:5,d:1.6,x:2.2,y:-5.6,z:0,rz:-4,t:{f:tailT('ct2'),b:tailT('ct2'),r:tailT('ct2'),l:tailT('ct2'),u:'#f4f4f6'}})}</b>`;
+  return `<b class="m3">${haunch}${torso}${legs}${collar}${bag}${tail}${headG}</b>`;
+}
 Object.assign(MODELS,{
   zombie:{units:45,ground:0,build:zombie},ender:{units:62,ground:0,build:ender},cochon:{units:32,ground:0,build:cochon},
-  vache:{units:44,ground:0,build:vache},blaze:{units:36,ground:0,build:blaze}
+  vache:{units:44,ground:0,build:vache},blaze:{units:36,ground:0,build:blaze},chat:{units:22,ground:0,build:chat}
 });
 const css=document.createElement('style');css.textContent=`
 .cmp .m3 .lite .fc{filter:brightness(1.25)!important}
@@ -140,5 +175,7 @@ const css=document.createElement('style');css.textContent=`
 @keyframes c3emb{0%{translate:0 0;opacity:1}100%{translate:0 var(--fall);opacity:0}}
 .cmp .m3 .ice .fc{filter:brightness(1.1) saturate(1.1)}
 .cmp .m3 .arm{transform-origin:50% 0}
+.cmp .m3 .tail3{animation:c3tail 1.6s ease-in-out infinite;transform-origin:0 100%}
+@keyframes c3tail{0%,100%{rotate:z -10deg}50%{rotate:z 14deg}}
 `;document.head.appendChild(css);
 })();
