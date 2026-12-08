@@ -175,25 +175,60 @@ function voice(c,at,dur,type,f0,f1,vol,flt,q,vib,vd){
 }
 function hiss(c,at,dur,type,f,q,vol){const n=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();n.buffer=nbuf(c,dur);fl.type=type;fl.frequency.value=f;fl.Q.value=q;
   g.gain.setValueAtTime(vol,at);g.gain.exponentialRampToValueAtTime(.0001,at+dur);n.connect(fl).connect(g).connect(c.destination);n.start(at)}
+/* Voix animale : source riche (dents de scie + impulsions) → formants (voyelles) → rugosité → saturation */
+function shaper(c,k){const w=c.createWaveShaper(),n=1024,cv=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;cv[i]=Math.tanh(k*x)/Math.tanh(k)}w.curve=cv;return w}
+function vox(c,at,o){
+  const dur=o.dur,src=c.createOscillator(),src2=c.createOscillator(),mix=c.createGain(),out=c.createGain(),env=c.createGain();
+  src.type='sawtooth';src2.type='square';src2.detune.value=7;
+  o.pitch.forEach(([tt,f],k)=>{const T=at+tt*dur;if(!k){src.frequency.setValueAtTime(f,T);src2.frequency.setValueAtTime(f,T)}else{src.frequency.linearRampToValueAtTime(f,T);src2.frequency.linearRampToValueAtTime(f,T)}});
+  const s2g=c.createGain();s2g.gain.value=.35;src.connect(mix);src2.connect(s2g).connect(mix);
+  if(o.jit){const l=c.createOscillator(),lg=c.createGain();l.type='triangle';l.frequency.value=o.jit[0];lg.gain.value=o.jit[1];l.connect(lg);lg.connect(src.frequency);lg.connect(src2.frequency);l.start(at);l.stop(at+dur+.1)}
+  let node=mix;
+  if(o.rough){const am=c.createGain(),l=c.createOscillator(),lg=c.createGain();am.gain.value=1-o.rough[1];l.type='square';l.frequency.value=o.rough[0];lg.gain.value=o.rough[1];l.connect(lg).connect(am.gain);l.start(at);l.stop(at+dur+.1);node.connect(am);node=am}
+  if(o.drive){const w=shaper(c,o.drive);node.connect(w);node=w}
+  const sum=c.createGain();
+  o.form.forEach(([f0,f1,q,g])=>{const b=c.createBiquadFilter(),bg=c.createGain();b.type='bandpass';b.Q.value=q;b.frequency.setValueAtTime(f0,at);b.frequency.linearRampToValueAtTime(f1,at+dur*.6);bg.gain.value=g;node.connect(b).connect(bg).connect(sum)});
+  const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(o.open?o.open[0]:4000,at);if(o.open)lp.frequency.linearRampToValueAtTime(o.open[1],at+dur*.35);
+  sum.connect(lp).connect(env).connect(out).connect(c.destination);out.gain.value=o.vol;
+  const a=o.att||.06;env.gain.setValueAtTime(.0001,at);env.gain.exponentialRampToValueAtTime(1,at+a);env.gain.setValueAtTime(1,at+dur*(o.hold||.6));env.gain.exponentialRampToValueAtTime(.0001,at+dur);
+  [src,src2].forEach(x=>{x.start(at);x.stop(at+dur+.1)});
+}
+/* Bruit filtré avec balayage (souffle, feu, téléportation) */
+function swoosh(c,at,dur,type,f0,f1,q,vol,att){const n=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();n.buffer=nbuf(c,dur);fl.type=type;fl.Q.value=q;
+  fl.frequency.setValueAtTime(f0,at);fl.frequency.exponentialRampToValueAtTime(f1,at+dur);g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(vol,at+(att||dur*.3));g.gain.exponentialRampToValueAtTime(.0001,at+dur);
+  n.connect(fl).connect(g).connect(c.destination);n.start(at);return fl}
+/* Vache : « mmmmMEUUUH » grave, la bouche s'ouvre puis se referme */
 function moo(){const c=ctx();if(!c)return;const t=c.currentTime;
-  voice(c,t,1.15,'sawtooth',250,205,.7,650,1.2,5,5);voice(c,t,1.15,'sawtooth',500,410,.25,1300,2,5,8);
-  voice(c,t+1.3,.9,'sawtooth',230,190,.6,600,1.2,5,5);voice(c,t+1.3,.9,'sawtooth',460,380,.2,1200,2,5,8)}
+  const m=(at,d,p)=>vox(c,at,{dur:d,vol:1.7,att:.18,hold:.7,pitch:[[0,p*.9],[.25,p*1.12],[.7,p],[1,p*.78]],jit:[6,3],rough:[38,.18],drive:2,
+    form:[[300,650,5,1],[700,1100,6,.7],[2400,2500,8,.25]],open:[350,2600]});
+  m(t,1.35,128);m(t+1.55,1.05,118)}
+/* Cochon : deux grognements nasaux « groin groin » + un petit couinement */
 function oink(){const c=ctx();if(!c)return;const t=c.currentTime;
-  [0,.22,.5].forEach((d,i)=>{voice(c,t+d,.17,'square',300+i*20,380+i*30,.45,900,1.5,28,25);hiss(c,t+d,.15,'bandpass',700,2,.35)});
-  voice(c,t+.85,.35,'square',420,300,.4,1000,1.5,30,30)}
+  const g=(at,d,p)=>{vox(c,at,{dur:d,vol:1.2,att:.02,hold:.45,pitch:[[0,p],[.35,p*1.25],[1,p*.8]],rough:[48,.55],drive:4,form:[[900,1100,4,1],[2200,2600,6,.6],[3300,3300,8,.3]]});
+    swoosh(c,at,d*.8,'bandpass',1800,900,2,.35,.02)};
+  g(t,.24,230);g(t+.32,.26,210);vox(c,t+.85,{dur:.38,vol:.9,att:.03,hold:.4,pitch:[[0,420],[.5,560],[1,380]],rough:[55,.35],drive:3,form:[[1300,1500,5,1],[2800,3000,7,.5]]})}
+/* Blaze : souffle métallique qui respire + crépitements */
 function blazeS(){const c=ctx();if(!c)return;const t=c.currentTime;
-  for(let k=0;k<3;k++){const at=t+k*.5,n=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();n.buffer=nbuf(c,.5);fl.type='bandpass';fl.frequency.setValueAtTime(700,at);fl.frequency.linearRampToValueAtTime(1500,at+.25);fl.frequency.linearRampToValueAtTime(800,at+.5);fl.Q.value=1.4;
-    g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.7,at+.2);g.gain.exponentialRampToValueAtTime(.0001,at+.48);n.connect(fl).connect(g).connect(c.destination);n.start(at)}
-  for(let k=0;k<14;k++)hiss(c,t+Math.random()*1.5,.03,'highpass',2500,1,.5);
-  voice(c,t,1.5,'sawtooth',180,240,.15,600,1,9,20);
-  [880,1109,1319].forEach((f,i)=>voice(c,t+1.5+i*.08,.5,'triangle',f,f,.18,f,1,6,6))}
+  const comb=(at,d,dl)=>{const n=c.createBufferSource(),bp=c.createBiquadFilter(),g=c.createGain(),dly=c.createDelay(.05),fb=c.createGain(),out=c.createGain();
+    n.buffer=nbuf(c,d);bp.type='bandpass';bp.frequency.setValueAtTime(600,at);bp.frequency.linearRampToValueAtTime(1800,at+d*.5);bp.frequency.linearRampToValueAtTime(700,at+d);bp.Q.value=.9;
+    dly.delayTime.setValueAtTime(dl,at);dly.delayTime.linearRampToValueAtTime(dl*1.6,at+d);fb.gain.value=.82;
+    g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.8,at+d*.45);g.gain.exponentialRampToValueAtTime(.0001,at+d);
+    n.connect(bp).connect(g);g.connect(dly);dly.connect(fb).connect(dly);dly.connect(out);g.connect(out);out.gain.value=.9;out.connect(c.destination);n.start(at)};
+  comb(t,.6,.0045);comb(t+.65,.55,.0038);comb(t+1.25,.9,.005);
+  for(let k=0;k<18;k++){const at=t+Math.random()*2.1;swoosh(c,at,.03+Math.random()*.03,'bandpass',1500+Math.random()*1500,1200,2,.18+Math.random()*.15,.003)}
+  swoosh(c,t,2.2,'lowpass',700,300,1,.7,.4)}
+/* Enderman : « vwoop » de téléportation (balayage déphasé) puis cri saturé */
 function enderS(){const c=ctx();if(!c)return;const t=c.currentTime;
-  voice(c,t,.45,'sine',1400,200,.6,700,.5,32,120);voice(c,t+.5,.45,'sine',220,1300,.5,700,.5,32,120);
-  voice(c,t+1.05,.7,'sawtooth',520,380,.35,900,1,14,40);hiss(c,t+1.05,.7,'highpass',3000,1,.18);
-  voice(c,t+1.8,.6,'sine',900,160,.5,500,.5,30,90)}
+  const tp=(at,up)=>{const f=swoosh(c,at,.5,'bandpass',up?300:1800,up?1800:300,6,.8,.05);
+    vox(c,at,{dur:.5,vol:.5,att:.04,hold:.5,pitch:up?[[0,180],[1,700]]:[[0,700],[1,160]],jit:[34,60],drive:2,form:[[600,1500,3,1],[1800,2600,4,.5]]})};
+  tp(t,false);tp(t+.55,true);
+  vox(c,t+1.2,{dur:.9,vol:.8,att:.05,hold:.5,pitch:[[0,520],[.3,610],[1,330]],jit:[18,45],rough:[70,.5],drive:8,form:[[800,700,4,1],[1600,1400,5,.7],[3000,2800,6,.4]]});
+  swoosh(c,t+1.2,.9,'bandpass',2500,1500,2,.12,.05)}
+/* Zombie : deux râles « hhuuuurgh » graves et rocailleux */
 function zombieS(){const c=ctx();if(!c)return;const t=c.currentTime;
-  voice(c,t,1.1,'sawtooth',170,140,.7,520,1.3,4,8);voice(c,t,1.1,'sawtooth',340,280,.2,1000,2,4,12);
-  voice(c,t+1.25,1.2,'sawtooth',150,115,.7,480,1.3,3,10);hiss(c,t+1.25,1.1,'bandpass',500,2,.12)}
+  const r=(at,d,p)=>{vox(c,at,{dur:d,vol:1.2,att:.15,hold:.65,pitch:[[0,p],[.4,p*1.08],[1,p*.82]],jit:[5,4],rough:[27,.6],drive:6,form:[[320,520,5,1],[850,1100,6,.6],[2300,2300,8,.2]],open:[400,1800]});
+    swoosh(c,at,d,'bandpass',600,400,1.5,.25,.2)};
+  r(t,1.15,112);r(t+1.35,1.3,98)}
 const SNDF={'sl:creeper':creeper,'sw:vache':moo,'sw:cochon':oink,'sw:blaze':blazeS,'sl:ender':enderS,'sl:zombie':zombieS};
 const SND=window.CDP_SND;
 if(SND){[['sl','creeper','Creeper 💥'],['sw','vache','Meuh 🐮'],['sw','cochon','Groin 🐷'],['sw','blaze','Blaze 🔥'],['sl','ender','Enderman 🟣'],['sl','zombie','Zombie 🧟']].forEach(([k,id,n])=>{
