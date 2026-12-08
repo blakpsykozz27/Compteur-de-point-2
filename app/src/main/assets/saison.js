@@ -34,7 +34,12 @@ const PTITLE=REWARDS.map(r=>(r.kind==='sn'||r.n.startsWith(r.what)?r.n:`${r.what
 const SHOP=[
   {kind:'cp',id:'chat',n:'Chat sauveteur',what:'Compagnon',img:'cmp_chat_body.png',price:250},
   {kind:'cp',id:'briar',n:'Briar',what:'Compagnon',img:'cmp_briar_body.png',price:300},
-  {kind:'cp',id:'pika',n:'Détective jaune',what:'Compagnon',img:'cmp_pika_body.png',price:350}];
+  {kind:'cp',id:'pika',n:'Détective jaune',what:'Compagnon',img:'cmp_pika_body.png',price:350},
+  {kind:'tb',id:'epique',n:'Épopée',what:'Table de sons',ic:'⚔️',src:'sons/epique.mp3',grad:'linear-gradient(160deg,#5a1a1a,#1a0a2a 60%,#000)',price:100},
+  {kind:'tb',id:'noel',n:'Clochettes de Noël',what:'Table de sons',ic:'🎄',src:'sons/noel.mp3',grad:'linear-gradient(160deg,#1a5a2a,#7a1a1a)',price:100},
+  {kind:'tb',id:'mignon',n:'Boîte à musique',what:'Table de sons',ic:'🧚',src:'sons/mignon.mp3',grad:'linear-gradient(160deg,#ffb3d9,#8a6aff)',price:100}];
+/* Un son de la table est débloqué dès qu'un joueur l'a acheté (la table est commune) */
+window.cdpTbOwned=id=>Object.values(load('cdp_shop',{})).some(l=>(l||[]).includes('tb:'+id));
 SHOP.forEach(x=>x.key=x.kind+':'+x.id);
 const PALIERS=[
   [{ic:'🎲',n:'Premiers pas',d:'Jouer 1 partie',f:s=>[s.played,1]},
@@ -150,7 +155,7 @@ const css=document.createElement('style');css.textContent=`
 .shit{border-radius:12px;padding:8px;background:#ffffff0d;border:1px solid #ffffff1f;text-align:center;position:relative}
 .shit.own{border-color:#5ef03a;background:#3ad02a1a}
 .shit .im{height:78px;border-radius:9px;background:#0a1430 center/cover no-repeat;margin-bottom:6px;display:grid;place-items:center;font-size:34px}
-.shit.cd .im,.shit.cp .im{background-size:contain}.shit.cp .im{height:110px;background-color:#ffffff0a}.shit.av .im{width:78px;margin:0 auto 6px;border-radius:50%}
+.shit.k-cd .im,.shit.k-cp .im{background-size:contain}.shit.k-cp .im{height:110px;background-color:#ffffff0a}.shit.k-av .im{width:78px;margin:0 auto 6px;border-radius:50%}
 .shit b{display:block;font-size:13px}.shit small{display:block;font-size:11px;color:var(--muted);margin-bottom:6px}
 .shbuy{width:100%;padding:8px;border-radius:9px;border:none;font:inherit;font-weight:800;font-size:13px;background:linear-gradient(180deg,#ffe07a,#d8a020);color:#2a1a02}
 .shbuy.off{background:#ffffff14;color:var(--muted)}.shbuy.own{background:#3ad02a33;color:#bfffb0}
@@ -315,18 +320,19 @@ window.cdpSeasonPass=passModal;
 function shopModal(){
   const L=players();if(!SEL||!L.some(n=>key(n)===key(SEL)))SEL=L[0]||null;
   if(!SEL){openModal(`<h3>🛒 Boutique</h3><p class="m">Ajoute d'abord un joueur (dans une partie ou dans 🏆 Trophées).</p><button class="btn ghost" id="shX">Fermer</button>`);$('#shX').onclick=closeModal;return}
-  const W=wallet(SEL),B=bought(SEL),grp=[['cp','🐾 Compagnons'],['av','🧑 Avatars'],['fd','🖼️ Fonds du compteur'],['cd','🖼️ Cadres'],['sn','🎵 Sons']];
+  const W=wallet(SEL),B=bought(SEL),grp=[['cp','🐾 Compagnons'],['tb','🎶 Table de sons'],['av','🧑 Avatars'],['fd','🖼️ Fonds du compteur'],['cd','🖼️ Cadres'],['sn','🎵 Sons']];
   openModal(`<h3>🛒 Boutique · ${SEASON.ic} ${SEASON.n}</h3><p class="m">Dépense tes Flowzz 🪙, gagnés dans le Season pass. Chaque joueur a son porte-monnaie.</p>
     <div class="sp-pl">${L.map(n=>`<button data-pl="${esc(n)}" class="${key(n)===key(SEL)?'on':''}">${esc(n)}</button>`).join('')}</div>
     <div class="fzbal">🪙 <b>${W}</b> Flowzz <small>pour ${esc(SEL)}</small><button class="spplay" id="shPass">${SEASON.ic} Season pass</button></div>
     ${SHOP.length?'':'<div class="note" style="text-align:center;padding:24px 8px;font-size:15px">🛒 La boutique est vide pour l\'instant.<br><small>De nouveaux objets arriveront bientôt. Garde tes Flowzz !</small></div>'}
     ${grp.filter(([k])=>SHOP.some(x=>x.kind===k)).map(([k,t])=>`<h2 style="margin:12px 0 6px">${t}</h2><div class="shgrid">${SHOP.filter(x=>x.kind===k).map(x=>{const own=B.includes(x.key);
-      return `<div class="shit ${x.kind} ${own?'own':''}"><div class="im" style="${x.img?`background-image:url(${x.img})`:''}">${x.ic||''}</div><b>${esc(x.n)}</b><small>${x.what}</small>${x.kind==='sn'?`<button class="spplay" data-play="${x.id}" style="margin:0 0 6px">▶ Écouter</button>`:''}
+      return `<div class="shit k-${x.kind} ${own?'own':''}"><div class="im" style="${x.img?`background-image:url(${x.img})`:x.grad?`background:${x.grad}`:''}">${x.ic||''}</div><b>${esc(x.n)}</b><small>${x.what}</small>${x.kind==='sn'?`<button class="spplay" data-play="${x.id}" style="margin:0 0 6px">▶ Écouter</button>`:x.kind==='tb'?`<button class="spplay" data-prev="${x.src}" style="margin:0 0 6px">▶ Extrait</button>`:''}
         <button class="shbuy ${own?'own':W<x.price?'off':''}" data-buy="${x.key}">${own?'✓ Possédé':`🪙 ${x.price}`}</button></div>`}).join('')}</div>`).join('')}
-    <p class="m" style="margin-top:10px">Pour équiper un achat : touche l'avatar de ${esc(SEL)} dans la configuration d'une partie, puis l'onglet qui va bien.</p>
+    <p class="m" style="margin-top:10px">Pour équiper un achat : touche l'avatar de ${esc(SEL)} dans la configuration d'une partie, puis l'onglet qui va bien. Les sons de la table, eux, sont pour tout le monde dès qu'un joueur les achète.</p>
     <button class="btn ghost" id="shX">Fermer</button>`);
   document.querySelectorAll('#modal [data-pl]').forEach(b=>b.onclick=()=>{SEL=b.dataset.pl;shopModal()});
   document.querySelectorAll('#modal [data-play]').forEach(b=>b.onclick=e=>{e.stopPropagation();const f=SNDF[b.dataset.play];if(f)f()});
+  document.querySelectorAll('#modal [data-prev]').forEach(b=>b.onclick=e=>{e.stopPropagation();try{if(window._shPrev){window._shPrev.pause()}const a=new Audio(b.dataset.prev);window._shPrev=a;a.play();setTimeout(()=>{if(window._shPrev===a)a.pause()},10000)}catch(er){}});
   document.querySelectorAll('#modal [data-buy]').forEach(b=>b.onclick=()=>{const x=SHOP.find(y=>y.key===b.dataset.buy);if(!x||bought(SEL).includes(x.key))return;
     const w=wallet(SEL);if(w<x.price){toast(`🪙 Il manque ${x.price-w} Flowzz à ${esc(SEL)}.<br><small>Gagne des paliers du Season pass pour en avoir plus.</small>`,2600);return}
     openModal(`<h3>🛒 Acheter « ${esc(x.n)} » ?</h3><p class="m">${x.what} pour ${esc(SEL)} : <b>${x.price} Flowzz</b> 🪙. Il lui en restera ${w-x.price}.</p>
@@ -334,7 +340,7 @@ function shopModal(){
     $('#shOk').onclick=()=>{const m=load(SH_KEY,{}),k=key(SEL);m[k]=m[k]||[];if(!m[k].includes(x.key))m[k].push(x.key);store(SH_KEY,m);vibrate(30);toast(`🛒 ${esc(x.n)} acheté pour ${esc(SEL)} !`,2000);shopModal()};
     $('#shNo').onclick=shopModal});
   $('#shPass').onclick=()=>passModal();
-  $('#shX').onclick=closeModal;
+  $('#shX').onclick=()=>{if(window._shPrev)try{window._shPrev.pause()}catch(e){}closeModal()};
 }
 window.cdpShop=shopModal;
 const tb=document.getElementById('trpBtn');
