@@ -56,6 +56,7 @@ const FLAVOR={
   yeti:['Brrr… ça glace.'],cyclope:['Je t\'ai à l\'œil.'],griffon:['Krii !']
 };
 const FLAVOR_UP={robot:['SYSTÈMES RÉPARÉS.'],phenix:['Je renais !'],chat:['Ronronron.'],dragon:['Mes flammes reviennent !'],fantome:['Je reviens d\'entre les morts !'],pirate:['Yo-ho-ho !'],lion:['Le roi est de retour.']};
+const LOSE_AV={};
 const pick=a=>a[rnd(a.length)];
 /* Répliques de victoire */
 const WIN={
@@ -168,11 +169,12 @@ function winTalk(w){
       const q=game.players[k];
       let lp=[...LOSE.all,...(LOSE[game.tcg]||[])];
       if(C.type==='score'&&G&&q.life>=G-2)lp=[...LOSE.close,...lp.slice(0,4)];
-      lp=lp.filter(x=>!used.has(x));const t=pick(lp.length?lp:LOSE.all);used.add(t);
+      lp=lp.filter(x=>!used.has(x));const qa=String(q.avatar||'').split('_')[0];const t=LOSE_AV[qa]&&Math.random()<.45?pick(LOSE_AV[qa]):pick(lp.length?lp:LOSE.all);used.add(t);
       say(k,t,null,false,4200);
     },1300+n*900));
   },500);
 }
+window.CDP_BAVARD={FLAVOR,FLAVOR_UP,WIN_AV,LOSE_AV};
 /* Détection de la victoire (même sans noms enregistrés) */
 function winnerNow(){
   if(!game||game.players.length<2)return -1;
