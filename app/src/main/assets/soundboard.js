@@ -5,7 +5,12 @@
 (function(){
 "use strict";
 /* Fichiers audio ajoutés à l'appli (assets/sons/…) */
-const FILES=[{id:'pont',n:'Le pont d\'airain',ic:'🌉',src:'sons/le_pont_d_airain.mp3'}];
+const FILES=[
+  {id:'pont',n:'Le pont d\'airain',ic:'🌉',src:'sons/le_pont_d_airain.mp3',img:'sons/le_pont_d_airain.jpg'},
+  {id:'froide',n:'La froide perfection',ic:'🧊',src:'sons/la_froide_perfection.mp3',img:'sons/la_froide_perfection.jpg'},
+  {id:'ancetre',n:'Sous l\'œil de l\'ancêtre',ic:'🦁',src:'sons/sous_l_oeil_de_l_ancetre.mp3',img:'sons/sous_l_oeil_de_l_ancetre.jpg'},
+  {id:'rouge',n:'Le rouge sur le plateau',ic:'♥️',src:'sons/le_rouge_sur_le_plateau.mp3',img:'sons/le_rouge_sur_le_plateau.jpg'}
+];
 let cur=null,curId=null;
 function stopFile(){if(cur){try{cur.pause();cur.currentTime=0}catch(e){}}cur=null;curId=null}
 function playFile(f,btn){
@@ -18,13 +23,16 @@ const css=document.createElement('style');css.textContent=`
 .sbgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
 .sbb{padding:12px 6px;border-radius:12px;background:#ffffff10;border:2px solid transparent;color:inherit;font:inherit;font-size:13px;font-weight:700;line-height:1.2;text-align:center}
 .sbb i{display:block;font-style:normal;font-size:24px;margin-bottom:4px}
+.sbb .cv{display:block;width:100%;aspect-ratio:1;border-radius:9px;background:center/cover;margin-bottom:6px;position:relative}
+.sbb .cv+i{position:relative;margin:-44px 6px 10px auto;width:34px;height:34px;line-height:34px;border-radius:50%;background:#000a;font-size:18px}
+.sbgrid{grid-template-columns:repeat(2,1fr)!important}
 .sbb.on{border-color:var(--gold);background:#272114}
 .sbb:active{transform:scale(.95)}
 `;document.head.appendChild(css);
 function boardModal(){
   openModal(`<h3>🎵 Table de sons</h3><p class="m">Touche un son pour le lancer, retouche-le pour l'arrêter. Ils marchent même si les sons automatiques sont coupés.</p>
     
-    ${FILES.length?`<div class="sbgrid">${FILES.map(f=>`<button class="sbb" data-sbf="${f.id}"><i>${f.ic||'🎵'}</i>${esc(f.n)}</button>`).join('')}</div>`:'<p class="note" style="margin:0 0 8px">Aucun son pour l\'instant.</p>'}
+    ${FILES.length?`<div class="sbgrid">${FILES.map(f=>`<button class="sbb" data-sbf="${f.id}">${f.img?`<span class="cv" style="background-image:url(${f.img})"></span>`:''}<i>${f.ic||'🎵'}</i>${esc(f.n)}</button>`).join('')}</div>`:'<p class="note" style="margin:0 0 8px">Aucun son pour l\'instant.</p>'}
     <button class="btn ghost" id="sbStop">⏹ Arrêter le son</button>
     <button class="btn ghost" id="sbX">Fermer</button>`);
   refresh();
