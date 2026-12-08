@@ -891,10 +891,10 @@ function setFond(name,id){const m=load(FKEY,{});if(id)m[key(name)]=id;else delet
 const BKEY='cdp_pmbtn';
 function btUnlocked(id,name){const t=BT_T.find(x=>x.bt===id);if(!t)return true;const s=stats()[key(name)];return !!(s&&done(t,s))}
 const btOf=name=>{const id=load(BKEY,{})[key(name)];return id&&btUnlocked(id,name)?id:null};
-const TABS=(on)=>`<div class="avtabs">${[['tAv3','Avatar'],['tFd3','Fond'],['tFx3','Effet'],['tBt3','Boutons'],['tAn3','Anim'],['tNb3','Chiffres'],['tNm3','Nom'],['tEw3','Fin'],['tSn3','Sons'],['tCd3','Cadre']].map(([id,l])=>l===on?`<button class="on">${l}</button>`:`<button id="${id}">${l}</button>`).join('')}</div>`;
+const TABS=(on)=>`<div class="avtabs">${[['tAv3','Avatar'],['tFd3','Fond'],['tFx3','Effet'],['tBt3','Boutons'],['tAn3','Anim'],['tNb3','Chiffres'],['tNm3','Nom'],['tEw3','Fin'],['tSn3','Sons'],['tCd3','Cadre'],['tCp3','Compagnon']].map(([id,l])=>l===on?`<button class="on">${l}</button>`:`<button id="${id}">${l}</button>`).join('')}</div>`;
 function bindTabs(name,back){
   const t=(id,f)=>{const b=document.getElementById(id);if(b)b.onclick=f};
-  t('tAv3',back);t('tFd3',()=>fondModal(name,back));t('tFx3',()=>fxModal(name,back));t('tBt3',()=>btModal(name,back));t('tAn3',()=>anModal(name,back));t('tNb3',()=>nbModal(name,back));t('tNm3',()=>nmModal(name,back));t('tEw3',()=>ewModal(name,back));t('tSn3',()=>snModal(name,back));t('tCd3',()=>window.cdpCadreModal&&window.cdpCadreModal(name,back));
+  t('tAv3',back);t('tFd3',()=>fondModal(name,back));t('tFx3',()=>fxModal(name,back));t('tBt3',()=>btModal(name,back));t('tAn3',()=>anModal(name,back));t('tNb3',()=>nbModal(name,back));t('tNm3',()=>nmModal(name,back));t('tEw3',()=>ewModal(name,back));t('tSn3',()=>snModal(name,back));t('tCd3',()=>window.cdpCadreModal&&window.cdpCadreModal(name,back));t('tCp3',()=>window.cdpCompModal&&window.cdpCompModal(name,back));
 }
 const SKEY='cdp_sounds';
 const soundOn=()=>load('cdp_sound_on',true);
