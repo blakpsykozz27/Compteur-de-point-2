@@ -21,7 +21,7 @@ const COMPS=[
    tap:['…','Ne me regarde pas !','Un cadeau pour toi ?','Vwoop… Joyeux Noël !'],sp:'tp'},
   {id:'zombie',m3:'zombie',ratio3:0.6,n:'Zombie cool',head:'cmp_zombie_head.png',body:'cmp_zombie_body.png',ratio:242/360,dead:'💨',d:'Avance en titubant et grogne.',
    tap:['Grrr…','Uuuuh…','Trop cool pour toi.','Grraaah… Joyeux Noël !'],sp:'shamble'},
-  {id:'chat',m3:'chat',ratio3:.9,n:'Chat sauveteur',body:'cmp_chat_body.png',ratio:300/360,dead:'💨',d:'Accourt en sifflant dans son sifflet.',
+  {id:'chat',prev:'cmp_chat_prev3d.png',m3:'chat',ratio3:.9,n:'Chat sauveteur',body:'cmp_chat_prev3d.png',ratio:201/300,dead:'💨',d:'Accourt en sifflant dans son sifflet.',
    tap:['Miaou ?','Prrrr…','Besoin d\'aide ?','Miaou ! J\'arrive à la rescousse !'],sp:'whistle'}
 ];
 const LIFE={magic:1,fab:1,sw:1,ygo:1};
@@ -222,7 +222,7 @@ window.cdpCompModal=function(name,back){
   openModal(`<h3>Compagnon${name?' de '+esc(name):''}</h3>${window.cdpTabs?window.cdpTabs('Compagnon'):''}
     <p class="m">Un petit compagnon animé dans le coin de ton compteur (les compagnons 🔒 se débloquent dans le ❄️ Season pass). Il réagit quand tu perds ou gagnes des points, danse quand tu gagnes… et tu peux le toucher.</p>
     <button class="cmpick ${cur?'':'on'}" data-cp="">Aucun compagnon</button>
-    ${COMPS.map(c=>{const L=lockOf(c.id,name);return `<button class="cmpick ${cur&&cur.id===c.id?'on':''} ${L.ok?'':'lock'}" data-cp="${c.id}"><span class="pv" style="width:${c.wide?72:52}px"><img src="${c.body}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain">${c.head?`<img src="${c.head}" style="position:absolute;left:0;top:${Math.round((80-(c.wide?72:52)/c.ratio)/2)}px;width:100%">`:''}</span><span><b>${L.ok?'':'🔒 '}${esc(c.n)}</b><br><small style="color:var(--muted)">${L.ok?esc(c.d)+' Touche-le et attends son « Joyeux Noël ! ».':esc(L.d)}</small></span></button>`}).join('')}
+    ${COMPS.map(c=>{const L=lockOf(c.id,name);return `<button class="cmpick ${cur&&cur.id===c.id?'on':''} ${L.ok?'':'lock'}" data-cp="${c.id}"><span class="pv" style="width:${c.wide?72:52}px"><img src="${c.prev||c.body}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain">${c.head&&!c.prev?`<img src="${c.head}" style="position:absolute;left:0;top:${Math.round((80-(c.wide?72:52)/c.ratio)/2)}px;width:100%">`:''}</span><span><b>${L.ok?'':'🔒 '}${esc(c.n)}</b><br><small style="color:var(--muted)">${L.ok?esc(c.d)+' Touche-le et attends son « Joyeux Noël ! ».':esc(L.d)}</small></span></button>`}).join('')}
     <button class="btn ghost" id="cpNo">Fermer</button>`);
   if(window.cdpBindTabs&&name)window.cdpBindTabs(name,back);
   document.querySelectorAll('#modal [data-cp]').forEach(b=>b.onclick=()=>{
