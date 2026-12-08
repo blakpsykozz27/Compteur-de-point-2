@@ -15,16 +15,17 @@ const REWARDS=[
   {p:2,kind:'cd',id:CD_ID,n:'Cadre givré',what:'Cadre',img:'saison_cadre.png'},
   {p:3,kind:'sn',id:'sl:creeper',n:'Sss… BOUM !',what:'Son de défaite',ic:'💥'}
 ];
-MC.forEach(([id,n],k)=>{const f=FIMG[id];REWARDS.push(
-  {p:4+k,kind:'av',id,n,what:'Avatar',img:'mc_av_'+f+'.jpg'},
-  {p:4+k,kind:'fd',id,n,what:'Fond',img:'mc_fond_'+f+'.jpg'},
-  {p:4+k,kind:'cd',id,n,what:'Cadre',img:'mc_cadre_'+f+'.jpg'})});
-REWARDS.push({p:5,kind:'sn',id:'sw:vache',n:'Meuuuh !',what:'Son de victoire',ic:'🐮'},
-  {p:6,kind:'sn',id:'sw:cochon',n:'Groin groin',what:'Son de victoire',ic:'🐷'},
-  {p:7,kind:'sn',id:'sw:blaze',n:'Souffle du Blaze',what:'Son de victoire',ic:'🔥'},
-  {p:8,kind:'sn',id:'sl:ender',n:'Vwoop',what:'Son de défaite',ic:'🟣'},
-  {p:9,kind:'sn',id:'sl:zombie',n:'Grognement zombie',what:'Son de défaite',ic:'🧟'});
-const PTITLE=['Creeper givré','Village enneigé','Cadre givré','Sss… BOUM !','Creeper cool','Renne meuh','Cochon lutin','Blaze givré','Enderman Noël','Zombie des neiges'];
+/* Une seule récompense par palier : avatar, puis fond, puis cadre, puis son */
+const SNS={mcvache:{id:'sw:vache',n:'Meuuuh !',what:'Son de victoire',ic:'🐮'},mccochon:{id:'sw:cochon',n:'Groin groin',what:'Son de victoire',ic:'🐷'},
+  mcblaze:{id:'sw:blaze',n:'Souffle du Blaze',what:'Son de victoire',ic:'🔥'},mcender:{id:'sl:ender',n:'Vwoop',what:'Son de défaite',ic:'🟣'}};
+MC.forEach(([id,n])=>{const f=FIMG[id];REWARDS.push(
+  {kind:'av',id,n,what:'Avatar',img:'mc_av_'+f+'.jpg'},
+  {kind:'fd',id,n,what:'Fond',img:'mc_fond_'+f+'.jpg'},
+  {kind:'cd',id,n,what:'Cadre',img:'mc_cadre_'+f+'.jpg'});
+  if(SNS[id])REWARDS.push(Object.assign({kind:'sn'},SNS[id]))});
+REWARDS.push({kind:'sn',id:'sl:zombie',n:'Grognement zombie',what:'Son de défaite',ic:'🧟'});
+REWARDS.forEach((r,i)=>r.p=i);
+const PTITLE=REWARDS.map(r=>r.kind==='sn'||r.n.startsWith(r.what)?r.n:`${r.what} ${r.n}`);
 const PALIERS=[
   [{ic:'🎲',n:'Premiers pas',d:'Jouer 1 partie',f:s=>[s.played,1]},
    {ic:'🏅',n:'Première neige',d:'Gagner 1 partie',f:s=>[s.wins,1]},
@@ -37,26 +38,20 @@ const PALIERS=[
    {ic:'📅',n:'Retour au chalet',d:'Jouer sur 2 jours différents',f:s=>[s.days.size,2]}],
   [{ic:'🎲',n:'Mineur acharné',d:'Jouer 10 parties',f:s=>[s.played,10]},
    {ic:'💣',n:'Ça va péter',d:'Jouer sur 3 jours différents',f:s=>[s.days.size,3]},
-   {ic:'⛏️',n:'Légende des neiges',d:'Gagner 5 parties',f:s=>[s.wins,5]}],
-  [{ic:'🎲',n:'Toujours frais',d:'Jouer 12 parties',f:s=>[s.played,12]},
-   {ic:'😎',n:'Trop cool',d:'Gagner 6 parties',f:s=>[s.wins,6]},
-   {ic:'📅',n:'Fidèle au poste',d:'Jouer sur 4 jours différents',f:s=>[s.days.size,4]}],
-  [{ic:'🎲',n:'Traîneau',d:'Jouer 14 parties',f:s=>[s.played,14]},
-   {ic:'🔔',n:'Clochette',d:'Gagner 7 parties',f:s=>[s.wins,7]},
-   {ic:'👥',n:'Grande tablée',d:'Jouer 1 partie à 3 joueurs ou plus',f:s=>[s.multi,1]}],
-  [{ic:'🎲',n:'Atelier des lutins',d:'Jouer 16 parties',f:s=>[s.played,16]},
-   {ic:'🎁',n:'Emballage cadeau',d:'Gagner 8 parties',f:s=>[s.wins,8]},
-   {ic:'📅',n:'Calendrier de l\'Avent',d:'Jouer sur 5 jours différents',f:s=>[s.days.size,5]}],
-  [{ic:'🎲',n:'Feu de glace',d:'Jouer 18 parties',f:s=>[s.played,18]},
-   {ic:'🔥',n:'Flamme éternelle',d:'Gagner 9 parties',f:s=>[s.wins,9]},
-   {ic:'🧭',n:'Grand voyageur',d:'Jouer à 3 jeux différents',f:s=>[s.tcgs.size,3]}],
-  [{ic:'🎲',n:'Bout du monde',d:'Jouer 20 parties',f:s=>[s.played,20]},
-   {ic:'🟣',n:'Téléportation',d:'Gagner 10 parties',f:s=>[s.wins,10]},
-   {ic:'📅',n:'Habitué de l\'End',d:'Jouer sur 6 jours différents',f:s=>[s.days.size,6]}],
-  [{ic:'🎲',n:'Nuit sans fin',d:'Jouer 24 parties',f:s=>[s.played,24]},
-   {ic:'🧟',n:'Increvable',d:'Gagner 12 parties',f:s=>[s.wins,12]},
-   {ic:'📅',n:'Toute la saison',d:'Jouer sur 7 jours différents',f:s=>[s.days.size,7]}]
+   {ic:'⛏️',n:'Légende des neiges',d:'Gagner 5 parties',f:s=>[s.wins,5]}]
 ];
+
+/* Paliers 5 et suivants : 2 défis chacun, un peu plus longs à chaque fois */
+const ODD=[['📅','days',3],['👥','multi',1],['📅','days',4],['🧭','tcgs',2],['📅','days',5],['👥','multi',2],['📅','days',6],['🧭','tcgs',3],['📅','days',7],['👥','multi',3]];
+for(let k=0;PALIERS.length<REWARDS.length;k++){
+  const P=12+k;let sec;
+  if(k%2===0){const W=6+k/2;sec={ic:'🏆',n:'Victoires',d:`Gagner ${W} parties`,f:s=>[s.wins,W]}}
+  else{const [ic,t,v]=ODD[(k-1)/2%ODD.length];
+    sec=t==='days'?{ic,n:'Fidèle au poste',d:`Jouer sur ${v} jours différents`,f:s=>[s.days.size,v]}
+      :t==='multi'?{ic,n:'Grande tablée',d:`Jouer ${v} partie${v>1?'s':''} à 3 joueurs ou plus`,f:s=>[s.multi,v]}
+      :{ic,n:'Voyageur',d:`Jouer à ${v} jeux différents`,f:s=>[s.tcgs.size,v]}}
+  PALIERS.push([{ic:'🎲',n:'Parties',d:`Jouer ${P} parties`,f:s=>[s.played,P]},sec]);
+}
 /* Début de saison : fixé au premier lancement, puis remis à zéro par joueur */
 const START_KEY='cdp_saison_start',RS_KEY='cdp_saison_reset',TEST_KEY='cdp_saison_test',CD_KEY='cdp_cadre';
 if(!load(START_KEY,0))store(START_KEY,Date.now());
