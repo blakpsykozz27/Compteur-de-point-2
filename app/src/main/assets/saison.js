@@ -14,18 +14,18 @@ const REWARDS=[
   {kind:'sn',id:'sl:creeper',n:'Sss… BOUM !',what:'Son de défaite',ic:'💥'}
 ];
 const PALIERS=[
-  [{ic:'🎲',n:'Premiers pas',d:'Jouer 3 parties',f:s=>[s.played,3]},
+  [{ic:'🎲',n:'Premiers pas',d:'Jouer 1 partie',f:s=>[s.played,1]},
    {ic:'🏅',n:'Première neige',d:'Gagner 1 partie',f:s=>[s.wins,1]},
+   {ic:'❄️',n:'Flocon',d:'Jouer 2 parties',f:s=>[s.played,2]}],
+  [{ic:'🎲',n:'Habitué',d:'Jouer 4 parties',f:s=>[s.played,4]},
+   {ic:'🏆',n:'Tempête de neige',d:'Gagner 2 parties',f:s=>[s.wins,2]},
    {ic:'🧭',n:'Explorateur',d:'Jouer à 2 jeux différents',f:s=>[s.tcgs.size,2]}],
-  [{ic:'🎲',n:'Habitué',d:'Jouer 8 parties',f:s=>[s.played,8]},
-   {ic:'🏆',n:'Tempête de neige',d:'Gagner 4 parties',f:s=>[s.wins,4]},
-   {ic:'🔥',n:'Feu de cheminée',d:'Gagner 2 parties d\'affilée',f:s=>[s.best,2]}],
-  [{ic:'🎲',n:'Vétéran de l\'hiver',d:'Jouer 15 parties',f:s=>[s.played,15]},
-   {ic:'👑',n:'Roi des glaces',d:'Gagner 8 parties',f:s=>[s.wins,8]},
-   {ic:'🚨',n:'Sang-froid',d:'Gagner une partie en zone critique 🚨',f:s=>[s.dzw,1]}],
-  [{ic:'🎲',n:'Mineur acharné',d:'Jouer 22 parties',f:s=>[s.played,22]},
-   {ic:'💣',n:'Ça va péter',d:'Perdre 6 parties',f:s=>[s.played-s.wins,6]},
-   {ic:'⛏️',n:'Légende des neiges',d:'Gagner 12 parties',f:s=>[s.wins,12]}]
+  [{ic:'🎲',n:'Vétéran de l\'hiver',d:'Jouer 7 parties',f:s=>[s.played,7]},
+   {ic:'👑',n:'Roi des glaces',d:'Gagner 4 parties',f:s=>[s.wins,4]},
+   {ic:'🧊',n:'Coup de froid',d:'Perdre 2 parties',f:s=>[s.played-s.wins,2]}],
+  [{ic:'🎲',n:'Mineur acharné',d:'Jouer 10 parties',f:s=>[s.played,10]},
+   {ic:'💣',n:'Ça va péter',d:'Perdre 3 parties',f:s=>[s.played-s.wins,3]},
+   {ic:'⛏️',n:'Légende des neiges',d:'Gagner 5 parties',f:s=>[s.wins,5]}]
 ];
 /* Début de saison : fixé au premier lancement, puis remis à zéro par joueur */
 const START_KEY='cdp_saison_start',RS_KEY='cdp_saison_reset',TEST_KEY='cdp_saison_test',CD_KEY='cdp_cadre';
