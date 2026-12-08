@@ -5,7 +5,7 @@
 (function(){
 "use strict";
 /* Fichiers audio ajoutés à l'appli (assets/sons/…) */
-const FILES=[];
+const FILES=[{id:'pont',n:'Le pont d\'airain',ic:'🌉',src:'sons/le_pont_d_airain.mp3'}];
 let cur=null,curId=null;
 function stopFile(){if(cur){try{cur.pause();cur.currentTime=0}catch(e){}}cur=null;curId=null}
 function playFile(f,btn){
