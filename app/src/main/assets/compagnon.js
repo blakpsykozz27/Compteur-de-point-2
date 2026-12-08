@@ -24,9 +24,7 @@ const COMPS=[
   {id:'chat',n:'Chat sauveteur',body:'cmp_chat_body.png',ratio:300/360,dead:'💨',d:'Accourt en sifflant dans son sifflet.',
    tap:['Miaou ?','Prrrr…','Besoin d\'aide ?','Miaou ! J\'arrive à la rescousse !'],sp:'whistle'},
   {id:'pika',n:'Détective jaune',body:'cmp_pika_body.png',ratio:355/360,dead:'💨',d:'Mène l\'enquête… et lâche un éclair.',
-   tap:['Pika ?','Hmm… suspect.','Je mène l\'enquête.','Pika ! J\'ai trouvé un indice !'],sp:'zap'},
-  {id:'briar',n:'Briar',body:'cmp_briar_body.png',ratio:221/360,d3:1,layers:[['cmp_briar_l_head.png',38,''],['cmp_briar_l_energy.png',70,'lyE']],dead:'🍂',d:'Appelle les ronces et la forêt.',
-   tap:['…','La forêt m\'écoute.','Ne touche pas à mes ronces.','Les racines me répondent !'],sp:'nature'}
+   tap:['Pika ?','Hmm… suspect.','Je mène l\'enquête.','Pika ! J\'ai trouvé un indice !'],sp:'zap'}
 ];
 const LIFE={magic:1,fab:1,sw:1,ygo:1};
 const lockOf=(id,name)=>(window.cdpLock&&window.cdpLock('cp',id,name))||{ok:true,d:''};
