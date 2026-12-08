@@ -25,7 +25,7 @@ const COMPS=[
    tap:['Miaou ?','Prrrr…','Besoin d\'aide ?','Miaou ! J\'arrive à la rescousse !'],sp:'whistle'},
   {id:'pika',n:'Détective jaune',body:'cmp_pika_body.png',ratio:355/360,dead:'💨',d:'Mène l\'enquête… et lâche un éclair.',
    tap:['Pika ?','Hmm… suspect.','Je mène l\'enquête.','Pika ! J\'ai trouvé un indice !'],sp:'zap'},
-  {id:'briar',n:'Briar',body:'cmp_briar_body.png',ratio:221/360,dead:'🍂',d:'Appelle les ronces et la forêt.',
+  {id:'briar',n:'Briar',body:'cmp_briar_body.png',ratio:221/360,d3:1,layers:[['cmp_briar_l_head.png',38,''],['cmp_briar_l_energy.png',70,'lyE']],dead:'🍂',d:'Appelle les ronces et la forêt.',
    tap:['…','La forêt m\'écoute.','Ne touche pas à mes ronces.','Les racines me répondent !'],sp:'nature'}
 ];
 const LIFE={magic:1,fab:1,sw:1,ygo:1};
@@ -75,6 +75,19 @@ const css=document.createElement('style');css.textContent=`
 .cmp .boom{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-size:180%;animation:cmpBoom .9s ease-out forwards;pointer-events:none;z-index:2}
 @keyframes cmpBoom{0%{opacity:1;transform:translate(-50%,-50%) scale(.3)}40%{opacity:1;transform:translate(-50%,-50%) scale(2.4)}100%{opacity:0;transform:translate(-50%,-50%) scale(3)}}
 .cmp.tap .ci{animation:cmpJump .5s ease}
+/* Effet 3D : calques en profondeur qui pivotent, reflet qui glisse, ombre au sol */
+.cmp.d3 .ci{perspective:300px;perspective-origin:50% 40%}
+.cmp.d3 .ci3{position:absolute;inset:0;transform-style:preserve-3d;animation:cmp3d 7s ease-in-out infinite}
+.cmp.d3 .ci3 img{position:absolute;left:0;top:0;width:100%;height:100%;backface-visibility:hidden}
+.cmp.d3 .ly{filter:drop-shadow(0 4px 5px #0008)}
+.cmp.d3 .lyE{animation:cmpEnergy 2.4s ease-in-out infinite;filter:drop-shadow(0 0 4px #b8ff5a)}
+.cmp.d3 .shine{position:absolute;inset:0;transform:translateZ(22px);-webkit-mask-size:100% 100%;mask-size:100% 100%;background:linear-gradient(100deg,transparent 35%,#ffffff40 48%,#eaffd060 50%,transparent 62%) 0 0/300% 100%;animation:cmpShine 5s linear infinite;pointer-events:none;mix-blend-mode:screen}
+.cmp.d3 .gs{position:absolute;left:12%;right:12%;bottom:-3%;height:9%;border-radius:50%;background:radial-gradient(#000a,transparent 70%);animation:cmpGs 7s ease-in-out infinite;z-index:-1}
+@keyframes cmp3d{0%,100%{transform:rotateY(-32deg) rotateX(5deg)}50%{transform:rotateY(32deg) rotateX(-4deg)}}
+@keyframes cmpEnergy{0%,100%{opacity:.85}50%{opacity:1;filter:drop-shadow(0 0 7px #d8ff7a) brightness(1.2)}}
+@keyframes cmpShine{0%{background-position:100% 0}100%{background-position:-50% 0}}
+@keyframes cmpGs{0%,100%{transform:translateX(6%) scaleX(.9)}50%{transform:translateX(-6%) scaleX(.9)}}
+.cmp.d3.ko .ci3,.cmp.d3.sad .ci3{animation:none}
 .cmp.wide.ko .ci{transform:translateY(-8%) rotate(180deg);transform-origin:50% 55%}
 .cmp.wide.ko .ci::after{transform:rotate(180deg);right:auto;left:-15%;top:auto;bottom:-20%}
 .cmp.wide .ci{animation-duration:3.4s}
@@ -121,8 +134,8 @@ function mount(){
       inner.querySelectorAll('.cmp').forEach(x=>x.remove());
       if(!C)return;
       const h=size(inner,C),w=Math.round(h*C.ratio);
-      inner.insertAdjacentHTML('beforeend',`<div class="cmp ${ST[i]||''} ${C.wide?'wide':''} c-${C.id}" data-cmp="${i}" style="width:${w}px;height:${h}px;font-size:${Math.round(h*.22)}px">
-        <div class="ci"><img class="cb" src="${C.body}" alt="">${C.head?`<img class="ch" src="${C.head}" alt="">`:''}</div><div class="fx"></div></div>`);
+      inner.insertAdjacentHTML('beforeend',`<div class="cmp ${ST[i]||''} ${C.wide?'wide':''} ${C.d3?'d3':''} c-${C.id}" data-cmp="${i}" style="width:${w}px;height:${h}px;font-size:${Math.round(h*.22)}px">
+        <div class="ci">${C.d3?`<div class="ci3"><img class="cb" src="${C.body}" alt="">${C.layers.map(([src,z,cl])=>`<img class="ly ${cl}" src="${src}" alt="" style="transform:translateZ(${Math.round(z*h/170)}px)">`).join('')}<div class="shine" style="-webkit-mask-image:url(${C.body});mask-image:url(${C.body})"></div></div>`:`<img class="cb" src="${C.body}" alt="">${C.head?`<img class="ch" src="${C.head}" alt="">`:''}`}</div>${C.d3?'<div class="gs"></div>':''}<div class="fx"></div></div>`);
       const d=inner.querySelector('.cmp');
       d.addEventListener('click',e=>{e.stopPropagation();tapped(i,C)});
       ['pointerdown','touchstart','mousedown'].forEach(ev=>d.addEventListener(ev,e=>e.stopPropagation()));
