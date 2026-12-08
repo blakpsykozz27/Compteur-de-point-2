@@ -23,7 +23,8 @@ const COMPS=[
    tap:['Grrr…','Uuuuh…','Trop cool pour toi.','Grraaah… Joyeux Noël !'],sp:'shamble'}
 ];
 const LIFE={magic:1,fab:1,sw:1,ygo:1};
-const compOf=name=>{const k=key(name);const id=k&&load(KEY,{})[k];return COMPS.find(c=>c.id===id)||null};
+const lockOf=(id,name)=>(window.cdpLock&&window.cdpLock('cp',id,name))||{ok:true,d:''};
+const compOf=name=>{const k=key(name);const id=k&&load(KEY,{})[k];const C=COMPS.find(c=>c.id===id);return C&&lockOf(C.id,name).ok?C:null};
 function setComp(name,id){const m=load(KEY,{});if(id)m[key(name)]=id;else delete m[key(name)];store(KEY,m)}
 
 const css=document.createElement('style');css.textContent=`
@@ -92,7 +93,7 @@ const css=document.createElement('style');css.textContent=`
 .inner.cmpquake{animation:cmpQuake .6s linear}
 @keyframes cmpQuake{0%,100%{translate:0 0}15%{translate:-8px 4px}30%{translate:7px -5px}45%{translate:-6px -3px}60%{translate:5px 5px}75%{translate:-3px 2px}}
 .cmpick{display:flex;align-items:center;gap:12px;width:100%;margin-bottom:8px;padding:10px;border-radius:12px;border:2px solid #ffffff22;background:#ffffff0c;color:inherit;font:inherit;text-align:left}
-.cmpick.on{border-color:var(--gold)}
+.cmpick.on{border-color:var(--gold)}.cmpick.lock{opacity:.55}.cmpick.lock img{filter:grayscale(.8)}
 .cmpick .pv{position:relative;width:52px;height:80px;flex:none}
 `;document.head.appendChild(css);
 
@@ -187,14 +188,15 @@ if(_rs)window.resetBoardState=function(){const r=_rs.apply(this,arguments);ST={}
 window.cdpCompModal=function(name,back){
   const cur=compOf(name);
   openModal(`<h3>Compagnon${name?' de '+esc(name):''}</h3>${window.cdpTabs?window.cdpTabs('Compagnon'):''}
-    <p class="m">Un petit compagnon animé dans le coin de ton compteur. Il réagit quand tu perds ou gagnes des points, danse quand tu gagnes… et tu peux le toucher.</p>
+    <p class="m">Un petit compagnon animé dans le coin de ton compteur (les compagnons 🔒 se débloquent dans le ❄️ Season pass). Il réagit quand tu perds ou gagnes des points, danse quand tu gagnes… et tu peux le toucher.</p>
     <button class="cmpick ${cur?'':'on'}" data-cp="">Aucun compagnon</button>
-    ${COMPS.map(c=>`<button class="cmpick ${cur&&cur.id===c.id?'on':''}" data-cp="${c.id}"><span class="pv" style="width:${c.wide?72:52}px"><img src="${c.body}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain">${c.head?`<img src="${c.head}" style="position:absolute;left:0;top:${Math.round((80-(c.wide?72:52)/c.ratio)/2)}px;width:100%">`:''}</span><span><b>${esc(c.n)}</b><br><small style="color:var(--muted)">${esc(c.d)} Touche-le et attends son « Joyeux Noël ! ».</small></span></button>`).join('')}
+    ${COMPS.map(c=>{const L=lockOf(c.id,name);return `<button class="cmpick ${cur&&cur.id===c.id?'on':''} ${L.ok?'':'lock'}" data-cp="${c.id}"><span class="pv" style="width:${c.wide?72:52}px"><img src="${c.body}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain">${c.head?`<img src="${c.head}" style="position:absolute;left:0;top:${Math.round((80-(c.wide?72:52)/c.ratio)/2)}px;width:100%">`:''}</span><span><b>${L.ok?'':'🔒 '}${esc(c.n)}</b><br><small style="color:var(--muted)">${L.ok?esc(c.d)+' Touche-le et attends son « Joyeux Noël ! ».':esc(L.d)}</small></span></button>`}).join('')}
     <button class="btn ghost" id="cpNo">Fermer</button>`);
   if(window.cdpBindTabs&&name)window.cdpBindTabs(name,back);
   document.querySelectorAll('#modal [data-cp]').forEach(b=>b.onclick=()=>{
     if(!name){toast('Entre d\'abord le nom du joueur.',2200);return}
-    setComp(name,b.dataset.cp);vibrate(6);window.cdpCompModal(name,back);
+    const id=b.dataset.cp,L=id&&lockOf(id,name);if(L&&!L.ok){toast(`🔒 ${esc(L.n||'')} : ${esc(L.d)}`,3000);return}
+    setComp(name,id);vibrate(6);window.cdpCompModal(name,back);
   });
   $('#cpNo').onclick=closeModal;
 };

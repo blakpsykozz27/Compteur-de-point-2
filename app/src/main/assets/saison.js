@@ -9,23 +9,34 @@ const AV_ID='saison_creeper',FD_ID='saison_village',CD_ID='saison_creeper';
 const SEASON={n:'Saison d\'hiver',ic:'❄️'};
 const MC=[['mccool','Creeper cool'],['mcvache','Renne meuh'],['mccochon','Cochon lutin'],['mcblaze','Blaze givré'],['mcender','Enderman Noël']];
 const FIMG={mccool:'cool',mcvache:'vache',mccochon:'cochon',mcblaze:'blaze',mcender:'ender'};
+/* Season pass : 20 paliers, une seule récompense par palier (objet ou Flowzz) */
+const CPI={creeper:['Creeper de Noël','cmp_creeper_body.png'],zombie:['Zombie cool','cmp_zombie_body.png'],vache:['Renne meuh','cmp_vache_body.png'],
+  cochon:['Cochon de Noël','cmp_cochon_body.png'],blaze:['Blaze givré','cmp_blaze_body.png'],ender:['Enderman Père Noël','cmp_ender_body.png']};
+const cp=id=>({kind:'cp',id,n:CPI[id][0],what:'Compagnon',img:CPI[id][1]});
+const av=(id,n,img)=>({kind:'av',id,n,what:'Avatar',img});
+const fz=v=>({kind:'fz',id:'fz'+v,v,n:v+' Flowzz',what:'Flowzz',ic:'🪙'});
 const REWARDS=[
-  {p:0,kind:'av',id:AV_ID,n:'Creeper givré',what:'Avatar',img:'saison_av.jpg'},
-  {p:1,kind:'fd',id:FD_ID,n:'Village enneigé',what:'Fond',img:'saison_fond.jpg'},
-  {p:2,kind:'cd',id:CD_ID,n:'Cadre givré',what:'Cadre',img:'saison_cadre.png'},
-  {p:3,kind:'sn',id:'sl:creeper',n:'Sss… BOUM !',what:'Son de défaite',ic:'💥'}
-];
-/* Une seule récompense par palier : avatar, puis fond, puis cadre, puis son */
-const SNS={mcvache:{id:'sw:vache',n:'Meuuuh !',what:'Son de victoire',ic:'🐮'},mccochon:{id:'sw:cochon',n:'Groin groin',what:'Son de victoire',ic:'🐷'},
-  mcblaze:{id:'sw:blaze',n:'Souffle du Blaze',what:'Son de victoire',ic:'🔥'},mcender:{id:'sl:ender',n:'Vwoop',what:'Son de défaite',ic:'🟣'}};
-MC.forEach(([id,n])=>{const f=FIMG[id];REWARDS.push(
-  {kind:'av',id,n,what:'Avatar',img:'mc_av_'+f+'.jpg'},
-  {kind:'fd',id,n,what:'Fond',img:'mc_fond_'+f+'.jpg'},
-  {kind:'cd',id,n,what:'Cadre',img:'mc_cadre_'+f+'.jpg'});
-  if(SNS[id])REWARDS.push(Object.assign({kind:'sn'},SNS[id]))});
-REWARDS.push({kind:'sn',id:'sl:zombie',n:'Grognement zombie',what:'Son de défaite',ic:'🧟'});
+  av(AV_ID,'Creeper givré','saison_av.jpg'),fz(100),
+  {kind:'fd',id:FD_ID,n:'Village enneigé',what:'Fond',img:'saison_fond.jpg'},cp('creeper'),fz(150),
+  {kind:'cd',id:CD_ID,n:'Cadre givré',what:'Cadre',img:'saison_cadre.png'},
+  {kind:'sn',id:'sl:creeper',n:'Sss… BOUM !',what:'Son de défaite',ic:'💥'},fz(200),
+  av('mccool','Creeper cool','mc_av_cool.jpg'),cp('zombie'),fz(250),
+  av('mcvache','Renne meuh','mc_av_vache.jpg'),cp('vache'),fz(300),
+  av('mccochon','Cochon lutin','mc_av_cochon.jpg'),cp('cochon'),fz(400),
+  av('mcblaze','Blaze givré','mc_av_blaze.jpg'),cp('blaze'),cp('ender')];
 REWARDS.forEach((r,i)=>r.p=i);
-const PTITLE=REWARDS.map(r=>r.kind==='sn'||r.n.startsWith(r.what)?r.n:`${r.what} ${r.n}`);
+const PTITLE=REWARDS.map(r=>r.kind==='sn'||r.kind==='fz'||r.n.startsWith(r.what)?r.n:`${r.what} ${r.n}`);
+/* Boutique : ce qui n'est pas dans le pass s'achète avec les Flowzz */
+const SHOP=[
+  {kind:'av',id:'mcender',n:'Enderman Noël',what:'Avatar',img:'mc_av_ender.jpg',price:120},
+  ...MC.map(([id,n])=>({kind:'fd',id,n,what:'Fond',img:'mc_fond_'+FIMG[id]+'.jpg',price:100})),
+  ...MC.map(([id,n])=>({kind:'cd',id,n,what:'Cadre',img:'mc_cadre_'+FIMG[id]+'.jpg',price:150})),
+  {kind:'sn',id:'sw:vache',n:'Meuuuh !',what:'Son de victoire',ic:'🐮',price:60},
+  {kind:'sn',id:'sw:cochon',n:'Groin groin',what:'Son de victoire',ic:'🐷',price:60},
+  {kind:'sn',id:'sw:blaze',n:'Souffle du Blaze',what:'Son de victoire',ic:'🔥',price:60},
+  {kind:'sn',id:'sl:ender',n:'Vwoop',what:'Son de défaite',ic:'🟣',price:60},
+  {kind:'sn',id:'sl:zombie',n:'Grognement zombie',what:'Son de défaite',ic:'🧟',price:60}];
+SHOP.forEach(x=>x.key=x.kind+':'+x.id);
 const PALIERS=[
   [{ic:'🎲',n:'Premiers pas',d:'Jouer 1 partie',f:s=>[s.played,1]},
    {ic:'🏅',n:'Première neige',d:'Gagner 1 partie',f:s=>[s.wins,1]},
@@ -80,9 +91,18 @@ function tiers(name){
   return n;
 }
 /* Verrous lus par le menu des trophées (avatar / fond) */
+const SH_KEY='cdp_shop';
+const bought=name=>{const k=key(name);return k?(load(SH_KEY,{})[k]||[]):[]};
+const earned=name=>{const t=tiers(name);return REWARDS.filter(r=>r.kind==='fz'&&r.p<t).reduce((a,r)=>a+r.v,0)};
+const spent=name=>bought(name).reduce((a,kk)=>a+((SHOP.find(x=>x.key===kk)||{}).price||0),0);
+const wallet=name=>Math.max(0,earned(name)-spent(name));
+window.cdpFlowzz=wallet;
 window.cdpLock=function(kind,id,name){
-  const r=REWARDS.find(r=>r.kind===kind&&r.id===id);if(!r)return null;
-  return {ok:!!name&&tiers(name)>r.p,n:r.n,d:`Season pass ${SEASON.ic} ${SEASON.n}, palier ${r.p+1}`+(name?'':' (entre d\'abord le nom du joueur)')};
+  const r=REWARDS.find(r=>r.kind===kind&&r.id===id);
+  if(r)return {ok:!!name&&tiers(name)>r.p,n:r.n,d:`Season pass ${SEASON.ic} ${SEASON.n}, palier ${r.p+1}`+(name?'':' (entre d\'abord le nom du joueur)')};
+  const x=SHOP.find(x=>x.kind===kind&&x.id===id);
+  if(x)return {ok:!!name&&bought(name).includes(x.key),n:x.n,d:`Boutique 🛒 : ${x.price} Flowzz 🪙`+(name?'':' (entre d\'abord le nom du joueur)')};
+  return null;
 };
 /* ---------- Récompenses ---------- */
 const AV=window.AVATARS||(window.AVATARS=[]);
@@ -122,7 +142,18 @@ const css=document.createElement('style');css.textContent=`
 .sp-rw{border-radius:12px;padding:6px;background:#ffffff0d;border:1px solid #ffffff1f;text-align:center;position:relative}
 .sp-rw.ok{border-color:#5ef03a;background:#3ad02a1f}
 .sp-rw .im{height:64px;border-radius:9px;background:#0a1430 center/cover no-repeat;margin-bottom:5px}
-.sp-rw.cd .im{background-size:contain;background-color:#0e1a10}
+.sp-rw.cd .im,.sp-rw.cp .im{background-size:contain;background-color:#0e1a10}
+.sp-rw.fz .im{display:grid;place-items:center;font-size:34px;background:radial-gradient(circle,#ffd34d66,#2a1a04 70%)}
+.fzbal{display:flex;align-items:center;gap:6px;padding:10px 12px;border-radius:12px;background:linear-gradient(90deg,#3a2a0a,#1a1408);border:1px solid #ffd34d55;margin-bottom:10px;font-size:15px}
+.fzbal b{color:#ffd34d;font-size:20px}.fzbal small{color:var(--muted);flex:1}.fzbal .spplay{margin:0}
+.shgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:6px}
+.shit{border-radius:12px;padding:8px;background:#ffffff0d;border:1px solid #ffffff1f;text-align:center;position:relative}
+.shit.own{border-color:#5ef03a;background:#3ad02a1a}
+.shit .im{height:78px;border-radius:9px;background:#0a1430 center/cover no-repeat;margin-bottom:6px;display:grid;place-items:center;font-size:34px}
+.shit.cd .im{background-size:contain}.shit.av .im{width:78px;margin:0 auto 6px;border-radius:50%}
+.shit b{display:block;font-size:13px}.shit small{display:block;font-size:11px;color:var(--muted);margin-bottom:6px}
+.shbuy{width:100%;padding:8px;border-radius:9px;border:none;font:inherit;font-weight:800;font-size:13px;background:linear-gradient(180deg,#ffe07a,#d8a020);color:#2a1a02}
+.shbuy.off{background:#ffffff14;color:var(--muted)}.shbuy.own{background:#3ad02a33;color:#bfffb0}
 .sp-rw.sn .im{display:grid;place-items:center;font-size:34px;background:radial-gradient(circle,#5ef03a55,#0e1a10 70%)}
 .spplay{margin-top:5px;font:inherit;font-size:11px;font-weight:700;padding:4px 8px;border-radius:8px;border:1px solid #5ef03a88;background:#3ad02a22;color:#d6ffcc}
 .sp-rw.av .im{width:64px;margin:0 auto 5px;border-radius:50%}
@@ -254,8 +285,9 @@ function passModal(){
   if(!SEL){openModal(`<h3>${SEASON.ic} Season pass</h3><p class="m">Ajoute d'abord un joueur (dans une partie ou dans 🏆 Trophées).</p><button class="btn ghost" id="spX">Fermer</button>`);$('#spX').onclick=closeModal;return}
   const s=statsFor(SEL),t=tiers(SEL),test=(load(TEST_KEY,{})[key(SEL)]||0)>startOf(key(SEL));
   const all=PALIERS.flat(),nd=test?all.length:all.filter(c=>{const [v,g]=c.f(s);return v>=g}).length;
-  openModal(`<div class="sp-hero"><div><b>${SEASON.ic} Season pass · ${SEASON.n}</b><small>Relève les défis pour débloquer des avatars, des fonds, des cadres et des sons.</small></div></div>
+  openModal(`<div class="sp-hero"><div><b>${SEASON.ic} Season pass · ${SEASON.n}</b><small>20 niveaux : avatars, compagnons, fond, cadre, son… et des Flowzz 🪙 à dépenser dans la boutique.</small></div></div>
     <div class="sp-pl">${L.map(n=>`<button data-pl="${esc(n)}" class="${key(n)===key(SEL)?'on':''}">${esc(n)}</button>`).join('')}</div>
+    <div class="fzbal">🪙 <b>${wallet(SEL)}</b> Flowzz <small>pour ${esc(SEL)}</small><button class="spplay" id="spShop">🛒 Boutique</button></div>
     <div class="sp-bar"><i style="width:${Math.round(nd/all.length*100)}%"></i></div>
     <p class="m" style="margin:-6px 0 4px">${nd}/${all.length} défis réussis${test?' (mode test)':''} · les paliers se débloquent dans l'ordre. Seules les parties jouées depuis le début de la saison comptent.</p>
     ${PALIERS.map((P,i)=>`<div class="sp-pa ${t>=i?'':'off'}">Palier ${i+1} · ${esc(PTITLE[i])} ${t>i?'✓':t<i?'🔒':''}</div><div class="sp-rws">${REWARDS.filter(r=>r.p===i).map(r=>`<div class="sp-rw ${r.kind} ${t>i?'ok':''}"><div class="im" style="${r.img?`background-image:url(${r.img})`:''}">${r.ic?r.ic:''}</div>${t>i?'':'<span class="lk">🔒</span>'}<b>${esc(r.n)}</b><small>${r.what}</small>${r.kind==='sn'?`<button class="spplay" data-play="${r.id}">▶ Écouter</button>`:''}</div>`).join('')}</div>`+P.map(c=>{const [v,g]=c.f(s),ok=test||v>=g;
@@ -269,17 +301,43 @@ function passModal(){
   $('#spX').onclick=closeModal;
   document.querySelectorAll('#modal [data-play]').forEach(b=>b.onclick=e=>{e.stopPropagation();const f=SNDF[b.dataset.play];if(f)f()});
   $('#spTest').onclick=()=>{const m=load(TEST_KEY,{});m[key(SEL)]=Date.now();store(TEST_KEY,m);toast(`🧪 Récompenses débloquées pour ${esc(SEL)}`,1800);passModal()};
-  const reset=(ks,label)=>{openModal(`<h3>♻️ Réinitialiser le Season pass ${label} ?</h3><p class="m">Les défis repartent de zéro : seules les parties jouées à partir de maintenant compteront. Toutes les récompenses de la saison seront de nouveau verrouillées. L'historique des parties est conservé.</p>
+  const reset=(ks,label)=>{openModal(`<h3>♻️ Réinitialiser le Season pass ${label} ?</h3><p class="m">Les défis repartent de zéro : seules les parties jouées à partir de maintenant compteront. Toutes les récompenses de la saison seront de nouveau verrouillées, les Flowzz remis à zéro et les achats de la boutique annulés. L'historique des parties est conservé.</p>
       <button class="btn danger" id="spOk">Réinitialiser</button><button class="btn ghost" id="spNo">Annuler</button>`);
-    $('#spOk').onclick=()=>{const now=Date.now();if(ks){const m=load(RS_KEY,{}),T=load(TEST_KEY,{});ks.forEach(k=>{m[k]=now;delete T[k]});store(RS_KEY,m);store(TEST_KEY,T)}else{store(START_KEY,now);store(RS_KEY,{});store(TEST_KEY,{})}
+    $('#spOk').onclick=()=>{const now=Date.now();if(ks){const m=load(RS_KEY,{}),T=load(TEST_KEY,{});const Sh=load(SH_KEY,{});ks.forEach(k=>{m[k]=now;delete T[k];delete Sh[k]});store(RS_KEY,m);store(TEST_KEY,T);store(SH_KEY,Sh)}else{store(START_KEY,now);store(RS_KEY,{});store(TEST_KEY,{});store(SH_KEY,{})}
       toast('♻️ Season pass réinitialisé',1800);passModal()};
     $('#spNo').onclick=passModal};
+  $('#spShop').onclick=()=>shopModal();
   $('#spRs').onclick=()=>reset([key(SEL)],'de '+esc(SEL));
   $('#spRsAll').onclick=()=>reset(null,'de tous les joueurs');
 }
 window.cdpSeasonPass=passModal;
+/* ---------- Boutique ---------- */
+function shopModal(){
+  const L=players();if(!SEL||!L.some(n=>key(n)===key(SEL)))SEL=L[0]||null;
+  if(!SEL){openModal(`<h3>🛒 Boutique</h3><p class="m">Ajoute d'abord un joueur (dans une partie ou dans 🏆 Trophées).</p><button class="btn ghost" id="shX">Fermer</button>`);$('#shX').onclick=closeModal;return}
+  const W=wallet(SEL),B=bought(SEL),grp=[['av','🧑 Avatars'],['fd','🖼️ Fonds du compteur'],['cd','🖼️ Cadres'],['sn','🎵 Sons']];
+  openModal(`<h3>🛒 Boutique · ${SEASON.ic} ${SEASON.n}</h3><p class="m">Dépense tes Flowzz 🪙, gagnés dans le Season pass. Chaque joueur a son porte-monnaie.</p>
+    <div class="sp-pl">${L.map(n=>`<button data-pl="${esc(n)}" class="${key(n)===key(SEL)?'on':''}">${esc(n)}</button>`).join('')}</div>
+    <div class="fzbal">🪙 <b>${W}</b> Flowzz <small>pour ${esc(SEL)}</small><button class="spplay" id="shPass">${SEASON.ic} Season pass</button></div>
+    ${grp.map(([k,t])=>`<h2 style="margin:12px 0 6px">${t}</h2><div class="shgrid">${SHOP.filter(x=>x.kind===k).map(x=>{const own=B.includes(x.key);
+      return `<div class="shit ${x.kind} ${own?'own':''}"><div class="im" style="${x.img?`background-image:url(${x.img})`:''}">${x.ic||''}</div><b>${esc(x.n)}</b><small>${x.what}</small>${x.kind==='sn'?`<button class="spplay" data-play="${x.id}" style="margin:0 0 6px">▶ Écouter</button>`:''}
+        <button class="shbuy ${own?'own':W<x.price?'off':''}" data-buy="${x.key}">${own?'✓ Possédé':`🪙 ${x.price}`}</button></div>`}).join('')}</div>`).join('')}
+    <p class="m" style="margin-top:10px">Pour équiper un achat : touche l'avatar de ${esc(SEL)} dans la configuration d'une partie, puis l'onglet qui va bien.</p>
+    <button class="btn ghost" id="shX">Fermer</button>`);
+  document.querySelectorAll('#modal [data-pl]').forEach(b=>b.onclick=()=>{SEL=b.dataset.pl;shopModal()});
+  document.querySelectorAll('#modal [data-play]').forEach(b=>b.onclick=e=>{e.stopPropagation();const f=SNDF[b.dataset.play];if(f)f()});
+  document.querySelectorAll('#modal [data-buy]').forEach(b=>b.onclick=()=>{const x=SHOP.find(y=>y.key===b.dataset.buy);if(!x||bought(SEL).includes(x.key))return;
+    const w=wallet(SEL);if(w<x.price){toast(`🪙 Il manque ${x.price-w} Flowzz à ${esc(SEL)}.<br><small>Gagne des paliers du Season pass pour en avoir plus.</small>`,2600);return}
+    openModal(`<h3>🛒 Acheter « ${esc(x.n)} » ?</h3><p class="m">${x.what} pour ${esc(SEL)} : <b>${x.price} Flowzz</b> 🪙. Il lui en restera ${w-x.price}.</p>
+      <button class="btn" id="shOk">Acheter</button><button class="btn ghost" id="shNo">Annuler</button>`);
+    $('#shOk').onclick=()=>{const m=load(SH_KEY,{}),k=key(SEL);m[k]=m[k]||[];if(!m[k].includes(x.key))m[k].push(x.key);store(SH_KEY,m);vibrate(30);toast(`🛒 ${esc(x.n)} acheté pour ${esc(SEL)} !`,2000);shopModal()};
+    $('#shNo').onclick=shopModal});
+  $('#shPass').onclick=()=>passModal();
+  $('#shX').onclick=closeModal;
+}
+window.cdpShop=shopModal;
 const tb=document.getElementById('trpBtn');
-if(tb){tb.insertAdjacentHTML('afterend',`<button class="histbtn" id="spBtn">${SEASON.ic} Season pass<small>${SEASON.n}</small></button>`);document.getElementById('spBtn').onclick=passModal}
+if(tb){tb.insertAdjacentHTML('afterend',`<button class="histbtn" id="spBtn">${SEASON.ic} Season pass<small>${SEASON.n}</small></button><button class="histbtn" id="shBtn">🛒 Boutique<small>Flowzz 🪙</small></button>`);document.getElementById('spBtn').onclick=passModal;document.getElementById('shBtn').onclick=shopModal}
 
 /* ---------- Onglet « Cadre » ---------- */
 window.cdpCadreModal=function(name,back){
@@ -324,7 +382,7 @@ if(_rec)window.recordWin=function(){
   const names=(typeof game!=='undefined'&&game&&game.players)?game.players.map(p=>p.name):[],before={};
   names.forEach(n=>before[key(n)]=tiers(n));
   const r=_rec.apply(this,arguments);
-  try{names.forEach((n,j)=>{const now=tiers(n);for(let i=before[key(n)];i<now;i++){const RR=REWARDS.filter(r=>r.p===i),R={what:RR.map(r=>r.what).join(', '),n:PTITLE[i]};
+  try{names.forEach((n,j)=>{const now=tiers(n);for(let i=before[key(n)];i<now;i++){const RR=REWARDS.filter(r=>r.p===i),R={what:RR.map(r=>r.kind==='fz'?'Gain de':r.what).join(', '),n:PTITLE[i]};
     setTimeout(()=>{vibrate(60);toast(`${SEASON.ic} Season pass · ${esc(n)} : palier ${i+1} !<br><small>${R.what} « ${esc(R.n)} » débloqué</small>`,3600)},1800+(j*3+i)*1200)}})}catch(e){}
   return r;
 };
