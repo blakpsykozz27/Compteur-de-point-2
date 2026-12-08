@@ -25,7 +25,7 @@ const COMPS=[
    tap:['Miaou ?','Prrrr…','Besoin d\'aide ?','Miaou ! J\'arrive à la rescousse !'],sp:'whistle'},
   {id:'dragon',fly:1,prev:'cmp_dragon_shop.png',m3:'dragon',ratio3:1.35,wide:1,n:'Dragon rouge',body:'cmp_dragon_prev3d.png',ratio:1.1,dead:'💨',d:'Bat des ailes et crache du feu. Touche-le 3 fois de suite : il s\'envole !',
    tap:['Grrr…','Rrrooaar !','Mon trésor, n\'y touche pas.','ROOAAR… Joyeux Noël !'],sp:'dragonfire'},
-  {id:'raptor',run:1,prev:'cmp_raptor_prev3d.png',m3:'raptor',ratio3:1.05,wide:1,n:'Raptor de givre',body:'cmp_raptor_prev3d.png',ratio:1,dead:'❄️',d:'Souffle glacé quand on le touche. Touche-le 3 fois de suite : il fait la course !',
+  {id:'raptor',run:1,prev:'cmp_raptor_shop.png',m3:'raptor',ratio3:1.05,wide:1,n:'Raptor de givre',body:'cmp_raptor_prev3d.png',ratio:1,dead:'❄️',d:'Souffle glacé quand on le touche. Touche-le 3 fois de suite : il fait la course !',
    tap:['Krrr…','Skrii !','Brrr, il fait bon ici.','SKRIII… Joyeux Noël !'],sp:'frost'}
 ];
 const LIFE={magic:1,fab:1,sw:1,ygo:1};
