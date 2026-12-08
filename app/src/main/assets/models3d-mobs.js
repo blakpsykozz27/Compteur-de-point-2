@@ -216,13 +216,14 @@ function dragon(u){
       const t=y/h;px(x,y,t<.3?'#c42a20':t<.7?'#d8482a':'#e8702e')}
     for(let x=0;x<w;x++){[0,6,12,18].forEach(c=>{const yy=Math.round((x-c)*.6);if(x>=c&&yy>=0&&yy<h-2)px(x,yy,'#7a1210')})}});
   const wing=s=>`<b class="grp wing wg${s>0?'r':'l'}" style="transform:translate3d(${s*3.2*u}px,${-13.4*u}px,${3.4*u}px)">`
-    +box({u,w:12,h:.9,d:.9,x:s*6,y:-6,z:-1,rz:s*-28,t:sc('dwb'+s,12,1,1)})
-    +box({u,w:12,h:9,d:.25,x:s*6.4,y:-3.2,z:-1.6,rz:s*-14,ry:s*-12,t:{f:memb,b:memb,r:'#a81a18',l:'#a81a18',u:'#a81a18',dn:'#a81a18'},cls:'memb'})+`</b>`;
+    +box({u,w:19,h:1.1,d:1.1,x:s*9.4,y:-8.6,z:-1,rz:s*-26,t:sc('dwb'+s,12,1,1)})
+    +box({u,w:9,h:.8,d:.8,x:s*14.5,y:-9.2,z:-2.4,rz:s*-60,ry:s*-14,t:sc('dwc'+s,8,1,1)})
+    +box({u,w:19,h:14,d:.25,x:s*8.4,y:-4.8,z:-2,rz:s*-14,ry:s*-12,t:{f:memb,b:memb,r:'#a81a18',l:'#a81a18',u:'#a81a18',dn:'#a81a18'},cls:'memb'})+`</b>`;
   return `<b class="m3 dragon3">${legs}${body}${spikes}${neck}${tail}${wing(-1)}${wing(1)}${headG}</b>`;
 }
 Object.assign(MODELS,{
   zombie:{units:45,ground:0,build:zombie},ender:{units:62,ground:0,build:ender},cochon:{units:38,ground:0,build:cochon},
-  vache:{units:48,ground:0,build:vache},blaze:{units:36,ground:0,build:blaze},chat:{units:22.5,ground:0,build:chat},dragon:{units:34,ground:0,build:dragon}
+  vache:{units:48,ground:0,build:vache},blaze:{units:36,ground:0,build:blaze},chat:{units:22.5,ground:0,build:chat},dragon:{units:38,ground:0,build:dragon}
 });
 const css=document.createElement('style');css.textContent=`
 .cmp .m3 .lite .fc{filter:brightness(1.25)!important}

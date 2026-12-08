@@ -23,7 +23,7 @@ const COMPS=[
    tap:['Grrr…','Uuuuh…','Trop cool pour toi.','Grraaah… Joyeux Noël !'],sp:'shamble'},
   {id:'chat',prev:'cmp_chat_prev3d.png',m3:'chat',ratio3:.9,n:'Chat sauveteur',body:'cmp_chat_prev3d.png',ratio:201/300,dead:'💨',d:'Accourt en sifflant dans son sifflet.',
    tap:['Miaou ?','Prrrr…','Besoin d\'aide ?','Miaou ! J\'arrive à la rescousse !'],sp:'whistle'},
-  {id:'dragon',fly:1,prev:'cmp_dragon_prev3d.png',m3:'dragon',ratio3:1.1,wide:1,n:'Dragon rouge',body:'cmp_dragon_prev3d.png',ratio:1.1,dead:'💨',d:'Bat des ailes et crache du feu. Touche-le 3 fois de suite : il s\'envole !',
+  {id:'dragon',fly:1,prev:'cmp_dragon_prev3d.png',m3:'dragon',ratio3:1.35,wide:1,n:'Dragon rouge',body:'cmp_dragon_prev3d.png',ratio:1.1,dead:'💨',d:'Bat des ailes et crache du feu. Touche-le 3 fois de suite : il s\'envole !',
    tap:['Grrr…','Rrrooaar !','Mon trésor, n\'y touche pas.','ROOAAR… Joyeux Noël !'],sp:'dragonfire'}
 ];
 const LIFE={magic:1,fab:1,sw:1,ygo:1};
