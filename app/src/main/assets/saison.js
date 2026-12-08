@@ -10,7 +10,8 @@ const SEASON={n:'Saison d\'hiver',ic:'❄️'};
 const REWARDS=[
   {kind:'av',id:AV_ID,n:'Creeper givré',what:'Avatar',img:'saison_av.jpg'},
   {kind:'fd',id:FD_ID,n:'Village enneigé',what:'Fond du compteur',img:'saison_fond.jpg'},
-  {kind:'cd',id:CD_ID,n:'Cadre givré',what:'Cadre du compteur',img:'saison_cadre.png'}
+  {kind:'cd',id:CD_ID,n:'Cadre givré',what:'Cadre du compteur',img:'saison_cadre.png'},
+  {kind:'sn',id:'sl:creeper',n:'Sss… BOUM !',what:'Son de défaite',ic:'💥'}
 ];
 const PALIERS=[
   [{ic:'🎲',n:'Premiers pas',d:'Jouer 3 parties',f:s=>[s.played,3]},
@@ -21,7 +22,10 @@ const PALIERS=[
    {ic:'🔥',n:'Feu de cheminée',d:'Gagner 2 parties d\'affilée',f:s=>[s.best,2]}],
   [{ic:'🎲',n:'Vétéran de l\'hiver',d:'Jouer 15 parties',f:s=>[s.played,15]},
    {ic:'👑',n:'Roi des glaces',d:'Gagner 8 parties',f:s=>[s.wins,8]},
-   {ic:'🚨',n:'Sang-froid',d:'Gagner une partie en zone critique 🚨',f:s=>[s.dzw,1]}]
+   {ic:'🚨',n:'Sang-froid',d:'Gagner une partie en zone critique 🚨',f:s=>[s.dzw,1]}],
+  [{ic:'🎲',n:'Mineur acharné',d:'Jouer 22 parties',f:s=>[s.played,22]},
+   {ic:'💣',n:'Ça va péter',d:'Perdre 6 parties',f:s=>[s.played-s.wins,6]},
+   {ic:'⛏️',n:'Légende des neiges',d:'Gagner 12 parties',f:s=>[s.wins,12]}]
 ];
 /* Début de saison : fixé au premier lancement, puis remis à zéro par joueur */
 const START_KEY='cdp_saison_start',RS_KEY='cdp_saison_reset',TEST_KEY='cdp_saison_test',CD_KEY='cdp_cadre';
@@ -45,7 +49,7 @@ function statsFor(name){
 /* Nombre de paliers obtenus (dans l'ordre) */
 function tiers(name){
   const k=key(name);if(!k)return 0;
-  if((load(TEST_KEY,{})[k]||0)>startOf(k))return 3;
+  if((load(TEST_KEY,{})[k]||0)>startOf(k))return REWARDS.length;
   const s=statsFor(name);let n=0;
   for(const P of PALIERS){if(P.every(c=>{const [v,g]=c.f(s);return v>=g}))n++;else break}
   return n;
@@ -75,11 +79,13 @@ const css=document.createElement('style');css.textContent=`
 .sp-pl{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .sp-pl button{padding:7px 12px;border-radius:999px;border:1px solid #ffffff2a;background:#ffffff10;color:inherit;font:inherit;font-size:14px}
 .sp-pl button.on{background:#3ad02a33;border-color:#5ef03a;color:#d6ffcc}
-.sp-track{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+.sp-track{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:6px}
 .sp-rw{border-radius:12px;padding:6px;background:#ffffff0d;border:1px solid #ffffff1f;text-align:center;position:relative}
 .sp-rw.ok{border-color:#5ef03a;background:#3ad02a1f}
 .sp-rw .im{height:64px;border-radius:9px;background:#0a1430 center/cover no-repeat;margin-bottom:5px}
 .sp-rw.cd .im{background-size:contain;background-color:#0e1a10}
+.sp-rw.sn .im{display:grid;place-items:center;font-size:34px;background:radial-gradient(circle,#5ef03a55,#0e1a10 70%)}
+.spplay{margin-top:5px;font:inherit;font-size:11px;font-weight:700;padding:4px 8px;border-radius:8px;border:1px solid #5ef03a88;background:#3ad02a22;color:#d6ffcc}
 .sp-rw.av .im{width:64px;margin:0 auto 5px;border-radius:50%}
 .sp-rw:not(.ok) .im{filter:grayscale(.85) brightness(.55)}
 .sp-rw .lk{position:absolute;top:8px;right:8px;font-size:15px}
@@ -97,6 +103,28 @@ const css=document.createElement('style');css.textContent=`
 .cdpick img{display:block;width:100%;margin-top:6px}
 `;document.head.appendChild(css);
 
+/* Son de défaite « Creeper » : sifflement qui monte puis explosion */
+let AC2=null;
+function creeper(){
+  try{AC2=AC2||new (window.AudioContext||window.webkitAudioContext)();if(AC2.state==='suspended')AC2.resume()}catch(e){return}
+  const c=AC2,t=c.currentTime;
+  const buf=(dur)=>{const n=Math.floor(c.sampleRate*dur),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;return b};
+  /* sifflement */
+  const h=c.createBufferSource(),hf=c.createBiquadFilter(),hg=c.createGain();h.buffer=buf(1.6);
+  hf.type='bandpass';hf.frequency.setValueAtTime(3200,t);hf.frequency.linearRampToValueAtTime(5200,t+1.5);hf.Q.value=.8;
+  hg.gain.setValueAtTime(.02,t);hg.gain.exponentialRampToValueAtTime(.45,t+1.45);hg.gain.exponentialRampToValueAtTime(.0001,t+1.6);
+  h.connect(hf).connect(hg).connect(c.destination);h.start(t);
+  /* explosion */
+  const at=t+1.6,e=c.createBufferSource(),ef=c.createBiquadFilter(),eg=c.createGain();e.buffer=buf(1.6);
+  ef.type='lowpass';ef.frequency.setValueAtTime(2600,at);ef.frequency.exponentialRampToValueAtTime(260,at+1.4);
+  eg.gain.setValueAtTime(1,at);eg.gain.exponentialRampToValueAtTime(.0001,at+1.5);
+  e.connect(ef).connect(eg).connect(c.destination);e.start(at);
+  const o=c.createOscillator(),og=c.createGain();o.type='triangle';o.frequency.setValueAtTime(220,at);o.frequency.exponentialRampToValueAtTime(45,at+.8);
+  og.gain.setValueAtTime(.5,at);og.gain.exponentialRampToValueAtTime(.0001,at+.9);o.connect(og).connect(c.destination);o.start(at);o.stop(at+1);
+}
+const SND=window.CDP_SND;
+if(SND&&SND.sl&&!SND.sl.some(x=>x.id==='creeper'))SND.sl.push({id:'creeper',n:'Creeper 💥',f:creeper});
+
 /* ---------- Écran du Season pass ---------- */
 let SEL=null;
 function players(){const P=window.cdpKnownPlayers?window.cdpKnownPlayers():{};return Object.values(P).map(s=>s.name).filter(Boolean).sort((a,b)=>a.localeCompare(b))}
@@ -107,18 +135,19 @@ function passModal(){
   const all=PALIERS.flat(),nd=test?all.length:all.filter(c=>{const [v,g]=c.f(s);return v>=g}).length;
   openModal(`<div class="sp-hero"><div><b>${SEASON.ic} Season pass · ${SEASON.n}</b><small>Relève les défis pour débloquer l'avatar, le fond et le cadre du compteur.</small></div></div>
     <div class="sp-pl">${L.map(n=>`<button data-pl="${esc(n)}" class="${key(n)===key(SEL)?'on':''}">${esc(n)}</button>`).join('')}</div>
-    <div class="sp-track">${REWARDS.map((r,i)=>`<div class="sp-rw ${r.kind} ${t>i?'ok':''}"><div class="im" style="background-image:url(${r.img})"></div>${t>i?'':'<span class="lk">🔒</span>'}<b>${esc(r.n)}</b><small>Palier ${i+1} · ${r.what}</small></div>`).join('')}</div>
+    <div class="sp-track">${REWARDS.map((r,i)=>`<div class="sp-rw ${r.kind} ${t>i?'ok':''}"><div class="im" style="${r.img?`background-image:url(${r.img})`:''}">${r.ic?r.ic:''}</div>${t>i?'':'<span class="lk">🔒</span>'}<b>${esc(r.n)}</b><small>Palier ${i+1} · ${r.what}</small>${r.kind==='sn'?'<button class="spplay" data-play>▶ Écouter</button>':''}</div>`).join('')}</div>
     <div class="sp-bar"><i style="width:${Math.round(nd/all.length*100)}%"></i></div>
     <p class="m" style="margin:-6px 0 4px">${nd}/${all.length} défis réussis${test?' (mode test)':''} · les paliers se débloquent dans l'ordre. Seules les parties jouées depuis le début de la saison comptent.</p>
     ${PALIERS.map((P,i)=>`<div class="sp-pa ${t>=i?'':'off'}">Palier ${i+1} · ${esc(REWARDS[i].n)} ${t>i?'✓':t<i?'🔒':''}</div>`+P.map(c=>{const [v,g]=c.f(s),ok=test||v>=g;
       return `<div class="sp-df ${ok?'ok':''}"><span class="ic">${c.ic}</span><span class="tx"><b>${esc(c.n)}${ok?' ✓':''}</b><small>${esc(c.d)}</small>${ok?'':`<span class="bar"><i style="width:${Math.min(100,v/g*100)}%"></i></span>`}</span><span class="n">${Math.min(ok?g:v,g)}/${g}</span></div>`}).join('')).join('')}
-    ${t>=1?`<p class="m" style="margin-top:10px">Pour équiper une récompense : touche l'avatar de ${esc(SEL)} dans la configuration d'une partie, puis les onglets Avatar, Fond ou Cadre.</p>`:''}
+    ${t>=1?`<p class="m" style="margin-top:10px">Pour équiper une récompense : touche l'avatar de ${esc(SEL)} dans la configuration d'une partie, puis les onglets Avatar, Fond, Cadre ou Sons (« Quand tu perds la partie »).</p>`:''}
     <button class="btn ghost" id="spTest">🧪 Tout débloquer pour ${esc(SEL)} (test)</button>
     <button class="btn ghost" id="spRs">♻️ Réinitialiser le Season pass de ${esc(SEL)}</button>
     <button class="btn ghost" id="spRsAll">♻️ Réinitialiser le Season pass de tous les joueurs</button>
     <button class="btn ghost" id="spX">Fermer</button>`);
   document.querySelectorAll('#modal [data-pl]').forEach(b=>b.onclick=()=>{SEL=b.dataset.pl;passModal()});
   $('#spX').onclick=closeModal;
+  document.querySelectorAll('#modal [data-play]').forEach(b=>b.onclick=e=>{e.stopPropagation();creeper()});
   $('#spTest').onclick=()=>{const m=load(TEST_KEY,{});m[key(SEL)]=Date.now();store(TEST_KEY,m);toast(`🧪 Récompenses débloquées pour ${esc(SEL)}`,1800);passModal()};
   const reset=(ks,label)=>{openModal(`<h3>♻️ Réinitialiser le Season pass ${label} ?</h3><p class="m">Les défis repartent de zéro : seules les parties jouées à partir de maintenant compteront. L'avatar, le fond et le cadre de la saison seront de nouveau verrouillés. L'historique des parties est conservé.</p>
       <button class="btn danger" id="spOk">Réinitialiser</button><button class="btn ghost" id="spNo">Annuler</button>`);

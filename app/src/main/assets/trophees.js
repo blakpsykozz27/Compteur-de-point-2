@@ -584,6 +584,7 @@ const SN_T=[
   {sn:'sl',v:'buzz',id:'sl5',ic:'📢',n:'Buzzer',d:'Jouer 25 parties.',p:s=>[s.played,25]}
 ];
 TROPHIES.push(...SN_T);
+window.CDP_SND=SND;
 const NG_NEED=8;
 const ORDER=[...TROPHIES.filter(t=>!t.ng&&!t.fd&&!t.gm&&!t.dz&&!t.bt&&!t.an&&!t.nb&&!t.nm&&!t.ew&&!t.el&&!t.sn),...TROPHIES.filter(t=>t.fd&&!t.ngf),...TROPHIES.filter(t=>t.ng),...TROPHIES.filter(t=>t.ngf)];
 const FLOCK={};TROPHIES.forEach(t=>{if(t.fond)FLOCK[t.fond]=t});
@@ -897,7 +898,7 @@ function bindTabs(name,back){
 }
 const SKEY='cdp_sounds';
 const soundOn=()=>load('cdp_sound_on',true);
-function snUnlocked(kind,id,name){const t=SN_T.find(x=>x.sn===kind&&x.v===id);if(!t)return true;const s=stats()[key(name)];return !!(s&&done(t,s))}
+function snUnlocked(kind,id,name){const xl=window.cdpLock&&window.cdpLock('sn',kind+':'+id,name);if(xl)return xl.ok;const t=SN_T.find(x=>x.sn===kind&&x.v===id);if(!t)return true;const s=stats()[key(name)];return !!(s&&done(t,s))}
 const snOf=(kind,name)=>{const v=(load(SKEY,{})[key(name)]||{})[kind];return v&&snUnlocked(kind,v,name)?v:null};
 function playSnd(kind,id){if(!soundOn())return;const x=(SND[kind]||[]).find(y=>y.id===id);if(x)try{x.f()}catch(e){}}
 function snModal(name,back){
@@ -913,7 +914,7 @@ function snModal(name,back){
     const k=b.dataset.sk,id=b.dataset.sv;
     if(id){const x=SND[k].find(y=>y.id===id);if(x)try{x.f()}catch(e){}}
     if(!name){toast('Entre d\'abord le nom du joueur.',2200);return}
-    if(id&&!snUnlocked(k,id,name)){const t=SN_T.find(x=>x.sn===k&&x.v===id);toast(`🔒 ${esc(t.n)} : ${esc(t.d)}`,3000);return}
+    if(id&&!snUnlocked(k,id,name)){const t=SN_T.find(x=>x.sn===k&&x.v===id)||window.cdpLock('sn',k+':'+id,name);toast(`🔒 ${esc(t.n)} : ${esc(t.d)}`,3000);return}
     const m=load(SKEY,{}),kk=key(name);m[kk]=m[kk]||{};if(id)m[kk][k]=id;else delete m[kk][k];store(SKEY,m);
     document.querySelectorAll(`#modal [data-sk="${k}"]`).forEach(x=>x.classList.toggle('on',x.dataset.sv===(id||'')));
   });
