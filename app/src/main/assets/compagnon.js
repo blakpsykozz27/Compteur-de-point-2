@@ -24,7 +24,9 @@ const COMPS=[
   {id:'chat',prev:'cmp_chat_shop.png',m3:'chat',ratio3:.9,n:'Chat sauveteur',body:'cmp_chat_prev3d.png',ratio:201/300,dead:'💨',d:'Accourt en sifflant dans son sifflet.',
    tap:['Miaou ?','Prrrr…','Besoin d\'aide ?','Miaou ! J\'arrive à la rescousse !'],sp:'whistle'},
   {id:'dragon',fly:1,prev:'cmp_dragon_shop.png',m3:'dragon',ratio3:1.35,wide:1,n:'Dragon rouge',body:'cmp_dragon_prev3d.png',ratio:1.1,dead:'💨',d:'Bat des ailes et crache du feu. Touche-le 3 fois de suite : il s\'envole !',
-   tap:['Grrr…','Rrrooaar !','Mon trésor, n\'y touche pas.','ROOAAR… Joyeux Noël !'],sp:'dragonfire'}
+   tap:['Grrr…','Rrrooaar !','Mon trésor, n\'y touche pas.','ROOAAR… Joyeux Noël !'],sp:'dragonfire'},
+  {id:'raptor',run:1,prev:'cmp_raptor_prev3d.png',m3:'raptor',ratio3:1.05,wide:1,n:'Raptor de givre',body:'cmp_raptor_prev3d.png',ratio:1,dead:'❄️',d:'Souffle glacé quand on le touche. Touche-le 3 fois de suite : il fait la course !',
+   tap:['Krrr…','Skrii !','Brrr, il fait bon ici.','SKRIII… Joyeux Noël !'],sp:'frost'}
 ];
 const LIFE={magic:1,fab:1,sw:1,ygo:1};
 const lockOf=(id,name)=>(window.cdpLock&&window.cdpLock('cp',id,name))||{ok:true,d:''};
@@ -140,7 +142,7 @@ function mount(){
     });
   });
 }
-function play(i,cls,ms){const d=el(i);if(!d)return;d.classList.remove('hurt','fuse','heal','tap','hop2','spin','blazeup','walk','zapup','natureup','breath');void d.offsetWidth;d.classList.add(cls);clearTimeout(d._t);d._t=setTimeout(()=>d.classList.remove(cls),ms)}
+function play(i,cls,ms){const d=el(i);if(!d)return;d.classList.remove('hurt','fuse','heal','tap','hop2','spin','blazeup','walk','zapup','natureup','breath','running');void d.offsetWidth;d.classList.add(cls);clearTimeout(d._t);d._t=setTimeout(()=>d.classList.remove(cls),ms)}
 function fx(i,chars,n){const d=el(i);if(!d)return;const box=d.querySelector('.fx');for(let k=0;k<n;k++){const s=document.createElement('i');s.textContent=chars[k%chars.length];
   s.style.left=(15+Math.random()*70)+'%';s.style.top=(30+Math.random()*40)+'%';s.style.fontSize=(60+Math.random()*50)+'%';s.style.animationDelay=(k*.09)+'s';box.appendChild(s);setTimeout(()=>s.remove(),1600)}}
 function bubble(i,t){const d=el(i);if(!d)return;d.querySelectorAll('.cmpbub').forEach(x=>x.remove());const b=document.createElement('div');b.className='cmpbub';b.textContent=t;d.appendChild(b);setTimeout(()=>b.remove(),1700)}
@@ -152,6 +154,7 @@ function hiss(){if(!load('cdp_sound_on',true))return;try{AC=AC||new (window.Audi
   g.gain.setValueAtTime(.01,t);g.gain.exponentialRampToValueAtTime(.25,t+.5);g.gain.exponentialRampToValueAtTime(.0001,t+.7);s.connect(f).connect(g).connect(c.destination);s.start(t)}catch(e){}}
 function tapped(i,C){if(ST[i]==='ko')return;const d=el(i);if(d&&(d.classList.contains('xpl')||d.classList.contains('xpl0')))return;
   /* le dragon s'envole si on le touche 3 fois de suite */
+  if(C.run&&d){const now=Date.now();d._taps=(d._taps||[]).filter(t=>now-t<1800);d._taps.push(now);if(d._taps.length>=3){d._taps=[];run(i);return}}
   if(C.fly&&d){const now=Date.now();d._taps=(d._taps||[]).filter(t=>now-t<1800);d._taps.push(now);if(d._taps.length>=3){d._taps=[];fly(i);return}}
   const line=C.tap[Math.floor(Math.random()*C.tap.length)];vibrate(6);bubble(i,line);
   if(line===C.tap[C.tap.length-1]&&SP[C.sp]){SP[C.sp](i,C);return}
@@ -162,6 +165,7 @@ function sfx(k){if(!load('cdp_sound_on',true))return;try{AC=AC||new (window.Audi
   const noise=(at,d,f,q,v,type)=>{const n=Math.floor(c.sampleRate*d),b=c.createBuffer(1,n,c.sampleRate),dd=b.getChannelData(0);for(let k=0;k<n;k++)dd[k]=Math.random()*2-1;const s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=b;fl.type=type||'bandpass';fl.frequency.value=f;fl.Q.value=q;g.gain.setValueAtTime(.0001,t+at);g.gain.exponentialRampToValueAtTime(v,t+at+d*.3);g.gain.exponentialRampToValueAtTime(.0001,t+at+d);s.connect(fl).connect(g).connect(c.destination);s.start(t+at)};
   if(k==='whistle'){[0,.32].forEach(at=>{const o=osc('sine',2600,2700,at,.26,.3);const l=c.createOscillator(),lg=c.createGain();l.frequency.value=38;lg.gain.value=120;l.connect(lg).connect(o.frequency);l.start(t+at);l.stop(t+at+.3);noise(at,.26,2600,3,.06)})}
   if(k==='zap'){osc('sawtooth',1800,120,0,.35,.25);osc('square',900,60,.05,.4,.15);for(let j=0;j<10;j++)noise(Math.random()*.5,.05,4000,1,.3,'highpass');osc('sine',1400,2200,.55,.25,.18)}
+  if(k==='skrii'){const o=osc('sawtooth',900,1500,0,.35,.22);osc('square',1300,700,.32,.45,.14);noise(0,.8,4500,1,.2);const l=c.createOscillator(),lg=c.createGain();l.frequency.value=30;lg.gain.value=80;l.connect(lg).connect(o.frequency);l.start(t);l.stop(t+.5)}
   if(k==='roar'){const o=osc('sawtooth',180,90,0,1.1,.35);osc('square',120,70,0,1.1,.15);noise(0,1.1,700,1.2,.35);const l=c.createOscillator(),lg=c.createGain();l.frequency.value=22;lg.gain.value=18;l.connect(lg).connect(o.frequency);l.start(t);l.stop(t+1.2)}
   if(k==='leaves'){noise(0,1.2,1800,.8,.35);noise(.3,1,900,1,.25);[1568,1976,2349,2637].forEach((f,j)=>osc('sine',f,f,.4+j*.12,.9,.12))}
 }catch(e){}}
@@ -176,6 +180,14 @@ function fly(i){const d=busy(i,5400);if(!d)return;const inner=d.closest('.inner'
     {transform:`translate(${-W*.2}px,${H*.55}px) scale(1.05)`,offset:.8},{transform:`translate(0,${H*.12}px)`,offset:.92},{transform:'translate(0,0)'}],{duration:5000,easing:'ease-in-out'});
   for(let k=1;k<5;k++)setTimeout(()=>fx(i,['💨','✨'],2),k*900);
   setTimeout(()=>{const x=el(i);if(x){x.classList.remove('flying');play(i,'heal',680)}},5000)}
+/* Course du raptor : fait le tour du compteur au sol, très vite */
+function run(i){const d=busy(i,4800);if(!d)return;const inner=d.closest('.inner');if(!inner)return;
+  const W=inner.offsetWidth-d.offsetWidth,H=inner.offsetHeight-d.offsetHeight;
+  bubble(i,'Skriii ! Attrape-moi !');sfx('skrii');d.classList.add('running');
+  d.animate([{transform:'translate(0,0)'},{transform:`translate(${-W*.5}px,${H*.05}px)`,offset:.2},{transform:`translate(${-W*.95}px,${H*.3}px)`,offset:.38},
+    {transform:`translate(${-W*.85}px,${H*.85}px)`,offset:.55},{transform:`translate(${-W*.3}px,${H*.95}px)`,offset:.72},{transform:`translate(0,${H*.5}px)`,offset:.88},{transform:'translate(0,0)'}],{duration:4400,easing:'linear'});
+  for(let k=1;k<6;k++)setTimeout(()=>fx(i,['❄️','💨'],2),k*700);
+  setTimeout(()=>{const x=el(i);if(x){x.classList.remove('running');play(i,'heal',680)}},4400)}
 const SP={
   explode:i=>explode(i),
   moo:i=>{if(!busy(i,1900))return;snd('sw:vache');play(i,'hop2',1500);fx(i,['🔔','🎶','🔔','❄️'],8)},
@@ -188,6 +200,7 @@ const SP={
   whistle:i=>{if(!busy(i,1600))return;sfx('whistle');play(i,'hop2',1500);fx(i,['💖','🐾','💖','🚑'],8)},
   zap:i=>{if(!busy(i,2000))return;sfx('zap');play(i,'zapup',1800);fx(i,['⚡','🔍','❓','⚡'],10);setTimeout(()=>fx(i,['⚡','⚡','✨'],6),600)},
   nature:i=>{if(!busy(i,2300))return;sfx('leaves');play(i,'natureup',2100);fx(i,['🌿','🍃','🌱','✨','🍃'],14);setTimeout(()=>fx(i,['🌿','🍃','🌸'],8),700)},
+  frost:i=>{if(!busy(i,2400))return;sfx('skrii');play(i,'breath',2000);setTimeout(()=>fx(i,['❄️','🧊','✨','❄️'],12),250)},
   dragonfire:i=>{if(!busy(i,2400))return;sfx('roar');snd('sw:blaze');play(i,'breath',2000);setTimeout(()=>fx(i,['🔥','🔥','✨','🔥'],12),250)},
   shamble:i=>{if(!busy(i,2800))return;snd('sl:zombie');play(i,'walk',2600);fx(i,['🎁','💚'],3)}
 };

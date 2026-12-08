@@ -221,9 +221,38 @@ function dragon(u){
     +box({u,w:19,h:14,d:.25,x:s*8.4,y:-4.8,z:-2,rz:s*-14,ry:s*-12,t:{f:memb,b:memb,r:'#a81a18',l:'#a81a18',u:'#a81a18',dn:'#a81a18'},cls:'memb'})+`</b>`;
   return `<b class="m3 dragon3">${legs}${body}${spikes}${neck}${tail}${wing(-1)}${wing(1)}${headG}</b>`;
 }
+/* ---------- RAPTOR DE GIVRE (original) : bipède, cristaux de glace sur le dos, souffle glacé ---------- */
+function raptor(u){
+  const B=['#4a8cc8','#5a9ad4','#3e7cb8','#6aa8de'],S='#2a4e86',W=['#eaf6ff','#d8eeff','#f4fbff'],K=['#bfe8ff','#9fd8ff','#e0f6ff','#8ccaf5'];
+  const skin=(k,w,h)=>tex(k,w,h,(px)=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++)px(x,y,((x+y)%5===0)?S:pick(B))});
+  const sk=(k,w,h,d,belly)=>({f:skin(k+'f',w,h),b:skin(k+'b',w,h),r:skin(k+'r',d,h),l:skin(k+'l',d,h),u:skin(k+'u',w,d),dn:belly?noise(k+'d',w,d,W):skin(k+'d',w,d)});
+  const ice=(k,w,h,d)=>({f:noise(k+'f',w,h,K),b:noise(k+'b',w,h,K),r:noise(k+'r',d,h,K),l:noise(k+'l',d,h,K),u:'#ffffff',dn:'#8ccaf5'});
+  const claw=tex('rclaw',3,1,(px)=>{for(let x=0;x<3;x++)px(x,0,x%2?'#1a2a44':'#e8f4ff')});
+  /* jambes : cuisse épaisse, tibia, pied à griffes */
+  const leg=(x,c)=>`<b class="grp leg ${c}" style="transform:translate3d(${x*u}px,${-11*u}px,0)">`
+    +box({u,w:3.2,h:5,d:4.4,x:0,y:2,z:0,t:sk('rt'+c,3,5,4)})+box({u,w:1.8,h:5,d:1.8,x:0,y:6.4,z:-1,rx:12,t:sk('rs'+c,2,5,2)})
+    +box({u,w:2.6,h:1,d:4,x:0,y:10.5,z:.6,t:{f:claw,b:S,r:skin('rfr'+c,4,1),l:skin('rfl'+c,4,1),u:skin('rfu'+c,3,4),dn:'#1a2a44'}})+`</b>`;
+  const body=box({u,w:6,h:6,d:11,x:0,y:-14,z:.5,rx:-8,t:sk('rbo',6,6,11,true)})+box({u,w:4.4,h:.8,d:8,x:0,y:-10.8,z:1.4,rx:-8,t:{f:noise('rbe',4,1,W),b:'#d8eeff',r:noise('rber',8,1,W),l:noise('rbel',8,1,W),u:'#d8eeff',dn:noise('rbed',4,8,W)}});
+  const neck=box({u,w:3.6,h:6,d:3.6,x:0,y:-19.4,z:5.8,rx:-28,t:{...sk('rn',4,6,4),f:noise('rnf',4,6,W)}});
+  const arms=[-1,1].map(s=>box({u,w:1.2,h:3.2,d:1.2,x:s*2.4,y:-13.4,z:5.6,rx:-40,t:sk('ra'+s,1,3,1)})+box({u,w:1.4,h:.6,d:1.4,x:s*2.4,y:-12,z:7,t:{f:claw,b:S,r:S,l:S,u:'#e8f4ff',dn:S}})).join('');
+  /* tête allongée, yeux cyan lumineux, mâchoire, crête de cristaux */
+  const eyeR=tex('reyR',6,4,(px)=>{for(let y=0;y<4;y++)for(let x=0;x<6;x++)px(x,y,((x+y)%5===0)?S:pick(B));px(1,1,'#7ff6ff');px(2,1,'#e0ffff');px(1,2,'#0a2a4a')});
+  const eyeL=tex('reyL',6,4,(px)=>{for(let y=0;y<4;y++)for(let x=0;x<6;x++)px(x,y,((x+y)%5===0)?S:pick(B));px(4,1,'#7ff6ff');px(3,1,'#e0ffff');px(4,2,'#0a2a4a')});
+  const skull={f:tex('rskf',4,4,(px)=>{for(let y=0;y<4;y++)for(let x=0;x<4;x++)px(x,y,pick(B));px(0,3,'#0a1a33');px(3,3,'#0a1a33')}),b:skin('rskb',4,4),r:eyeR,l:eyeL,u:skin('rsku',4,6),dn:noise('rskd',4,6,W)};
+  const teeth=tex('rteeth',3,1,(px)=>{for(let x=0;x<3;x++)px(x,0,x%2?'#ffffff':'#d8eeff')});
+  const jaw=box({u,w:3,h:1.2,d:5,x:0,y:2.4,z:1.6,t:{f:teeth,b:'#d8eeff',r:noise('rjr',5,1,W),l:noise('rjl',5,1,W),u:'#7a1a2a',dn:noise('rjd',3,5,W)},cls:'jaw'});
+  const crest=[0,1,2].map(i=>box({u,w:.8,h:2.4-i*.5,d:.8,x:0,y:-3-i*.1,z:-.6-i*1.6,rx:-30,ry:45,t:ice('rcr'+i,1,2,1),cls:'ice'})).join('');
+  const frost=`<b class="grp fire3" style="transform:translate3d(0,${1.4*u}px,${4.6*u}px)">${[0,1,2,3,4].map(i=>box({u,w:1.6+i*1.6,h:1.4+i*1.4,d:3,x:0,y:0,z:1.8+i*3,t:{f:i<2?'#ffffff':'#bfefff',b:'#8ad8ff',r:i<2?'#e0f8ff':'#9fe0ff',l:i<2?'#e0f8ff':'#9fe0ff',u:'#ffffff',dn:'#7ac8f0'},cls:'flm'})).join('')}</b>`;
+  const headG=grp('head',0,-23.4*u,8.2*u,box({u,w:3.2,h:3.6,d:3,x:0,y:1.4,z:-2,t:{...sk('rhj',3,4,3),f:noise('rhjf',3,4,W)}})+box({u,w:4,h:4,d:6,x:0,y:0,z:0,t:skull})+jaw+crest+frost);
+  /* cristaux sur le dos et la queue */
+  const spikes=[[3,-17.6,2.2],[0,-17.4,1.8],[-3,-16.6,1.6],[-6,-15.4,1.4]].map(([z,y,h],i)=>box({u,w:1,h,d:1,x:0,y,z,rx:-20,ry:45,t:ice('rsp'+i,1,2,1),cls:'ice'})).join('');
+  const T=[[3.6,3.6,4,0,-13.4,-6.4,0],[3,3,4,0,-12.6,-10,6],[2.4,2.4,4,0,-11.8,-13.6,10],[1.8,1.8,4,0,-11.2,-17,14]];
+  const tail=`<b class="grp tail3 rtail">${T.map(([w,h,d,x,y,z,rx],i)=>box({u,w,h,d,x,y,z,rx,t:sk('rta'+i,Math.ceil(w),Math.ceil(h),Math.ceil(d))})+box({u,w:.8,h:1.4,d:.8,x,y:y-h/2-.5,z,rx:-20,ry:45,t:ice('rts'+i,1,1,1),cls:'ice'})).join('')}</b>`;
+  return `<b class="m3 raptor3">${leg(-2,'lg0')}${leg(2,'lg1')}${body}${spikes}${arms}${neck}${tail}${headG}</b>`;
+}
 Object.assign(MODELS,{
   zombie:{units:45,ground:0,build:zombie},ender:{units:62,ground:0,build:ender},cochon:{units:38,ground:0,build:cochon},
-  vache:{units:48,ground:0,build:vache},blaze:{units:36,ground:0,build:blaze},chat:{units:22.5,ground:0,build:chat},dragon:{units:38,ground:0,build:dragon}
+  vache:{units:48,ground:0,build:vache},blaze:{units:36,ground:0,build:blaze},chat:{units:22.5,ground:0,build:chat},dragon:{units:38,ground:0,build:dragon},raptor:{units:30,ground:0,build:raptor}
 });
 const css=document.createElement('style');css.textContent=`
 .cmp .m3 .lite .fc{filter:brightness(1.25)!important}
@@ -252,6 +281,15 @@ const css=document.createElement('style');css.textContent=`
 .cmp.breath .m3{animation:none;transform:rotateX(-12deg) rotateY(-75deg);transition:transform .35s ease-out}
 @keyframes c3fire{0%{scale:0}12%{scale:1}35%{scale:1.15 .9 1}55%{scale:.95 1.1 1.05}80%{scale:1.15}100%{scale:0}}
 .cmp .m3 .flm .fc{filter:brightness(1.3)!important}
+.cmp .m3.raptor3 .head{animation-name:c3headD}
+.cmp .m3 .rtail{animation:c3dtail 1.4s ease-in-out infinite}
+.cmp.running .m3{animation:c3run 4.4s linear}
+.cmp.running .m3 :is(.lg0,.lg1){animation:c3leg .22s ease-in-out infinite}
+.cmp.running .m3 .lg1{animation-direction:reverse}
+.cmp.running .m3 .rtail{animation-duration:.4s}
+.cmp.running .ci{animation:none}
+@keyframes c3run{0%{transform:rotateX(-14deg) rotateY(-38deg)}12%{transform:rotateX(-10deg) rotateY(-90deg) rotateZ(4deg)}40%{transform:rotateX(-10deg) rotateY(-110deg)}
+  55%{transform:rotateX(-10deg) rotateY(-200deg)}75%{transform:rotateX(-10deg) rotateY(-280deg)}92%{transform:rotateX(-12deg) rotateY(-330deg)}100%{transform:rotateX(-14deg) rotateY(-398deg)}}
 .cmp.flying .m3{animation:c3fly 5s ease-in-out}
 .cmp.flying .m3 .wing{animation-duration:.38s}
 .cmp.flying .m3 .leg{animation:none;rotate:x 38deg}
