@@ -22,9 +22,9 @@ const PALIERS=[
    {ic:'🧭',n:'Explorateur',d:'Jouer à 2 jeux différents',f:s=>[s.tcgs.size,2]}],
   [{ic:'🎲',n:'Vétéran de l\'hiver',d:'Jouer 7 parties',f:s=>[s.played,7]},
    {ic:'👑',n:'Roi des glaces',d:'Gagner 4 parties',f:s=>[s.wins,4]},
-   {ic:'🧊',n:'Coup de froid',d:'Perdre 2 parties',f:s=>[s.played-s.wins,2]}],
+   {ic:'📅',n:'Retour au chalet',d:'Jouer sur 2 jours différents',f:s=>[s.days.size,2]}],
   [{ic:'🎲',n:'Mineur acharné',d:'Jouer 10 parties',f:s=>[s.played,10]},
-   {ic:'💣',n:'Ça va péter',d:'Perdre 3 parties',f:s=>[s.played-s.wins,3]},
+   {ic:'💣',n:'Ça va péter',d:'Jouer sur 3 jours différents',f:s=>[s.days.size,3]},
    {ic:'⛏️',n:'Légende des neiges',d:'Gagner 5 parties',f:s=>[s.wins,5]}]
 ];
 /* Début de saison : fixé au premier lancement, puis remis à zéro par joueur */
@@ -34,13 +34,13 @@ const startOf=k=>Math.max(load(START_KEY,0),load(RS_KEY,{})[k]||0);
 const TCG_OF=[['Cyberpunk','cyberpunk'],['Flesh and Blood','fab'],['Lorcana','lorcana'],['Riftbound','riftbound'],['Naruto','naruto'],['Yu-Gi-Oh','ygo'],['Star Wars','sw'],['Magic','magic']];
 const tcgOf=e=>e.tcg||(TCG_OF.find(([p])=>(e.label||'').startsWith(p))||[])[1]||'magic';
 function statsFor(name){
-  const k=key(name),from=startOf(k),s={played:0,wins:0,best:0,streak:0,dzw:0,tcgs:new Set()};
+  const k=key(name),from=startOf(k),s={played:0,wins:0,best:0,streak:0,dzw:0,tcgs:new Set(),days:new Set()};
   if(!k)return s;
   load('cdp_history',[]).slice().reverse().forEach(e=>{
     if(!(e.date>=from))return;
     if(!(e.players||[]).some(p=>key(p.name)===k))return;
     const win=String(e.winner||'').split(' & ').map(key).includes(k);
-    s.played++;s.tcgs.add(tcgOf(e));
+    s.played++;s.tcgs.add(tcgOf(e));s.days.add(new Date(e.date).toDateString());
     if(win){s.wins++;s.streak++;s.best=Math.max(s.best,s.streak);if((e.dz||[]).map(key).includes(k))s.dzw++}
     else s.streak=0;
   });
