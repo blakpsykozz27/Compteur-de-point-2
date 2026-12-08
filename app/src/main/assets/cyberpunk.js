@@ -88,7 +88,7 @@ function gigModal(act,arg){
       ${C.ot?'<p class="m" style="color:var(--gold);font-weight:800">⏱️ Prolongation : le premier à 7 Gigs gagne immédiatement !</p>':'<p class="m">Commence ton tour avec 7 Gigs pour gagner. Touche un dé pour changer sa valeur, le relancer ou le rendre.</p>'}
       ${P.map((p,i)=>{const mine=C.dice.filter(x=>x.at===i),fix=C.dice.filter(x=>x.o===i&&x.at===-1);
         return `<div class="cpbox" style="--pc:${COLORS[i][0]}"><div class="cphd"><b>${esc(p.name)}</b><span>Tour ${C.turn[i]} · 🎲 ${mine.length} · ⭐ ${p.life}</span></div>
-          <div class="cpdice">${mine.length?mine.map(x=>{const k=C.dice.indexOf(x);return `<button class="cpd ${x.o!==i?'stolen':''}" data-k="${k}" style="--oc:${COLORS[x.o][0]}"><small>d${x.d}</small><b>${x.v}</b></button>`}).join(''):'<span class="note" style="margin:0">Aucun Gig</span>'}</div>
+          <div class="cpdice">${mine.length?mine.map(x=>{const k=C.dice.indexOf(x);return `<button class="cpd sd${x.d} ${x.o!==i?'stolen':''}" data-k="${k}" style="--oc:${COLORS[x.o][0]}"><small>d${x.d}</small><b>${x.v}</b></button>`}).join(''):'<span class="note" style="margin:0">Aucun Gig</span>'}</div>
           <div class="cpfix">Fixer : ${fix.length?fix.map(x=>'d'+x.d).join(' · '):'vide'}</div>
           <div class="cpbtns"><button data-start="${i}">▶ Début de tour</button><button data-take="${i}" ${fix.length?'':'disabled'}>🎲 Prendre</button><button data-steal="${i}" ${C.dice.some(x=>x.at===1-i)?'':'disabled'}>🗡 Voler</button></div></div>`}).join('')}
       <button class="btn ghost" id="cpClose">Fermer</button>`);
@@ -110,7 +110,7 @@ function gigModal(act,arg){
     const fix=C.dice.filter(x=>x.o===i&&x.at===-1);if(!fix.length){draw();return}
     const ok=fix.filter(x=>x.d!==20).length?fix.filter(x=>x.d!==20):fix;
     openModal(`<h3>🎲 ${esc(P[i].name)} prend un Gig</h3><p class="m">${auto?'Début de tour : choisis':'Choisis'} le dé à prendre chez ton fixer. Il est lancé automatiquement.${fix.some(x=>x.d===20)&&ok.length<fix.length?'':fix.some(x=>x.d===20)?'':''}${fix.some(x=>x.d===20)&&fix.length>1?' Le d20 se prend toujours en dernier.':''}</p>
-      <div class="cpdice big">${ok.map(x=>`<button class="cpd" data-pk="${C.dice.indexOf(x)}" style="--oc:${COLORS[i][0]}"><b>d${x.d}</b></button>`).join('')}</div>
+      <div class="cpdice big">${ok.map(x=>`<button class="cpd sd${x.d}" data-pk="${C.dice.indexOf(x)}" style="--oc:${COLORS[i][0]}"><b>d${x.d}</b></button>`).join('')}</div>
       <button class="btn ghost" id="tkNo">Annuler</button>`);
     document.querySelectorAll('#modal [data-pk]').forEach(b=>b.onclick=()=>{
       const x=C.dice[+b.dataset.pk],v=roll(x.d);
@@ -124,7 +124,7 @@ function gigModal(act,arg){
   const steal=i=>{
     const r=1-i,list=C.dice.filter(x=>x.at===r);
     openModal(`<h3>🗡 ${esc(P[i].name)} vole un Gig</h3><p class="m">Choisis le dé à voler dans la zone de Gigs de ${esc(P[r].name)} (il garde sa valeur). Une unité vole 1 Gig avec 1 de puissance ou plus, 2 avec 10 ou plus, 3 avec 20 ou plus.</p>
-      <div class="cpdice big">${list.map(x=>`<button class="cpd" data-sk="${C.dice.indexOf(x)}" style="--oc:${COLORS[x.o][0]}"><small>d${x.d}</small><b>${x.v}</b></button>`).join('')}</div>
+      <div class="cpdice big">${list.map(x=>`<button class="cpd sd${x.d}" data-sk="${C.dice.indexOf(x)}" style="--oc:${COLORS[x.o][0]}"><small>d${x.d}</small><b>${x.v}</b></button>`).join('')}</div>
       <button class="btn ghost" id="stNo">Terminé</button>`);
     document.querySelectorAll('#modal [data-sk]').forEach(b=>b.onclick=()=>{
       const x=C.dice[+b.dataset.sk];x.at=i;vibrate(30);sync();
@@ -161,8 +161,8 @@ function drawTrays(){
       const mine=C.dice.filter(x=>x.at===i),fix=C.dice.filter(x=>x.o===i&&x.at===-1),sum=mine.reduce((a,x)=>a+(x.v||0),0);
       const fixOk=fix.filter(x=>x.d!==20).length?fix.filter(x=>x.d!==20):fix;
       t.innerHTML=`<div class="cpt-h"><b>🎲 ${mine.length} Gig${mine.length>1?'s':''}${mine.length>=7?' 🏆':''}</b><span>Σ ${sum} → ⭐ ${p.life}</span><span class="tr">Tour ${C.turn[i]}</span>${C.ot?'<span class="ot">⏱️ Prolongation</span>':''}</div>
-        <div class="cpt-d">${mine.map(x=>`<button class="cpd ${x.o!==i?'stolen':''}" data-k="${C.dice.indexOf(x)}" style="--oc:${COLORS[x.o][0]}"><small>d${x.d}</small><b>${x.v}</b></button>`).join('')}
-        ${fix.map(x=>`<button class="cpd fix ${fixOk.includes(x)?'':'wait'}" data-take="${C.dice.indexOf(x)}" style="--oc:${COLORS[i][0]}"><small>fixer</small><b>d${x.d}</b></button>`).join('')}</div>
+        <div class="cpt-d">${mine.map(x=>`<button class="cpd sd${x.d} ${x.o!==i?'stolen':''}" data-k="${C.dice.indexOf(x)}" style="--oc:${COLORS[x.o][0]}"><small>d${x.d}</small><b>${x.v}</b></button>`).join('')}
+        ${fix.map(x=>`<button class="cpd sd${x.d} fix ${fixOk.includes(x)?'':'wait'}" data-take="${C.dice.indexOf(x)}" style="--oc:${COLORS[i][0]}"><small>fixer</small><b>d${x.d}</b></button>`).join('')}</div>
          <div class="cpt-b"><button data-roll="1" ${mine.length?'':'disabled'}>🎲 Relancer un dé</button><button data-steal="1" ${C.dice.some(x=>x.at===1-i)?'':'disabled'}>🗡 Voler un dé</button><button data-start="1">▶ Début de tour</button></div>`;
       const stop=e=>{e.stopPropagation()};
       ['pointerdown','pointerup','touchstart','touchend','mousedown','mouseup'].forEach(ev=>t.addEventListener(ev,stop));
@@ -175,7 +175,7 @@ function drawTrays(){
       t.querySelector('[data-start]').onclick=e=>{e.stopPropagation();gigModal('start',i)};
       t.querySelector('[data-roll]').onclick=e=>{e.stopPropagation();
         const list=C.dice.filter(x=>x.at===i);if(!list.length)return;
-        openModal(`<h3>🎲 Relancer un dé</h3><p class="m">Choisis le dé de ${esc(p.name)} à relancer.</p><div class="cpdice big">${list.map(x=>`<button class="cpd" data-rr="${C.dice.indexOf(x)}" style="--oc:${COLORS[x.o][0]}"><small>d${x.d}</small><b>${x.v}</b></button>`).join('')}</div><button class="btn ghost" id="rrNo">Annuler</button>`);
+        openModal(`<h3>🎲 Relancer un dé</h3><p class="m">Choisis le dé de ${esc(p.name)} à relancer.</p><div class="cpdice big">${list.map(x=>`<button class="cpd sd${x.d}" data-rr="${C.dice.indexOf(x)}" style="--oc:${COLORS[x.o][0]}"><small>d${x.d}</small><b>${x.v}</b></button>`).join('')}</div><button class="btn ghost" id="rrNo">Annuler</button>`);
         document.querySelectorAll('#modal [data-rr]').forEach(b=>b.onclick=()=>{const x=C.dice[+b.dataset.rr],v=1+rnd(x.d);
           document.querySelectorAll('#modal [data-rr]').forEach(o=>{if(o!==b)o.style.opacity=.25;o.onclick=null});
           rollAnim([b],x.d,v,()=>{x.v=v;sync();toast(`🎲 d${x.d} → <b>${v}</b>`,1600);setTimeout(closeModal,500)})});
@@ -307,3 +307,28 @@ let css='';L.forEach(([t,s,img,rgb,sp])=>{css+=`
 #${s} .${sp}{height:min(29vh,235px)}`;});
 const c=document.createElement('style');c.textContent=css;document.head.appendChild(c);
 L.forEach(([t,s,img,rgb,sp])=>{const sc=document.querySelector('#'+s+' .scroll');if(sc)sc.insertAdjacentHTML('afterbegin','<div class="'+sp+'"></div>');});})();
+
+/* Dés en forme de vrais dés */
+(function(){const c=document.createElement('style');c.textContent=`
+.cpd[class*=" sd"]{position:relative;background:none!important;border:none!important;border-radius:0!important;width:52px;min-width:0!important;height:52px!important;padding:0;isolation:isolate}
+.cpd[class*=" sd"]::before,.cpd[class*=" sd"]::after{content:'';position:absolute;z-index:-1}
+.cpd[class*=" sd"]::before{inset:0;background:var(--oc)}
+.cpd[class*=" sd"]::after{inset:3px;background:radial-gradient(circle at 35% 25%,#3a1a5e,#14071f 70%)}
+.cpd.sd4::before,.cpd.sd4::after{clip-path:polygon(50% 0,100% 100%,0 100%)}
+.cpd.sd6::before,.cpd.sd6::after{clip-path:polygon(10% 0,90% 0,100% 10%,100% 90%,90% 100%,10% 100%,0 90%,0 10%)}
+.cpd.sd8::before,.cpd.sd8::after{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.cpd.sd10::before,.cpd.sd10::after{clip-path:polygon(50% 0,100% 40%,50% 100%,0 40%)}
+.cpd.sd12::before,.cpd.sd12::after{clip-path:polygon(50% 0,100% 37%,81% 100%,19% 100%,0 37%)}
+.cpd.sd20::before,.cpd.sd20::after{clip-path:polygon(50% 0,96% 25%,96% 75%,50% 100%,4% 75%,4% 25%)}
+.cpd.sd4{padding-top:14px!important}.cpd.sd4 small{display:none}
+.cpd.sd8 small,.cpd.sd10 small{font-size:8px!important;margin-top:-2px}
+.cpd.sd20::after{background:linear-gradient(30deg,transparent 49%,#ffffff1c 50%,transparent 51%),linear-gradient(-30deg,transparent 49%,#ffffff1c 50%,transparent 51%),radial-gradient(circle at 35% 25%,#3a1a5e,#14071f 70%)}
+.cpdice.big .cpd[class*=" sd"]{width:66px;height:66px!important}
+.cptray .cpd[class*=" sd"]{width:42px;height:42px!important}
+.cptray .cpd.sd4{padding-top:12px!important}
+.cpd.stolen::after{background:repeating-linear-gradient(45deg,#ffffff14 0 3px,transparent 3px 7px),radial-gradient(circle at 35% 25%,#3a1a5e,#14071f 70%)}
+.cptray .cpd.fix::after{background:#0a0414e0}.cptray .cpd.fix::before{opacity:.6}
+.cpd[class*=" sd"].rolling{box-shadow:none!important;filter:drop-shadow(0 0 8px #f3e600)}
+.cpd[class*=" sd"].rolling::before{background:#f3e600}
+.cpd[class*=" sd"] b,.cpd[class*=" sd"] small{position:relative;text-shadow:0 1px 3px #000}
+`;document.head.appendChild(c)})();
