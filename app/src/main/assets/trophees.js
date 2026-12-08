@@ -592,7 +592,8 @@ function baseDone(t,s){const [v,g]=prog(t,s);return v>=g}
 const done=(t,s)=>baseDone(t,s)&&(!(t.ng||t.ngf)||ngOpen(s));
 function unlockedFor(name){const s=stats()[key(name)];return s?TROPHIES.filter(t=>done(t,s)).map(t=>t.id):[]}
 const LOCK={};TROPHIES.forEach(t=>{if(t.av)LOCK[t.av]=t});
-const avUnlocked=(id,name)=>!LOCK[id]||(name&&unlockedFor(name).includes(LOCK[id].id));
+const avUnlocked=(id,name)=>{const x=window.cdpLock&&window.cdpLock('av',id,name);return x?x.ok:avU0(id,name)};
+const avU0=(id,name)=>!LOCK[id]||(name&&unlockedFor(name).includes(LOCK[id].id));
 
 /* ---------- Styles ---------- */
 const css=document.createElement('style');
@@ -797,6 +798,7 @@ function knownPlayers(){
   ['cdp_setup','cdp_fab_setup','cdp_lor_setup','cdp_nar_setup','cdp_naruto_setup','cdp_ygo_setup','cdp_sw_setup','cdp_rb_setup'].forEach(k=>{const v=load(k,null);if(v&&Array.isArray(v.names))v.names.forEach(add)});
   return out;
 }
+window.cdpKnownPlayers=()=>knownPlayers();window.cdpTabs=(on)=>TABS(on);window.cdpBindTabs=(n,b)=>bindTabs(n,b);
 function renderTrophies(){
   const S=knownPlayers(),list=Object.values(S).sort((a,b)=>b.wins-a.wins||b.played-a.played||a.name.localeCompare(b.name));
   $('#trpBody').innerHTML=`<button class="histbtn" id="trpAdd" style="margin-bottom:10px">➕ Ajouter un joueur<small>pour suivre ses trophées</small></button>`+(list.length?list.map(s=>{const n=TROPHIES.filter(t=>done(t,s)).length;
@@ -883,15 +885,15 @@ window.bindAv=function(box,S,save,rerender){
 };
 const FKEY='cdp_fonds';
 const fondOf=name=>{const k=key(name);if(!k)return null;const id=load(FKEY,{})[k];return id&&FONDS.find(f=>f.id===id)&&fdUnlocked(id,name)?id:null};
-function fdUnlocked(id,name){const t=FLOCK[id];if(!t)return true;const s=stats()[key(name)];return !!(s&&done(t,s))}
+function fdUnlocked(id,name){const x=window.cdpLock&&window.cdpLock('fd',id,name);if(x)return x.ok;const t=FLOCK[id];if(!t)return true;const s=stats()[key(name)];return !!(s&&done(t,s))}
 function setFond(name,id){const m=load(FKEY,{});if(id)m[key(name)]=id;else delete m[key(name)];store(FKEY,m)}
 const BKEY='cdp_pmbtn';
 function btUnlocked(id,name){const t=BT_T.find(x=>x.bt===id);if(!t)return true;const s=stats()[key(name)];return !!(s&&done(t,s))}
 const btOf=name=>{const id=load(BKEY,{})[key(name)];return id&&btUnlocked(id,name)?id:null};
-const TABS=(on)=>`<div class="avtabs">${[['tAv3','Avatar'],['tFd3','Fond'],['tFx3','Effet'],['tBt3','Boutons'],['tAn3','Anim'],['tNb3','Chiffres'],['tNm3','Nom'],['tEw3','Fin'],['tSn3','Sons']].map(([id,l])=>l===on?`<button class="on">${l}</button>`:`<button id="${id}">${l}</button>`).join('')}</div>`;
+const TABS=(on)=>`<div class="avtabs">${[['tAv3','Avatar'],['tFd3','Fond'],['tFx3','Effet'],['tBt3','Boutons'],['tAn3','Anim'],['tNb3','Chiffres'],['tNm3','Nom'],['tEw3','Fin'],['tSn3','Sons'],['tCd3','Cadre']].map(([id,l])=>l===on?`<button class="on">${l}</button>`:`<button id="${id}">${l}</button>`).join('')}</div>`;
 function bindTabs(name,back){
   const t=(id,f)=>{const b=document.getElementById(id);if(b)b.onclick=f};
-  t('tAv3',back);t('tFd3',()=>fondModal(name,back));t('tFx3',()=>fxModal(name,back));t('tBt3',()=>btModal(name,back));t('tAn3',()=>anModal(name,back));t('tNb3',()=>nbModal(name,back));t('tNm3',()=>nmModal(name,back));t('tEw3',()=>ewModal(name,back));t('tSn3',()=>snModal(name,back));
+  t('tAv3',back);t('tFd3',()=>fondModal(name,back));t('tFx3',()=>fxModal(name,back));t('tBt3',()=>btModal(name,back));t('tAn3',()=>anModal(name,back));t('tNb3',()=>nbModal(name,back));t('tNm3',()=>nmModal(name,back));t('tEw3',()=>ewModal(name,back));t('tSn3',()=>snModal(name,back));t('tCd3',()=>window.cdpCadreModal&&window.cdpCadreModal(name,back));
 }
 const SKEY='cdp_sounds';
 const soundOn=()=>load('cdp_sound_on',true);
@@ -1134,7 +1136,7 @@ function fondModal(name,back){
   document.querySelectorAll('#modal [data-fd]').forEach(b=>b.onclick=()=>{
     const id=b.dataset.fd;
     if(!name){toast('Entre d\'abord le nom du joueur.',2200);return}
-    if(id&&!fdUnlocked(id,name)){const t=FLOCK[id];toast(`🔒 ${esc(t.n)} : ${esc(t.d)}${t.ngf?'<br><small>Fond New Game + : la série New Game + doit être ouverte.</small>':''}`,3200);return}
+    if(id&&!fdUnlocked(id,name)){const t=FLOCK[id]||window.cdpLock('fd',id,name);toast(`🔒 ${esc(t.n)} : ${esc(t.d)}${t.ngf?'<br><small>Fond New Game + : la série New Game + doit être ouverte.</small>':''}`,3200);return}
     setFond(name,id);vibrate(6);fondModal(name,back);
   });
   $('#fdNo').onclick=closeModal;
@@ -1145,7 +1147,7 @@ window.avatarModal=function(cur,onPick,name){
     <button class="btn ghost" id="avNo">Annuler</button>`);
   document.querySelectorAll('#modal .avpick').forEach(b=>b.onclick=()=>{
     const id=b.dataset.id;
-    if(!avUnlocked(id,name)){const t=LOCK[id];toast(`🔒 ${esc(t.n)} : ${esc(t.d)}${name?'':'<br><small>Entre d\'abord le nom du joueur.</small>'}`,3200);return}
+    if(!avUnlocked(id,name)){const t=LOCK[id]||window.cdpLock('av',id,name);toast(`🔒 ${esc(t.n)} : ${esc(t.d)}${name?'':'<br><small>Entre d\'abord le nom du joueur.</small>'}`,3200);return}
     vibrate(6);closeModal();onPick(id);
   });
   $('#avNo').onclick=closeModal;
