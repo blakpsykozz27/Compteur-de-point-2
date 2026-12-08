@@ -31,7 +31,7 @@ const FLAKE=(px,w,h)=>{const cx=Math.floor(w/2),cy=Math.floor(h/2);[[0,0],[1,0],
 function box(o){/* o:{w,h,d,x,y,z,rx,ry,rz,t:{f,b,l,r,u,dn},cls} en unités pixel Minecraft */
   const u=o.u,W=o.w*u,H=o.h*u,D=o.d*u,f=(t,ww,hh,tr,extra)=>`<i class="fc ${extra||''}" style="width:${ww}px;height:${hh}px;left:${(W-ww)/2}px;top:${(H-hh)/2}px;transform:${tr};${t[0]==='#'||t==='transparent'?'background:'+t:'background-image:url('+t+')'}"></i>`;
   const T=o.t;
-  return `<b class="bx ${o.cls||''}" style="width:${W}px;height:${H}px;margin:${-H/2}px 0 0 ${-W/2}px;transform:translate3d(${o.x*u}px,${o.y*u}px,${o.z*u}px) rotateX(${o.rx||0}deg) rotateY(${o.ry||0}deg) rotateZ(${o.rz||0}deg)${o.origin?';transform-origin:'+o.origin:''}">
+  return `<b class="bx ${o.cls||''}" style="width:${W}px;height:${H}px;margin:${-H/2}px 0 0 ${-W/2}px;translate:${o.x*u}px ${o.y*u}px ${o.z*u}px;transform:rotateX(${o.rx||0}deg) rotateY(${o.ry||0}deg) rotateZ(${o.rz||0}deg)${o.origin?';transform-origin:'+o.origin:''}">
     ${f(T.f,W,H,`translateZ(${D/2}px)`,'sf')}${f(T.b||T.f,W,H,`rotateY(180deg) translateZ(${D/2}px)`,'sb')}
     ${f(T.r||T.f,D,H,`rotateY(90deg) translateZ(${W/2}px)`,'sr')}${f(T.l||T.r||T.f,D,H,`rotateY(-90deg) translateZ(${W/2}px)`,'sl')}
     ${f(T.u||T.f,W,D,`rotateX(90deg) translateZ(${H/2}px)`,'su')}${f(T.dn||T.u||T.f,W,D,`rotateX(-90deg) translateZ(${H/2}px)`,'sd')}${o.inner||''}</b>`;
@@ -52,7 +52,7 @@ function creeper(u){
     +box({u,w:6,h:3,d:6,x:.6,y:-6,z:.6,rz:8,t:rbox('h2',6,3,6)})
     +box({u,w:4,h:3,d:4,x:2.2,y:-8,z:1.4,rz:22,t:rbox('h3',4,3,4)})
     +box({u,w:3,h:3,d:3,x:4.6,y:-8.6,z:2.2,rz:30,t:wbox('pom',3,3,3),cls:'pom'});
-  const headG=`<b class="grp head" style="--hy:${-10*u}px;transform:translate3d(0,${-10*u}px,0)">${box({u,w:8,h:8,d:8,x:0,y:0,z:0,t:head})}<b class="grp hat" style="transform:translate3d(0,${-4*u}px,0)">${hat}</b></b>`;
+  const headG=`<b class="grp head" style="--hy:${-10*u}px;translate:0 ${-10*u}px 0">${box({u,w:8,h:8,d:8,x:0,y:0,z:0,t:head})}<b class="grp hat" style="translate:0 ${-4*u}px 0">${hat}</b></b>`;
   const scarf=box({u,w:10,h:2,d:6,x:0,y:-5.2,z:0,t:rbox('sc',10,2,6)})
     +box({u,w:3,h:7,d:1,x:2.2,y:-1.3,z:3.3,rx:-6,t:{f:R('tail',3,7,FLAKE),b:R('tailb',3,7),r:R('tailr',1,7),u:R('tailu',3,1)},cls:'tail'});
   const bodyB=box({u,w:8,h:12,d:4,x:0,y:0,z:0,t:body});

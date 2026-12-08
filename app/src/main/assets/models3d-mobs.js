@@ -29,7 +29,7 @@ function santaHat(u,k){
     +box({u,w:6,h:3,d:6,x:-.6,y:-6,z:-.6,rz:-8,t:rb('b',6,3,6)})+box({u,w:4,h:3,d:4,x:-2.2,y:-8,z:-1.4,rz:-22,t:rb('c',4,3,4)})
     +box({u,w:3,h:3,d:3,x:-4.6,y:-8.6,z:-2.2,rz:-30,t:wb('p',3,3,3)});
 }
-const grp=(cls,x,y,z,inner,extra)=>`<b class="grp ${cls}" style="${cls.includes('head')?`--hy:${y}px;`:''}transform:translate3d(${x}px,${y}px,${z}px)${extra||''}">${inner}</b>`;
+const grp=(cls,x,y,z,inner,extra)=>`<b class="grp ${cls}" style="${cls.includes('head')?`--hy:${y}px;`:''}translate:${x}px ${y}px ${z}px${extra?';transform:'+extra.trim():''}">${inner}</b>`;
 const scarf=(u,k,y,w,d,tx,ty,tz)=>box({u,w,h:2,d,x:0,y,z:0,t:six(k+'r',w,2,d,P.red)})
   +box({u,w:3,h:7,d:1,x:tx,y:ty,z:tz,rx:-6,t:{f:tex(k+'tf',3,7,(px)=>{for(let y=0;y<7;y++)for(let x=0;x<3;x++)px(x,y,pick(P.red));FLAKE(px,3,7);for(let x=0;x<3;x++)px(x,6,'#8a1018')}),b:'#a31520',r:'#a31520',u:'#b01822'}});
 const light=(u,x,y,z,c)=>box({u,w:.9,h:1.1,d:.9,x,y,z,t:{f:c,b:c,r:c,l:c,u:'#222',dn:c},cls:'lite'});
@@ -119,7 +119,7 @@ function blaze(u){
   const rodT=k=>{const g=(px,w,h)=>{const C=['#fff0a0','#ffe46a','#ffd23b','#ffc02a','#ffa81e','#f59a1a','#ef8a14','#e57a10'];for(let y=0;y<h;y++)for(let x=0;x<w;x++)px(x,y,C[Math.min(C.length-1,y)])};
     const t=tex('brt',2,8,g);return {f:t,b:t,r:t,l:t,u:'#fff0a0',dn:'#e57a10'}};
   const rod=(k)=>box({u,w:2,h:8,d:2,x:0,y:0,z:0,t:rodT(k)})+box({u,w:2.6,h:1,d:2.6,x:0,y:-4.4,z:0,t:six('bsc',2,1,2,P.white)})+box({u,w:.9,h:2.6,d:.9,x:.4,y:5.2,z:.3,t:six('bic',1,2,1,P.ice)});
-  const tier=(n,r,y,cls,off)=>`<b class="grp rt ${cls}" style="transform:translate3d(0,${y*u}px,0)">${Array.from({length:n},(_,k)=>`<b class="grp" style="transform:rotateY(${k*360/n+off}deg) translateZ(${r*u}px)">${rod(cls+k)}</b>`).join('')}</b>`;
+  const tier=(n,r,y,cls,off)=>`<b class="grp rt ${cls}" style="translate:0 ${y*u}px 0">${Array.from({length:n},(_,k)=>`<b class="grp" style="transform:rotateY(${k*360/n+off}deg) translateZ(${r*u}px)">${rod(cls+k)}</b>`).join('')}</b>`;
   const crown=box({u,w:10,h:2.4,d:10,x:0,y:-5.2,z:0,t:six('bcr',10,2,10,P.white)})
     +[[-4,4],[0,4.4],[4,4],[4.4,0],[-4.4,0],[-4,-4],[0,-4.4],[4,-4]].map(([x,z],i)=>box({u,w:1,h:2.2,d:1,x,y:-3,z,t:six('bic'+i,1,2,1,P.ice)})).join('')
     +[[0,-9,0,2.2,5,0],[-2.6,-8,1.2,1.6,4,-14],[2.6,-8,1.2,1.6,4,14],[0,-8,-2.6,1.6,4,8],[-1.4,-7.4,-1.8,1.3,3,-24],[1.6,-7.6,2.4,1.3,3,22]].map(([x,y,z,w,h,rz],i)=>box({u,w,h,d:w,x,y,z,ry:45,rz,t:six('bcy'+i,2,5,2,P.ice),cls:'ice'})).join('');
@@ -172,7 +172,7 @@ function chat(u){
     +box({u,w:1,h:1.6,d:1,x:4.2,y:-5.8,z:1.6,t:{f:'#e8d6a8',b:'#d8c698',r:'#e8d6a8',l:'#e8d6a8',u:'#f2e2b8'}})
     +box({u,w:.6,h:8,d:.6,x:.6,y:-5.4,z:2.9,rz:-36,t:{f:'#6b4224',b:'#5c381e',r:'#6b4224',l:'#6b4224',u:'#7a4e2a'}});
   const tT=k=>tex(k,2,6,(px)=>{for(let y=0;y<6;y++)for(let x=0;x<2;x++)px(x,y,y%2?pick(G):pick(W))});
-  const tail=`<b class="grp tail3" style="transform:translate3d(${-2.2*u}px,${-1.4*u}px,${-3.4*u}px)">${box({u,w:1.8,h:4,d:1.8,x:-1,y:-1.2,z:0,rz:30,t:{f:tT('ct3'),b:tT('ct3'),r:tT('ct3'),l:tT('ct3'),u:'#7c7c84',dn:FUR}})+box({u,w:1.8,h:5,d:1.8,x:-2.6,y:-5,z:0,rz:6,t:{f:tT('ct4'),b:tT('ct4'),r:tT('ct4'),l:tT('ct4'),u:FUR,dn:FUR}})}</b>`;
+  const tail=`<b class="grp tail3" style="translate:${-2.2*u}px ${-1.4*u}px ${-3.4*u}px">${box({u,w:1.8,h:4,d:1.8,x:-1,y:-1.2,z:0,rz:30,t:{f:tT('ct3'),b:tT('ct3'),r:tT('ct3'),l:tT('ct3'),u:'#7c7c84',dn:FUR}})+box({u,w:1.8,h:5,d:1.8,x:-2.6,y:-5,z:0,rz:6,t:{f:tT('ct4'),b:tT('ct4'),r:tT('ct4'),l:tT('ct4'),u:FUR,dn:FUR}})}</b>`;
   return `<b class="m3">${haunch}${hfeet}${torso}${legs}${collar}${bag}${tail}${headG}</b>`;
 }
 /* ---------- DRAGON ROUGE : écailles, ventre crème, ailes qui battent, cornes, queue enroulée, souffle de feu ---------- */
@@ -184,7 +184,7 @@ function dragon(u){
   const horn=(k,w,h,d)=>({f:noise(k+'f',w,h,H),b:noise(k+'b',w,h,H),r:noise(k+'r',d,h,H),l:noise(k+'l',d,h,H),u:'#5a4630',dn:'#2a1c12'});
   /* pattes : cuisse, jambe, pied griffu */
   const claw=tex('dclaw',4,1,(px)=>{for(let x=0;x<4;x++)px(x,0,x%2?'#e8dcc0':'#2a1c12')});
-  const leg=(x,z,k,c)=>`<b class="grp leg ${c}" style="transform:translate3d(${x*u}px,${-9.8*u}px,${z*u}px)">`
+  const leg=(x,z,k,c)=>`<b class="grp leg ${c}" style="translate:${x*u}px ${-9.8*u}px ${z*u}px">`
     +box({u,w:3,h:6.6,d:3.4,x:0,y:3.3,z:0,t:sc('dt'+k,3,7,3)})+box({u,w:2.2,h:4.2,d:2.4,x:0,y:7.2,z:.3,t:sc('ds'+k,2,4,2)})
     +box({u,w:3,h:1,d:4,x:0,y:9.3,z:.9,t:{f:claw,b:'#8a1210',r:'#a81a18',l:'#a81a18',u:'#b8201c',dn:'#2a1c12'}})+`</b>`;
   const legs=leg(-3,4.5,'a','lg0')+leg(3,4.5,'b','lg1')+leg(-3.2,-4,'c','lg2')+leg(3.2,-4,'d','lg3');
@@ -203,7 +203,7 @@ function dragon(u){
   const jaw=box({u,w:3.4,h:1,d:3.8,x:0,y:2.3,z:3.4,t:{f:teeth,b:'#e8c48e',r:noise('djr',4,1,C),l:noise('djl',4,1,C),u:'#8a1210',dn:noise('djd',3,4,C)},cls:'jaw'});
   const horns=[-1,1].map(s=>box({u,w:1,h:1,d:5.4,x:s*1.7,y:-2.6,z:-3.2,rx:28,ry:s*-12,t:horn('dh'+s,1,1,5)})+box({u,w:.8,h:.8,d:2.6,x:s*2.4,y:-1.2,z:-2.6,rx:14,ry:s*-30,t:horn('dh2'+s,1,1,3)})).join('');
   const crest=[0,1,2].map(i=>box({u,w:.6,h:1.4,d:1,x:0,y:-2.6+i*.2,z:-1-i*1.4,rx:-20,t:horn('dcr'+i,1,1,1)})).join('');
-  const fire=`<b class="grp fire3" style="transform:translate3d(0,${1.6*u}px,${6.6*u}px)">${[0,1,2,3,4].map(i=>box({u,w:1.8+i*1.7,h:1.6+i*1.5,d:3,x:0,y:0,z:1.8+i*3.2,t:{f:i<2?'#fff2a0':'#ffb02e',b:'#ff7a1a',r:i<2?'#ffd23b':'#ff8a1a',l:i<2?'#ffd23b':'#ff8a1a',u:'#ffe46a',dn:'#ff6a10'},cls:'flm flm'+i})).join('')}</b>`;
+  const fire=`<b class="grp fire3" style="translate:0 ${1.6*u}px ${6.6*u}px">${[0,1,2,3,4].map(i=>box({u,w:1.8+i*1.7,h:1.6+i*1.5,d:3,x:0,y:0,z:1.8+i*3.2,t:{f:i<2?'#fff2a0':'#ffb02e',b:'#ff7a1a',r:i<2?'#ffd23b':'#ff8a1a',l:i<2?'#ffd23b':'#ff8a1a',u:'#ffe46a',dn:'#ff6a10'},cls:'flm flm'+i})).join('')}</b>`;
   const headG=grp('head',0,-24.4*u,12.8*u,box({u,w:3.8,h:4,d:3.6,x:0,y:2.2,z:-1.8,t:{...sc('dnj',4,4,4),f:noise('dnjf',4,4,C)}})+box({u,w:5,h:4,d:5,x:0,y:0,z:0,t:skull})+box({u,w:3.8,h:2.2,d:4.2,x:0,y:.6,z:4.4,t:snout})+jaw+horns+crest+fire);
   /* épines du dos */
   const spikes=[6,3.6,1.2,-1.2,-3.6,-6].map((z,i)=>box({u,w:.7,h:1.6,d:1.4,x:0,y:-13.9,z,rx:-25,t:horn('dsp'+i,1,2,1)})).join('');
@@ -215,7 +215,7 @@ function dragon(u){
   const memb=tex('dmemb',24,18,(px,w,h)=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++){const edge=h-1-Math.floor(3*Math.abs(Math.sin(x*Math.PI/6)));if(y>edge)continue;
       const t=y/h;px(x,y,t<.3?'#c42a20':t<.7?'#d8482a':'#e8702e')}
     for(let x=0;x<w;x++){[0,6,12,18].forEach(c=>{const yy=Math.round((x-c)*.6);if(x>=c&&yy>=0&&yy<h-2)px(x,yy,'#7a1210')})}});
-  const wing=s=>`<b class="grp wing wg${s>0?'r':'l'}" style="transform:translate3d(${s*3.2*u}px,${-13.4*u}px,${3.4*u}px)">`
+  const wing=s=>`<b class="grp wing wg${s>0?'r':'l'}" style="translate:${s*3.2*u}px ${-13.4*u}px ${3.4*u}px">`
     +box({u,w:19,h:1.1,d:1.1,x:s*9.4,y:-8.6,z:-1,rz:s*-26,t:sc('dwb'+s,12,1,1)})
     +box({u,w:9,h:.8,d:.8,x:s*14.5,y:-9.2,z:-2.4,rz:s*-60,ry:s*-14,t:sc('dwc'+s,8,1,1)})
     +box({u,w:19,h:14,d:.25,x:s*8.4,y:-4.8,z:-2,rz:s*-14,ry:s*-12,t:{f:memb,b:memb,r:'#a81a18',l:'#a81a18',u:'#a81a18',dn:'#a81a18'},cls:'memb'})+`</b>`;
@@ -229,9 +229,10 @@ function raptor(u){
   const ice=(k,w,h,d)=>({f:noise(k+'f',w,h,K),b:noise(k+'b',w,h,K),r:noise(k+'r',d,h,K),l:noise(k+'l',d,h,K),u:'#ffffff',dn:'#8ccaf5'});
   const claw=tex('rclaw',3,1,(px)=>{for(let x=0;x<3;x++)px(x,0,x%2?'#1a2a44':'#e8f4ff')});
   /* jambes : cuisse épaisse, tibia, pied à griffes */
-  const leg=(x,c)=>`<b class="grp leg ${c}" style="transform:translate3d(${x*u}px,${-11*u}px,0)">`
-    +box({u,w:3.2,h:5,d:4.4,x:0,y:2,z:0,t:sk('rt'+c,3,5,4)})+box({u,w:1.8,h:5,d:1.8,x:0,y:6.4,z:-1,rx:12,t:sk('rs'+c,2,5,2)})
-    +box({u,w:2.6,h:1,d:4,x:0,y:10.5,z:.6,t:{f:claw,b:S,r:skin('rfr'+c,4,1),l:skin('rfl'+c,4,1),u:skin('rfu'+c,3,4),dn:'#1a2a44'}})+`</b>`;
+  const leg=(x,c)=>`<b class="grp rleg ${c}" style="translate:${x*u}px ${-11*u}px 0">`
+    +box({u,w:3.2,h:5,d:4.4,x:0,y:2,z:0,t:sk('rt'+c,3,5,4)})
+    +`<b class="grp rknee" style="translate:0 ${4.2*u}px ${-.4*u}px">`+box({u,w:1.8,h:5.4,d:1.8,x:0,y:2.5,z:-.6,rx:12,t:sk('rs'+c,2,5,2)})
+    +`<b class="grp rankle" style="translate:0 ${5.6*u}px ${-1.2*u}px">`+box({u,w:2.6,h:1,d:4,x:0,y:.6,z:1.4,t:{f:claw,b:S,r:skin('rfr'+c,4,1),l:skin('rfl'+c,4,1),u:skin('rfu'+c,3,4),dn:'#1a2a44'}})+`</b></b></b>`;
   const body=box({u,w:6,h:6,d:11,x:0,y:-14,z:.5,rx:-8,t:sk('rbo',6,6,11,true)})+box({u,w:4.4,h:.8,d:8,x:0,y:-10.8,z:1.4,rx:-8,t:{f:noise('rbe',4,1,W),b:'#d8eeff',r:noise('rber',8,1,W),l:noise('rbel',8,1,W),u:'#d8eeff',dn:noise('rbed',4,8,W)}});
   const neck=box({u,w:3.6,h:6,d:3.6,x:0,y:-19.4,z:5.8,rx:-28,t:{...sk('rn',4,6,4),f:noise('rnf',4,6,W)}});
   const arms=[-1,1].map(s=>box({u,w:1.2,h:3.2,d:1.2,x:s*2.4,y:-13.4,z:5.6,rx:-40,t:sk('ra'+s,1,3,1)})+box({u,w:1.4,h:.6,d:1.4,x:s*2.4,y:-12,z:7,t:{f:claw,b:S,r:S,l:S,u:'#e8f4ff',dn:S}})).join('');
@@ -242,7 +243,7 @@ function raptor(u){
   const teeth=tex('rteeth',3,1,(px)=>{for(let x=0;x<3;x++)px(x,0,x%2?'#ffffff':'#d8eeff')});
   const jaw=box({u,w:3,h:1.2,d:5,x:0,y:2.4,z:1.6,t:{f:teeth,b:'#d8eeff',r:noise('rjr',5,1,W),l:noise('rjl',5,1,W),u:'#7a1a2a',dn:noise('rjd',3,5,W)},cls:'jaw'});
   const crest=[0,1,2].map(i=>box({u,w:.8,h:2.4-i*.5,d:.8,x:0,y:-3-i*.1,z:-.6-i*1.6,rx:-30,ry:45,t:ice('rcr'+i,1,2,1),cls:'ice'})).join('');
-  const frost=`<b class="grp fire3" style="transform:translate3d(0,${1.4*u}px,${4.6*u}px)">${[0,1,2,3,4].map(i=>box({u,w:1.6+i*1.6,h:1.4+i*1.4,d:3,x:0,y:0,z:1.8+i*3,t:{f:i<2?'#ffffff':'#bfefff',b:'#8ad8ff',r:i<2?'#e0f8ff':'#9fe0ff',l:i<2?'#e0f8ff':'#9fe0ff',u:'#ffffff',dn:'#7ac8f0'},cls:'flm'})).join('')}</b>`;
+  const frost=`<b class="grp fire3" style="translate:0 ${1.4*u}px ${4.6*u}px">${[0,1,2,3,4].map(i=>box({u,w:1.6+i*1.6,h:1.4+i*1.4,d:3,x:0,y:0,z:1.8+i*3,t:{f:i<2?'#ffffff':'#bfefff',b:'#8ad8ff',r:i<2?'#e0f8ff':'#9fe0ff',l:i<2?'#e0f8ff':'#9fe0ff',u:'#ffffff',dn:'#7ac8f0'},cls:'flm'})).join('')}</b>`;
   const headG=grp('head',0,-23.4*u,8.2*u,box({u,w:3.2,h:3.6,d:3,x:0,y:1.4,z:-2,t:{...sk('rhj',3,4,3),f:noise('rhjf',3,4,W)}})+box({u,w:4,h:4,d:6,x:0,y:0,z:0,t:skull})+jaw+crest+frost);
   /* cristaux sur le dos et la queue */
   const spikes=[[3,-17.6,2.2],[0,-17.4,1.8],[-3,-16.6,1.6],[-6,-15.4,1.4]].map(([z,y,h],i)=>box({u,w:1,h,d:1,x:0,y,z,rx:-20,ry:45,t:ice('rsp'+i,1,2,1),cls:'ice'})).join('');
@@ -284,8 +285,19 @@ const css=document.createElement('style');css.textContent=`
 .cmp .m3.raptor3 .head{animation-name:c3headD}
 .cmp .m3 .rtail{animation:c3dtail 1.4s ease-in-out infinite}
 .cmp.running .m3{animation:c3run 4.4s linear}
-.cmp.running .m3 :is(.lg0,.lg1){animation:c3leg .22s ease-in-out infinite}
-.cmp.running .m3 .lg1{animation-direction:reverse}
+.cmp .m3 .rleg{animation:none}
+/* cycle de pas du raptor : hanche, genou, cheville */
+.cmp:is(.walk,.win,.tap,.heal,.hop2,.spin,.running) .m3 .rleg{animation:c3rhip .5s linear infinite}
+.cmp:is(.walk,.win,.tap,.heal,.hop2,.spin,.running) .m3 .rleg .rknee{animation:c3rknee .5s linear infinite}
+.cmp:is(.walk,.win,.tap,.heal,.hop2,.spin,.running) .m3 .rleg .rankle{animation:c3rankle .5s linear infinite}
+.cmp:is(.walk,.win,.tap,.heal,.hop2,.spin,.running) .m3 .rleg.lg1,.cmp:is(.walk,.win,.tap,.heal,.hop2,.spin,.running) .m3 .rleg.lg1 :is(.rknee,.rankle){animation-delay:-.25s}
+.cmp.running .m3 .rleg,.cmp.running .m3 .rleg :is(.rknee,.rankle){animation-duration:.3s!important}
+.cmp.running .m3 .rleg.lg1,.cmp.running .m3 .rleg.lg1 :is(.rknee,.rankle){animation-delay:-.15s!important}
+@keyframes c3rhip{0%{rotate:x 34deg}50%{rotate:x -30deg}75%{rotate:x 0deg}100%{rotate:x 34deg}}
+@keyframes c3rknee{0%{rotate:x -6deg}40%{rotate:x -12deg}60%{rotate:x -62deg}85%{rotate:x -40deg}100%{rotate:x -6deg}}
+@keyframes c3rankle{0%{rotate:x -26deg}45%{rotate:x 30deg}65%{rotate:x 50deg}90%{rotate:x 0deg}100%{rotate:x -26deg}}
+.cmp.running .m3.raptor3 .sp0,.cmp.running .m3.raptor3{}
+
 .cmp.running .m3 .rtail{animation-duration:.4s}
 .cmp.running .ci{animation:none}
 @keyframes c3run{0%{transform:rotateX(-14deg) rotateY(-38deg)}12%{transform:rotateX(-10deg) rotateY(-90deg) rotateZ(4deg)}40%{transform:rotateX(-10deg) rotateY(-110deg)}
