@@ -9,7 +9,7 @@
 const key=n=>String(n||'').trim().toLowerCase();
 const KEY='cdp_compagnon';
 const COMPS=[
-  {id:'creeper',n:'Creeper de Noël',head:'cmp_creeper_head.png',body:'cmp_creeper_body.png',ratio:237/360,dead:'💥',d:'Siffle, gonfle… et explose.',
+  {id:'creeper',n:'Creeper de Noël',head:'cmp_creeper_head.png',body:'cmp_creeper_body.png',ratio:237/360,m3:'creeper',ratio3:.7,dead:'💥',d:'Siffle, gonfle… et explose.',
    tap:['Sss…','Sssss ?','Pas touche !','Sssss… Joyeux Noël !'],sp:'explode',hiss:true},
   {id:'vache',n:'Renne meuh',body:'cmp_vache_body.png',ratio:258/360,dead:'💨',d:'Saute en faisant sonner sa clochette.',
    tap:['Meuh ?','Meuh meuh !','Tu veux du lait ?','Meuuuh… Joyeux Noël !'],sp:'moo'},
@@ -131,9 +131,9 @@ function mount(){
     document.querySelectorAll(`#board .cell[data-p="${i}"] .inner`).forEach(inner=>{
       inner.querySelectorAll('.cmp').forEach(x=>x.remove());
       if(!C)return;
-      const h=size(inner,C),w=Math.round(h*C.ratio);
+      const h=size(inner,C),w=Math.round(h*(C.m3&&window.cdpModel3d?C.ratio3:C.ratio));
       inner.insertAdjacentHTML('beforeend',`<div class="cmp ${ST[i]||''} ${C.wide?'wide':''} ${C.d3?'d3':''} c-${C.id}" data-cmp="${i}" style="width:${w}px;height:${h}px;font-size:${Math.round(h*.22)}px">
-        <div class="ci">${C.d3?`<div class="ci3"><img class="cb" src="${C.body}" alt="">${C.layers.map(([src,z,cl])=>`<img class="ly ${cl}" src="${src}" alt="" style="transform:translateZ(${Math.round(z*h/170)}px)">`).join('')}<div class="shine" style="-webkit-mask-image:url(${C.body});mask-image:url(${C.body})"></div></div>`:`<img class="cb" src="${C.body}" alt="">${C.head?`<img class="ch" src="${C.head}" alt="">`:''}`}</div>${C.d3?'<div class="gs"></div>':''}<div class="fx"></div></div>`);
+        <div class="ci">${C.m3&&window.cdpModel3d?window.cdpModel3d(C.m3,h):C.d3?`<div class="ci3"><img class="cb" src="${C.body}" alt="">${C.layers.map(([src,z,cl])=>`<img class="ly ${cl}" src="${src}" alt="" style="transform:translateZ(${Math.round(z*h/170)}px)">`).join('')}<div class="shine" style="-webkit-mask-image:url(${C.body});mask-image:url(${C.body})"></div></div>`:`<img class="cb" src="${C.body}" alt="">${C.head?`<img class="ch" src="${C.head}" alt="">`:''}`}</div>${C.d3?'<div class="gs"></div>':''}<div class="fx"></div></div>`);
       const d=inner.querySelector('.cmp');
       d.addEventListener('click',e=>{e.stopPropagation();tapped(i,C)});
       ['pointerdown','touchstart','mousedown'].forEach(ev=>d.addEventListener(ev,e=>e.stopPropagation()));
