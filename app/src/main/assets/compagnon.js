@@ -9,7 +9,7 @@
 const key=n=>String(n||'').trim().toLowerCase();
 const KEY='cdp_compagnon';
 const COMPS=[{id:'creeper',n:'Creeper de Noël',head:'cmp_creeper_head.png',body:'cmp_creeper_body.png',ratio:237/360,cut:160/360,
-  tap:['Sss…','Sssss ?','Pas touche !','Joyeux Noël… sss.'],hiss:true}];
+  tap:['Sss…','Sssss ?','Pas touche !','Sssss… Joyeux Noël !'],boomLine:'Sssss… Joyeux Noël !',hiss:true}];
 const LIFE={magic:1,fab:1,sw:1,ygo:1};
 const compOf=name=>{const k=key(name);const id=k&&load(KEY,{})[k];return COMPS.find(c=>c.id===id)||null};
 function setComp(name,id){const m=load(KEY,{});if(id)m[key(name)]=id;else delete m[key(name)];store(KEY,m)}
@@ -56,6 +56,13 @@ const css=document.createElement('style');css.textContent=`
 .cmp .boom{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font-size:180%;animation:cmpBoom .9s ease-out forwards;pointer-events:none;z-index:2}
 @keyframes cmpBoom{0%{opacity:1;transform:translate(-50%,-50%) scale(.3)}40%{opacity:1;transform:translate(-50%,-50%) scale(2.4)}100%{opacity:0;transform:translate(-50%,-50%) scale(3)}}
 .cmp.tap .ci{animation:cmpJump .5s ease}
+.cmp.xpl .ci{animation:cmpFuse 1.6s ease-in forwards}
+.cmp.xpl img{animation:cmpFlash .2s steps(2) 8}
+@keyframes cmpFuse{0%{transform:scale(1)}60%{transform:scale(1.12,1.08)}85%{transform:scale(1.25,1.18)}100%{transform:scale(1.34,1.26)}}
+.cmp.xgone .ci{animation:none;transform:scale(0);opacity:0;transition:none}
+.cmp .boom.big{font-size:320%;animation-duration:1s}
+.inner.cmpquake{animation:cmpQuake .6s linear}
+@keyframes cmpQuake{0%,100%{translate:0 0}15%{translate:-8px 4px}30%{translate:7px -5px}45%{translate:-6px -3px}60%{translate:5px 5px}75%{translate:-3px 2px}}
 .cmpick{display:flex;align-items:center;gap:12px;width:100%;margin-bottom:8px;padding:10px;border-radius:12px;border:2px solid #ffffff22;background:#ffffff0c;color:inherit;font:inherit;text-align:left}
 .cmpick.on{border-color:var(--gold)}
 .cmpick .pv{position:relative;width:52px;height:80px;flex:none}
@@ -74,7 +81,7 @@ function mount(){
       if(!C)return;
       const h=size(inner),w=Math.round(h*C.ratio);
       inner.insertAdjacentHTML('beforeend',`<div class="cmp ${ST[i]||''}" data-cmp="${i}" style="width:${w}px;height:${h}px;font-size:${Math.round(h*.22)}px">
-        <div class="ci"><img class="cb" src="${C.body}" alt=""><img class="ch" src="${C.head}" alt=""><div class="fx"></div></div></div>`);
+        <div class="ci"><img class="cb" src="${C.body}" alt=""><img class="ch" src="${C.head}" alt=""></div><div class="fx"></div></div>`);
       const d=inner.querySelector('.cmp');
       d.addEventListener('click',e=>{e.stopPropagation();tapped(i,C)});
       ['pointerdown','touchstart','mousedown'].forEach(ev=>d.addEventListener(ev,e=>e.stopPropagation()));
@@ -91,7 +98,18 @@ function hiss(){if(!load('cdp_sound_on',true))return;try{AC=AC||new (window.Audi
   const c=AC,t=c.currentTime,n=Math.floor(c.sampleRate*.7),b=c.createBuffer(1,n,c.sampleRate),dd=b.getChannelData(0);for(let k=0;k<n;k++)dd[k]=Math.random()*2-1;
   const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=b;f.type='bandpass';f.frequency.setValueAtTime(3500,t);f.frequency.linearRampToValueAtTime(5000,t+.6);f.Q.value=.9;
   g.gain.setValueAtTime(.01,t);g.gain.exponentialRampToValueAtTime(.25,t+.5);g.gain.exponentialRampToValueAtTime(.0001,t+.7);s.connect(f).connect(g).connect(c.destination);s.start(t)}catch(e){}}
-function tapped(i,C){if(ST[i]==='ko')return;vibrate(6);play(i,'tap',520);bubble(i,C.tap[Math.floor(Math.random()*C.tap.length)]);if(C.hiss)hiss()}
+function tapped(i,C){if(ST[i]==='ko')return;const d=el(i);if(d&&d.classList.contains('xpl'))return;
+  const line=C.tap[Math.floor(Math.random()*C.tap.length)];vibrate(6);bubble(i,line);
+  if(line===C.boomLine){explode(i);return}
+  play(i,'tap',520);if(C.hiss)hiss()}
+/* Le vrai creeper : il siffle en gonflant, explose, puis réapparaît */
+function explode(i){const d=el(i);if(!d)return;const inner=d.closest('.inner');
+  d.classList.remove('hurt','fuse','heal','tap');d.classList.add('xpl');
+  if(load('cdp_sound_on',true)&&window.cdpCreeperBoom)try{window.cdpCreeperBoom()}catch(e){}
+  setTimeout(()=>{const x=el(i);if(!x)return;x.classList.add('xgone');vibrate([60,30,90]);
+    const b=document.createElement('div');b.className='boom big';b.textContent='💥';x.appendChild(b);setTimeout(()=>b.remove(),1000);
+    fx(i,['💨','☁️','💨','🔥','☁️'],9);if(inner){inner.classList.remove('cmpquake');void inner.offsetWidth;inner.classList.add('cmpquake');setTimeout(()=>inner.classList.remove('cmpquake'),650)}
+    setTimeout(()=>{const y=el(i);if(!y)return;y.classList.remove('xpl','xgone');play(i,'heal',680);fx(i,['✨','❄️'],4)},1900)},1600)}
 function setState(i,s){ST[i]=s;const d=el(i);if(!d)return;d.classList.remove('win','sad','ko');if(s)d.classList.add(s)}
 function boom(i,then){const d=el(i);if(!d)return;play(i,'fuse',1150);setTimeout(()=>{const b=document.createElement('div');b.className='boom';b.textContent='💥';d.appendChild(b);vibrate(40);setTimeout(()=>b.remove(),950);then&&then()},1050)}
 

@@ -229,6 +229,7 @@ function zombieS(){const c=ctx();if(!c)return;const t=c.currentTime;
   const r=(at,d,p)=>{vox(c,at,{dur:d,vol:1.2,att:.15,hold:.65,pitch:[[0,p],[.4,p*1.08],[1,p*.82]],jit:[5,4],rough:[27,.6],drive:6,form:[[320,520,5,1],[850,1100,6,.6],[2300,2300,8,.2]],open:[400,1800]});
     swoosh(c,at,d,'bandpass',600,400,1.5,.25,.2)};
   r(t,1.15,112);r(t+1.35,1.3,98)}
+window.cdpCreeperBoom=creeper;
 const SNDF={'sl:creeper':creeper,'sw:vache':moo,'sw:cochon':oink,'sw:blaze':blazeS,'sl:ender':enderS,'sl:zombie':zombieS};
 const SND=window.CDP_SND;
 if(SND){[['sl','creeper','Creeper 💥'],['sw','vache','Meuh 🐮'],['sw','cochon','Groin 🐷'],['sw','blaze','Blaze 🔥'],['sl','ender','Enderman 🟣'],['sl','zombie','Zombie 🧟']].forEach(([k,id,n])=>{
