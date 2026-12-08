@@ -104,8 +104,8 @@ function vache(u){
     return b(2,4,2,2.5,-6,0,'a')+b(6,2,2,5,-9,0,'b')+b(2,3,2,7,-11.5,0,'c')+b(2,3,2,4,-11.5,0,'d')+cap(7,-13.5,'e')+cap(4,-13.5,'f')+lan(8,-6.6)
       +light(u,s*5.5,-10.4,1.2,'#ffe27a')+light(u,s*3.5,-10.4,1.2,'#ffe27a')+light(u,s*7.5,-9.6,1.2,'#ffe27a')};
   const holly=box({u,w:2.4,h:1,d:1.6,x:-2.2,y:-4.6,z:1.6,t:six('cho',2,1,2,P.green)})+[[-2.6,-5.3],[-1.6,-5.4],[-2.1,-6]].map(([x,y],i)=>box({u,w:.9,h:.9,d:.9,x,y,z:2.2,t:{f:'#d8242a',b:'#d8242a',r:'#b81c22',l:'#b81c22',u:'#ff4a4a',dn:'#a01418'}})).join('');
-  const headG=grp('head',0,-23*u,12*u,box({u,w:8,h:8,d:6,x:0,y:0,z:0,t:head})+box({u,w:6,h:3,d:1,x:0,y:2,z:3.5,t:muzzle})
-    +[-1,1].map(s=>box({u,w:2,h:1.2,d:1,x:s*5,y:-2.6,z:0,t:six('cer'+s,2,1,1,P.cow)})).join('')+ant(-1)+ant(1)+holly);
+  const headG=grp('head',0,-24.5*u,13.5*u,box({u,w:8,h:8,d:6,x:0,y:0,z:0,t:head})+box({u,w:6,h:3,d:1,x:0,y:2,z:3.5,t:muzzle})
+    +[-1,1].map(s=>box({u,w:2,h:1.2,d:1,x:s*5,y:-2.6,z:0,t:six('cer'+s,2,1,1,P.cow)})).join('')+ant(-1)+ant(1)+holly,' scale3d(1.5,1.5,1.5)');
   const plaid=(px,w,h)=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++)px(x,y,(x%3===0||y%3===0)?'#8a1018':pick(P.red))};
   const scarfC=box({u,w:10,h:3,d:5,x:0,y:-19.5,z:9.2,t:six('csc',10,3,5,P.red,{f:plaid,s:plaid,b:plaid})})
     +[-1,1].map(sx=>box({u,w:3,h:8,d:1,x:sx*2.6,y:-14.5,z:11.9,rz:sx*-4,t:{f:tex('cst'+sx,3,8,(px)=>{plaid(px,3,8);FLAKE(px,3,8);for(let x=0;x<3;x++)px(x,7,'#f2e8e0')}),b:'#8a1018',r:'#a31520',u:'#a31520'}})).join('')
@@ -177,7 +177,7 @@ function chat(u){
 }
 Object.assign(MODELS,{
   zombie:{units:45,ground:0,build:zombie},ender:{units:62,ground:0,build:ender},cochon:{units:32,ground:0,build:cochon},
-  vache:{units:44,ground:0,build:vache},blaze:{units:36,ground:0,build:blaze},chat:{units:22.5,ground:0,build:chat}
+  vache:{units:48,ground:0,build:vache},blaze:{units:36,ground:0,build:blaze},chat:{units:22.5,ground:0,build:chat}
 });
 const css=document.createElement('style');css.textContent=`
 .cmp .m3 .lite .fc{filter:brightness(1.25)!important}
