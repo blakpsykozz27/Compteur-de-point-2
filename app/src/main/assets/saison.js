@@ -316,6 +316,29 @@ function passModal(){
   $('#spRsAll').onclick=()=>reset(null,'de tous les joueurs');
 }
 window.cdpSeasonPass=passModal;
+/* Depuis le compteur : bouton 🎁 sur chaque joueur → son Season pass ou sa boutique */
+window.cdpPlayerHub=function(name){
+  if(!name){toast('Ce joueur n\'a pas de nom.',2000);return}
+  SEL=name;const t=tiers(name);
+  openModal(`<h3>🎁 ${esc(name)}</h3>
+    <div class="fzbal">🪙 <b>${wallet(name)}</b> Flowzz <small>Season pass : niveau ${t}/${PALIERS.length}</small></div>
+    <button class="btn" id="hbPass">${SEASON.ic} Mon Season pass</button>
+    <button class="btn" id="hbShop">🛒 La boutique</button>
+    <button class="btn ghost" id="hbX">Fermer</button>`);
+  $('#hbPass').onclick=()=>passModal();$('#hbShop').onclick=()=>shopModal();$('#hbX').onclick=closeModal;
+};
+const hubCss=document.createElement('style');hubCss.textContent=`#board .inner .hubb{position:absolute;left:3%;top:3%;z-index:4;width:34px;height:34px;border-radius:50%;border:1px solid #ffffff40;background:#0008;color:#fff;font-size:17px;line-height:32px;text-align:center;padding:0;pointer-events:auto;-webkit-tap-highlight-color:transparent}
+#board .inner .hubb:active{transform:scale(.9)}`;document.head.appendChild(hubCss);
+function mountHub(){
+  if(typeof game==='undefined'||!game||!game.players)return;
+  game.players.forEach((p,i)=>document.querySelectorAll(`#board .cell[data-p="${i}"] .inner`).forEach(inner=>{
+    inner.querySelectorAll('.hubb').forEach(x=>x.remove());
+    const b=document.createElement('button');b.className='hubb';b.textContent='🎁';b.setAttribute('aria-label','Season pass et boutique');
+    ['pointerdown','touchstart','mousedown'].forEach(ev=>b.addEventListener(ev,e=>e.stopPropagation()));
+    b.addEventListener('click',e=>{e.stopPropagation();vibrate(6);window.cdpPlayerHub(p.name)});inner.appendChild(b)}));
+}
+const _rbH=window.renderBoard;
+if(_rbH)window.renderBoard=function(){const r=_rbH.apply(this,arguments);try{mountHub()}catch(e){}return r};
 /* ---------- Boutique ---------- */
 function shopModal(){
   const L=players();if(!SEL||!L.some(n=>key(n)===key(SEL)))SEL=L[0]||null;
