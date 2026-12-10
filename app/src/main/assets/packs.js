@@ -88,6 +88,74 @@ const PACKS=[
  av:{n:'Grimoire',svg:AV('#3a2414',`<path d="M18 30 q16 -6 32 4 v46 q-16 -10 -32 -4z" fill="#f2e6c8"/><path d="M82 30 q-16 -6 -32 4 v46 q16 -10 32 -4z" fill="#e8d8b0"/><path d="M50 34 v46" stroke="#8a6a3a" stroke-width="2"/>
   <g stroke="#8a6a3a" stroke-width="1.5"><path d="M24 40 h20 M24 48 h18 M24 56 h20"/><path d="M58 40 h18 M58 48 h16"/></g><circle cx="66" cy="60" r="6" fill="none" stroke="#7a4ae0" stroke-width="2"/><path d="M50 22 l3 6 6 1 -5 4 2 6 -6 -3 -6 3 2 -6 -5 -4 6 -1z" fill="#ffd54a"/>`)}}
 ];
+/* ---------- Packs à fond animé (SVG animé) ---------- */
+const A=(d,extra)=>`dur="${d}s" repeatCount="indefinite"${extra?' '+extra:''}`;
+PACKS.push(
+/* ---------- Voitures ---------- */
+{id:'auto',n:'Pack Course de nuit',price:450,ic:'🏎️',animated:1,
+ cadre:{n:'Damier de course',bw:8,corner:'🏁',ring:'repeating-conic-gradient(#111 0 25%,#f4f4f4 0 50%) 0 0/12px 12px',glow:'0 0 12px #ff3b3b77,inset 0 0 0 2px #ff3b3b'},
+ fond:{n:'Autoroute de nuit (animé)',bg:U(S(400,400,`${stars(20,400,150,'#fff',5)}
+  <g fill="#0a0a1a">${[[0,90,40],[36,60,30],[62,110,44],[104,70,30],[132,95,42],[170,55,30],[198,100,40],[236,75,34],[268,110,44],[310,65,30],[338,90,40],[374,70,30]].map(([x,h,w])=>`<rect x="${x}" y="${200-h}" width="${w}" height="${h}"/>`).join('')}</g>
+  <g fill="#ffd23b">${Array.from({length:40},(_,i)=>`<rect x="${(i*41)%396}" y="${120+(i*23)%75}" width="3" height="3" opacity=".7"><animate attributeName="opacity" values=".2;.9;.2" ${A(2+(i%4))} begin="${(i%7)/3}s"/></rect>`).join('')}</g>
+  <path d="M0 200 L400 200 L400 400 L0 400Z" fill="#14141e"/><path d="M190 200 L210 200 L400 400 L0 400Z" fill="#22222e"/>
+  <path d="M200 200 L200 400" stroke="#ffd23b" stroke-width="6" stroke-dasharray="20 24"><animate attributeName="stroke-dashoffset" from="0" to="-44" ${A(.6)}/></path>
+  <g><path d="M-80 330 l40 -14 l50 0 l26 14 l14 0 l0 16 l-140 0z" fill="#d82a2a"/><circle cx="-50" cy="348" r="9" fill="#111"/><circle cx="20" cy="348" r="9" fill="#111"/><rect x="40" y="332" width="14" height="5" fill="#ffe27a"/>
+   <animateTransform attributeName="transform" type="translate" values="-100 0;560 0" ${A(3.2)}/></g>
+  <g><path d="M480 290 l-30 -10 l-40 0 l-20 10 l-10 0 l0 12 l100 0z" fill="#2a7ad8"/><circle cx="455" cy="304" r="7" fill="#111"/><circle cx="405" cy="304" r="7" fill="#111"/><rect x="372" y="290" width="10" height="4" fill="#ff3b3b"/>
+   <animateTransform attributeName="transform" type="translate" values="80 0;-560 0" ${A(4.4)} begin="1s"/></g>`))+' center/cover no-repeat,linear-gradient(180deg,#0a0a2a,#3a1a4a 45%,#14141e)'},
+ av:{n:'Bolide',svg:AV('#14141e',`<path d="M14 66 q4 -20 20 -24 l32 0 q16 4 20 24z" fill="#d82a2a"/><path d="M30 44 l6 -12 h28 l6 12z" fill="#5ad0ff"/><rect x="12" y="62" width="76" height="12" rx="4" fill="#b81a1a"/>
+  <circle cx="24" cy="68" r="5" fill="#ffe27a"/><circle cx="76" cy="68" r="5" fill="#ffe27a"/><rect x="18" y="74" width="12" height="10" rx="2" fill="#111"/><rect x="70" y="74" width="12" height="10" rx="2" fill="#111"/><rect x="40" y="64" width="20" height="5" fill="#222"/>`)}},
+/* ---------- Espace ---------- */
+{id:'espace',n:'Pack Odyssée spatiale',price:450,ic:'🚀',animated:1,
+ cadre:{n:'Hublot',bw:10,corner:'🔩',ring:'linear-gradient(135deg,#c8ccd8,#6a7080 30%,#e8ecf4 50%,#5a606e 70%,#b8bcc8)',glow:'inset 0 0 0 3px #2a2e3a,inset 0 0 18px #4ad8ff55'},
+ fond:{n:'Voyage interstellaire (animé)',bg:U(S(400,400,`<g>${stars(60,400,400,'#fff',2)}<animateTransform attributeName="transform" type="translate" values="0 0;-400 0" ${A(40)}/></g>
+  <g transform="translate(400 0)">${stars(60,400,400,'#fff',2)}<animateTransform attributeName="transform" type="translate" values="400 0;0 0" ${A(40)}/></g>
+  <g transform="translate(290 120)"><circle r="46" fill="#d8783a"/><path d="M-46 0 a46 46 0 0 0 92 0z" fill="#a8502a"/><circle cx="-14" cy="-12" r="8" fill="#e89a5a"/>
+   <g><ellipse rx="80" ry="16" fill="none" stroke="#f2d8a8" stroke-width="5" opacity=".8"/><animateTransform attributeName="transform" type="rotate" values="-20;-8;-20" ${A(10)}/></g></g>
+  <line x1="0" y1="0" x2="60" y2="20" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity="0"><animate attributeName="opacity" values="0;1;0;0" keyTimes="0;.05;.12;1" ${A(6)}/>
+   <animateTransform attributeName="transform" type="translate" values="40 60;300 140;300 140" keyTimes="0;.12;1" ${A(6)}/></line>
+  <g><path d="M0 -22 q10 10 10 30 l-20 0 q0 -20 10 -30z" fill="#e8ecf4"/><circle cy="-2" r="4" fill="#4ad8ff"/><path d="M-10 8 l-6 10 l6 -2z M10 8 l6 10 l-6 -2z" fill="#d82a2a"/>
+   <path d="M-6 9 q6 16 12 0z" fill="#ffb02e"><animate attributeName="d" values="M-6 9 q6 16 12 0z;M-6 9 q6 26 12 0z;M-6 9 q6 16 12 0z" ${A(.3)}/></path>
+   <animateTransform attributeName="transform" type="translate" values="90 330;130 260;90 330" ${A(7)}/></g>`))+' center/cover no-repeat,radial-gradient(ellipse at 30% 70%,#2a1a5a,transparent 60%),linear-gradient(160deg,#05051a,#0a0a2a 50%,#000)'},
+ av:{n:'Astronaute',svg:AV('#0a0a2a',`<circle cx="50" cy="48" r="30" fill="#e8ecf4"/><rect x="28" y="36" width="44" height="26" rx="12" fill="#1a2a4a"/><path d="M34 42 q8 -6 18 -2" stroke="#8ad8ff" stroke-width="3" fill="none"/><rect x="34" y="78" width="32" height="14" rx="4" fill="#c8ccd8"/><circle cx="16" cy="20" r="1.5" fill="#fff"/><circle cx="84" cy="78" r="1.5" fill="#fff"/>`)}},
+/* ---------- Volcan ---------- */
+{id:'volcan',n:'Pack Éruption',price:450,ic:'🌋',animated:1,
+ cadre:{n:'Coulée de lave',bw:9,ring:'linear-gradient(90deg,#3a0a04,#ff3d1a,#ffb02e,#ff3d1a,#3a0a04)',size:'300% 100%',glow:'0 0 16px #ff3d1aaa,inset 0 0 14px #ff6a1a88',anim:'cfSlide 6s linear infinite',corner:'🔥'},
+ fond:{n:'Volcan en éruption (animé)',bg:U(S(400,400,`<g fill="#5a4a4a">${[0,1,2].map(k=>`<circle cx="200" cy="120" r="30" opacity=".6"><animate attributeName="cy" values="130;-40" ${A(6)} begin="${k*2}s"/><animate attributeName="r" values="18;70" ${A(6)} begin="${k*2}s"/><animate attributeName="opacity" values=".7;0" ${A(6)} begin="${k*2}s"/></circle>`).join('')}</g>
+  <path d="M40 400 L170 140 L230 140 L360 400Z" fill="#2a1410"/><path d="M170 140 L230 140 L215 128 L185 128Z" fill="#ff6a1a"><animate attributeName="fill" values="#ff6a1a;#ffd23b;#ff6a1a" ${A(1.4)}/></path>
+  <path d="M195 140 q-10 60 -40 120 q-20 50 -60 140 l30 0 q30 -80 50 -130 q20 -60 30 -130z" fill="#ff4a1a" opacity=".9"><animate attributeName="opacity" values=".6;1;.6" ${A(2)}/></path>
+  <g fill="#ffb02e">${Array.from({length:8},(_,k)=>{const dx=(k-3.5)*22;return `<circle r="${3+k%3}" cx="200" cy="134"><animate attributeName="cx" values="200;${200+dx}" ${A(1.6+(k%3)*.3)} begin="${k*.25}s"/><animate attributeName="cy" values="134;${40+(k%4)*10};${180+k*6}" ${A(1.6+(k%3)*.3)} begin="${k*.25}s"/><animate attributeName="opacity" values="1;1;0" ${A(1.6+(k%3)*.3)} begin="${k*.25}s"/></circle>`}).join('')}</g>
+  <path d="M0 400 L0 360 q60 -20 100 0 q60 -26 120 0 q60 -20 100 0 q50 -18 80 0 L400 400Z" fill="#ff3d1a" opacity=".6"><animate attributeName="opacity" values=".4;.75;.4" ${A(3)}/></path>`))+' center/cover no-repeat,linear-gradient(180deg,#3a0a0a,#8a2a1a 50%,#2a0a04)'},
+ av:{n:'Golem de lave',svg:AV('#2a0a04',`<path d="M22 80 q-4 -46 28 -54 q32 8 28 54z" fill="#3a2a24"/><path d="M30 40 l10 8 l-4 12 l10 10 M70 44 l-8 10 l6 10 M44 76 l8 -10 l10 6" stroke="#ff6a1a" stroke-width="3" fill="none"/><circle cx="40" cy="50" r="5" fill="#ffd23b"/><circle cx="62" cy="50" r="5" fill="#ffd23b"/><path d="M40 66 h20" stroke="#ff3d1a" stroke-width="4"/>`)}},
+/* ---------- Légende sylvestre (inspiré Zelda) ---------- */
+{id:'sylve',n:'Pack Légende sylvestre',price:450,ic:'🗡️',animated:1,
+ cadre:{n:'Lierre ancien',bw:9,corner:'🍃',ring:'repeating-linear-gradient(45deg,#2a5a1a 0 6px,#4a8a2a 6px 10px,#5a4a2a 10px 14px)',glow:'inset 0 0 0 2px #c8a050,0 0 10px #8ad83a55'},
+ fond:{n:'Forêt des fées (animé)',bg:U(S(400,400,`<g fill="#0e2a14">${[[20,120],[80,90],[150,130],[240,100],[310,120],[370,95]].map(([x,h])=>`<path d="M${x} 300 L${x-34} 300 L${x} ${300-h*2} L${x+34} 300Z"/>`).join('')}</g>
+  <path d="M150 300 L150 210 q50 -50 100 0 L250 300 L232 300 L232 220 q-32 -30 -64 0 L168 300Z" fill="#5a6a5a"/><path d="M190 262 L200 200 L210 262Z" fill="#c8d8e8"/><rect x="186" y="262" width="28" height="10" fill="#5a4a3a"/>
+  <path d="M0 300 h400 v100 h-400z" fill="#1a3a14"/>
+  <g stroke="#3a7a2a" stroke-width="3" stroke-linecap="round">${Array.from({length:20},(_,i)=>`<path d="M${i*21} 400 q2 -20 ${i%2?4:-4} -34"><animateTransform attributeName="transform" type="rotate" values="0 ${i*21} 400;${i%2?4:-4} ${i*21} 400;0 ${i*21} 400" ${A(2.4+(i%3)*.5)}/></path>`).join('')}</g>
+  <g fill="#e8ff8a">${Array.from({length:14},(_,k)=>{const x=(k*67)%380+10,y=(k*43)%220+60;return `<circle r="2.6" cx="${x}" cy="${y}"><animate attributeName="opacity" values="0;1;0" ${A(2+(k%4)*.6)} begin="${(k%5)*.4}s"/><animateTransform attributeName="transform" type="translate" values="0 0;${(k%2?12:-12)} -16;0 0" ${A(4+(k%3))}/></circle>`}).join('')}</g>`))+' center/cover no-repeat,linear-gradient(180deg,#0a1a2a,#1a3a2a 60%,#0a1a0a)'},
+ av:{n:'Héros sylvestre',svg:AV('#1a3a14',`<circle cx="50" cy="56" r="22" fill="#f2c8a0"/><path d="M26 52 q4 -34 30 -34 q30 4 34 40 l-8 -6 q-6 -18 -26 -20 q-20 2 -26 20z" fill="#3a8a2a"/><path d="M84 54 l14 22 l-16 -10z" fill="#3a8a2a"/><path d="M28 52 q2 -8 8 -10 q-2 10 0 14z" fill="#e8c860"/><path d="M70 42 q4 6 2 14 q4 -6 2 -14z" fill="#e8c860"/><circle cx="42" cy="58" r="2.6" fill="#2a4a8a"/><circle cx="58" cy="58" r="2.6" fill="#2a4a8a"/><path d="M28 58 l-8 -4 l6 8z M72 58 l8 -4 l-6 8z" fill="#f2c8a0"/>`)}},
+/* ---------- Héros de comics (inspiré Marvel) ---------- */
+{id:'comics',n:'Pack Héros de comics',price:450,ic:'💥',animated:1,
+ cadre:{n:'Case de BD',bw:8,corner:'★',cc:'#ffd23b',ring:'linear-gradient(#111,#111)',glow:'inset 0 0 0 3px #ffd23b,inset 0 0 0 6px #111,0 0 0 2px #d82a2a'},
+ fond:{n:'Ville des héros (animé)',bg:U(S(400,400,`<defs><pattern id="ht" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r="2.2" fill="#ffffff" opacity=".18"/></pattern></defs><rect width="400" height="400" fill="url(#ht)"/>
+  <g opacity=".5"><path d="M200 400 L140 0 L260 0Z" fill="#fff8b0"><animateTransform attributeName="transform" type="rotate" values="-25 200 400;25 200 400;-25 200 400" ${A(8)}/></path></g>
+  <g fill="#1a1a3a">${[[0,140,50],[46,200,40],[82,160,50],[128,240,44],[168,180,52],[216,260,40],[252,170,50],[298,220,46],[340,150,60]].map(([x,h,w])=>`<rect x="${x}" y="${400-h}" width="${w}" height="${h}"/>`).join('')}</g>
+  ${[['POW!',90,110,'#ffd23b','#d82a2a',0],['BAM!',300,90,'#4ad8ff','#1a3aaa',1.3],['ZAP!',250,230,'#ff5ad8','#6a1a8a',2.6]].map(([t,x,y,c,c2,b])=>`<g transform="translate(${x} ${y})"><g><path d="M0 -44 L12 -18 L42 -26 L24 0 L44 22 L14 20 L4 46 L-8 20 L-40 30 L-22 4 L-44 -16 L-14 -16Z" fill="${c}" stroke="#111" stroke-width="3"/><text y="8" text-anchor="middle" font-family="Arial Black,Impact,sans-serif" font-size="20" fill="${c2}" stroke="#111" stroke-width="1">${t}</text>
+   <animateTransform attributeName="transform" type="scale" values="0;1.15;1;1;0;0" keyTimes="0;.06;.1;.3;.36;1" ${A(4)} begin="${b}s"/></g></g>`).join('')}`))+' center/cover no-repeat,linear-gradient(180deg,#d82a2a,#8a1a6a 50%,#1a1a3a)'},
+ av:{n:'Super-héros',svg:AV('#d82a2a',`<circle cx="50" cy="52" r="26" fill="#f2c8a0"/><path d="M24 48 q0 -28 26 -28 q26 0 26 28 l-6 -2 q-4 -16 -20 -16 q-16 0 -20 16z" fill="#1a3aaa"/><path d="M26 44 h48 v10 q-24 6 -48 0z" fill="#1a3aaa"/><path d="M34 48 q6 -4 12 0 q-6 4 -12 0z M54 48 q6 -4 12 0 q-6 4 -12 0z" fill="#fff"/><path d="M42 66 q8 5 16 0" stroke="#7a3a2a" stroke-width="2.5" fill="none"/><path d="M44 18 l6 -8 l6 8z" fill="#ffd23b"/>`)}},
+/* ---------- Clair de lune ---------- */
+{id:'lune',n:'Pack Clair de lune',price:450,ic:'🌙',animated:1,
+ cadre:{n:'Argent lunaire',bw:8,corner:'☾',cc:'#e8f0ff',ring:'linear-gradient(135deg,#8a9ab8,#e8f0ff 25%,#6a7a98 50%,#f4f8ff 75%,#8a9ab8)',size:'300% 300%',glow:'0 0 14px #c8d8ff88,inset 0 0 12px #c8d8ff55',anim:'cfSlide 16s linear infinite'},
+ fond:{n:'Nuit de pleine lune (animé)',bg:U(S(400,400,`<g fill="#fff">${Array.from({length:50},(_,i)=>`<circle cx="${(i*79)%400}" cy="${(i*31)%220}" r="${i%6?0.9:1.6}"><animate attributeName="opacity" values=".2;1;.2" ${A(2+(i%5)*.7)} begin="${(i%7)*.3}s"/></circle>`).join('')}</g>
+  <circle cx="230" cy="130" r="80" fill="#f4f0d8" opacity=".15"><animate attributeName="r" values="76;92;76" ${A(5)}/></circle>
+  <circle cx="230" cy="130" r="58" fill="#f4f0d8"/><g fill="#d8d2b0"><circle cx="210" cy="112" r="10"/><circle cx="248" cy="150" r="13"/><circle cx="252" cy="108" r="6"/><circle cx="214" cy="156" r="5"/></g>
+  ${[[60,90,24],[300,60,32],[180,200,40]].map(([y,w,d],k)=>`<g fill="#c8d0e8" opacity=".55"><ellipse cx="0" cy="${y}" rx="${w}" ry="14"/><ellipse cx="${w*.6}" cy="${y-8}" rx="${w*.6}" ry="12"/><animateTransform attributeName="transform" type="translate" values="-160 0;560 0" ${A(d)} begin="${-k*9}s"/></g>`).join('')}
+  <path d="M0 300 h400 v100 h-400z" fill="#0a1430"/><g stroke="#f4f0d8" stroke-width="3" stroke-linecap="round" opacity=".7">${[310,326,342,360,378].map((y,k)=>`<line x1="${230-30+k*3}" y1="${y}" x2="${230+30-k*3}" y2="${y}"><animate attributeName="x1" values="${230-30+k*3};${230-40+k*3};${230-30+k*3}" ${A(2+k*.3)}/></line>`).join('')}</g>
+  <path d="M0 300 L60 260 L120 290 L170 268 L230 300Z" fill="#06102a"/>`))+' center/cover no-repeat,linear-gradient(180deg,#0a1440,#1a2a5a 60%,#0a1430)'},
+ av:{n:'Lune',svg:AV('#0a1440',`<path d="M62 18 a32 32 0 1 0 20 52 a26 26 0 1 1 -20 -52z" fill="#f4f0d8"/><circle cx="42" cy="44" r="3" fill="#d8d2b0"/><circle cx="36" cy="62" r="4.5" fill="#d8d2b0"/><g fill="#fff"><circle cx="76" cy="26" r="1.6"/><circle cx="82" cy="48" r="1.2"/><circle cx="20" cy="22" r="1.2"/></g>`)}}
+);
 /* Animation des points de vie, son de victoire et son de défaite propres à chaque pack */
 const EXTRA={
   dino:{an:{n:'Pas de dino',up:['🦖','🌿','🥚'],down:['🦴','🌋','💥']},
@@ -104,6 +172,18 @@ const EXTRA={
     win:{w:'sine',seq:[[784,.1],[988,.1],[1175,.1],[1568,.1],[1319,.1],[1568,.6]],fx:'sparkle'},lose:{w:'sine',seq:[[988,.2],[880,.2],[740,.2],[587,.7]],fx:'sparkle'}},
   mana:{an:{n:'Orbes de mana',up:['⚪','🔵','🟢'],down:['⚫','🔴','💢']},
     win:{w:'triangle',seq:[[330,.14],[392,.14],[494,.14],[659,.14],[988,.6]],fx:'chime'},lose:{w:'triangle',seq:[[330,.25],[311,.25],[247,.8]],fx:'rumble'}},
+  auto:{an:{n:'Turbo',up:['🏎️','💨','🏁'],down:['💥','🛞','💨']},
+    win:{w:'sawtooth',seq:[[220,.1],[330,.1],[440,.1],[660,.5]],fx:'zap'},lose:{w:'sawtooth',seq:[[330,.2],[220,.2],[110,.7]],fx:'rumble'}},
+  espace:{an:{n:'Météores',up:['🚀','⭐','🪐'],down:['☄️','🌑','💫']},
+    win:{w:'sine',seq:[[440,.12],[660,.12],[880,.12],[1320,.6]],fx:'sparkle'},lose:{w:'sine',seq:[[660,.3],[440,.3],[220,.8]],fx:'rumble'}},
+  volcan:{an:{n:'Projections de lave',up:['🔥','🌋','✨'],down:['☄️','💥','🔥']},
+    win:{w:'sawtooth',seq:[[196,.2],[294,.2],[392,.6]],fx:'roar'},lose:{w:'sawtooth',seq:[[196,.3],[147,.3],[98,.9]],fx:'rumble'}},
+  sylve:{an:{n:'Lucioles',up:['🧚','💚','✨'],down:['🍂','💔','🍃']},
+    win:{w:'triangle',seq:[[392,.12],[440,.12],[494,.12],[523,.12],[659,.12],[784,.5]],fx:'sparkle'},lose:{w:'triangle',seq:[[523,.22],[494,.22],[440,.22],[392,.7]],fx:'pages'}},
+  comics:{an:{n:'Onomatopées',up:['💥','⭐','💪'],down:['💢','💫','🤕']},
+    win:{w:'square',seq:[[392,.12],[392,.12],[523,.5]],fx:'zap'},lose:{w:'square',seq:[[392,.2],[370,.2],[349,.2],[330,.7]],fx:'glitch'}},
+  lune:{an:{n:'Poussière d\'étoiles',up:['🌙','⭐','✨'],down:['🌑','☁️','💤']},
+    win:{w:'sine',seq:[[523,.2],[659,.2],[784,.2],[1047,.8]],fx:'chime'},lose:{w:'sine',seq:[[659,.3],[523,.3],[392,.9]],fx:'chime'}},
   grimoire:{an:{n:'Runes',up:['📜','🔮','✨'],down:['📖','🕯️','💀']},
     win:{w:'triangle',seq:[[294,.18],[440,.18],[587,.18],[880,.6]],fx:'pages'},lose:{w:'triangle',seq:[[294,.3],[277,.3],[220,.8]],fx:'pages'}}
 };
@@ -137,8 +217,14 @@ const NB={dino:{n:'Pierre taillée',css:'color:#f2d8a8!important;-webkit-text-st
   forge:{n:'Acier forgé',css:'color:#d8dce4!important;-webkit-text-stroke:1.5px #3a3a42;text-shadow:0 3px 0 #5a5a66,0 0 18px #ff6a1a88!important'},
   feerie:{n:'Plume enchantée',css:'color:#fff0fb!important;text-shadow:0 0 10px #ffb8f0,0 0 22px #c8a8ff!important'},
   mana:{n:'Antique',css:'color:#f6ecc8!important;text-shadow:-3px 0 #3a8ad8,3px 0 #d83a2a,0 3px #3aa84a,0 -3px #2a1a2a!important'},
+  auto:{n:'Turbo',file:'ninja',css:'color:#fff!important;-webkit-text-stroke:2px #111;text-shadow:5px 3px 0 #d82a2a,0 0 14px #ffd23b88!important;font-style:italic'},
+  espace:{n:'Station orbitale',file:'cyber',css:'color:#e8ecf4!important;text-shadow:0 0 8px #4ad8ff,0 0 18px #8a5aff!important'},
+  volcan:{n:'Magma',file:'dino',css:'color:#ffd23b!important;-webkit-text-stroke:2px #5a0a04;text-shadow:0 0 12px #ff3d1a,0 0 26px #ff6a1a!important'},
+  sylve:{n:'Runes sylvestres',file:'duel',css:'color:#e8ffc8!important;text-shadow:0 2px 0 #2a5a1a,0 0 14px #8ad83a!important'},
+  comics:{n:'Bulle de BD',file:'dino',css:'color:#ffd23b!important;-webkit-text-stroke:3px #111;text-shadow:4px 4px 0 #d82a2a!important'},
+  lune:{n:'Argent lunaire',file:'feerie',css:'color:#f4f0d8!important;text-shadow:0 0 10px #c8d8ff,0 0 24px #8a9ab8!important'},
   grimoire:{n:'Encre ancienne',css:'color:#3a2414!important;text-shadow:0 0 1px #3a2414,0 1px 0 #f2e0b8,0 0 12px #f2e0b8!important;font-style:italic;font-weight:700'}};
-(function(){let css='';Object.entries(NB).forEach(([id,x])=>{css+=`@font-face{font-family:'pk_${id}';src:url(fonts/pk_${id}.otf);font-display:block}
+(function(){let css='';Object.entries(NB).forEach(([id,x])=>{css+=`@font-face{font-family:'pk_${id}';src:url(fonts/pk_${x.file||id}.otf);font-display:block}
 .inner.nbs-pk_${id} .life,.nbprev.nbs-pk_${id} b{font-family:'pk_${id}',serif!important;${x.css}}`});
   const st=document.createElement('style');st.textContent=css;document.head.appendChild(st)})();
 PACKS.forEach(P=>{if(NB[P.id])P.nb=NB[P.id].n});
