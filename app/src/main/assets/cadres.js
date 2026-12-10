@@ -20,6 +20,7 @@ window.CDP_CSS_CADRES=[
   {id:'cf_circuit',n:'Circuit',src:'shop',price:150,ic:'🔌',bw:6,ring:'repeating-linear-gradient(90deg,#0a2a2a 0 10px,#19e3a0 10px 12px,#0a2a2a 12px 22px,#19e3f0 22px 23px)',glow:'0 0 10px #19e3a088,inset 0 0 10px #19e3a044',anim:'cfSlide 5s linear infinite',size:'200% 100%'},
   {id:'cf_dragon',n:'Écailles de dragon',src:'shop',price:250,ic:'🐉',corner:'🔥',bw:9,ring:'radial-gradient(circle at 50% 0,#d0362a 40%,#7a1210 41% 50%,transparent 51%) 0 0/14px 10px,linear-gradient(#a81a18,#5a0a08)',glow:'0 0 12px #ff3d1a77'},
   {id:'cf_craie',n:'Tableau à craie',src:'bundle',ic:'🧽',bw:10,corner:'✎',cc:'#f4f1e6',ring:'repeating-linear-gradient(90deg,#6b4224 0 3px,#7a4e2a 3px 7px,#5c381e 7px 9px,#86582f 9px 14px)',glow:'inset 0 0 0 2px #3a2412,inset 0 0 10px #000a,0 2px 8px #0008'},
+  {id:'cf_alien',n:'Signal alien',src:'bundle',ic:'👽',bw:8,corner:'🛸',ring:'repeating-linear-gradient(90deg,#39ff6a 0 4px,#0a3a1a 4px 9px,#8aff3a 9px 11px,#0a3a1a 11px 16px)',size:'200% 100%',glow:'0 0 14px #39ff6aaa,inset 0 0 14px #39ff6a66',anim:'cfSlide 4s linear infinite'},
   {id:'cf_royal',n:'Royal',src:'shop',price:300,ic:'👑',corner:'👑',bw:10,ring:'repeating-linear-gradient(45deg,#4a0a2a 0 8px,#7a1a4a 8px 16px)',cc:'#ffd54a',glow:'inset 0 0 0 2px #ffd54a,0 0 12px #ffd54a66'}
 ];
 const css=document.createElement('style');css.textContent=`
@@ -51,6 +52,19 @@ const chalkSvg='data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http:/
 <circle cx="140" cy="150" r="16"/><path d="M128 150h24M140 138v24" opacity=".7"/><path d="M370 160l20-20M370 140l20 20"/></g>
 <g fill="#f4f1e6" opacity=".35" font-family="Comic Sans MS,Marker Felt,cursive" font-size="22"><text x="250" y="130">+1</text><text x="90" y="120">GG</text><text x="40" y="285" font-size="16">x2</text></g></svg>`);
 window.CDP_CHALK_BG=`url('${chalkSvg}') center/420px 300px,radial-gradient(ellipse at 25% 30%,#ffffff1c,transparent 45%),radial-gradient(ellipse at 75% 70%,#ffffff14,transparent 40%),radial-gradient(ellipse 60% 18% at 50% 55%,#ffffff0e,transparent 70%),linear-gradient(160deg,#2f4a3a,#24392c 50%,#1d3125)`;
+/* Fond « alien » : nuit spatiale, planète à anneaux, soucoupe avec rayon tracteur */
+const alienSvg='data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+<g fill="#fff">${Array.from({length:60},(_,i)=>`<circle cx="${(i*67)%400}" cy="${(i*139)%400}" r="${i%7?0.9:1.8}" opacity="${0.4+((i*13)%6)/10}"/>`).join('')}</g>
+<g transform="translate(300 90)"><circle r="38" fill="#7a3ad8"/><circle r="38" fill="url(#pl)"/><ellipse rx="66" ry="12" fill="none" stroke="#c8a8ff" stroke-width="5" transform="rotate(-18)" opacity=".8"/></g>
+<g transform="translate(110 250)"><path d="M-28 10 L28 10 L80 150 L-80 150 Z" fill="#8aff3a" opacity=".16"/><ellipse rx="52" ry="14" fill="#9aa6b8"/><ellipse rx="52" ry="5" cy="2" fill="#5a6678"/>
+<path d="M-24 -4a24 20 0 0 1 48 0z" fill="#9fffc0" opacity=".85"/><circle cx="-34" cy="4" r="3.5" fill="#8aff3a"/><circle cx="0" cy="7" r="3.5" fill="#ffd23b"/><circle cx="34" cy="4" r="3.5" fill="#8aff3a"/></g>
+<defs><radialGradient id="pl" cx=".35" cy=".35"><stop offset="0" stop-color="#e0c8ff" stop-opacity=".7"/><stop offset="1" stop-color="#3a0a6a" stop-opacity=".2"/></radialGradient></defs></svg>`);
+window.CDP_ALIEN_BG=`url('${alienSvg}') center/cover no-repeat,radial-gradient(ellipse at 70% 20%,#3a1a6a,transparent 60%),radial-gradient(ellipse at 20% 80%,#0a4a2a,transparent 55%),linear-gradient(160deg,#0a0a24,#05050f)`;
+window.CDP_ALIEN_AV=`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="50" fill="#0a0a24"/><g fill="#fff" opacity=".7"><circle cx="15" cy="20" r="1.2"/><circle cx="85" cy="30" r="1"/><circle cx="78" cy="82" r="1.3"/><circle cx="20" cy="75" r="1"/></g>
+<path d="M50 14c-22 0-34 16-34 34 0 20 18 38 34 40 16-2 34-20 34-40 0-18-12-34-34-34z" fill="#5ed05a"/><path d="M36 22c-8 4-13 12-14 20 4-8 10-13 18-16z" fill="#b8ff8a" opacity=".7"/>
+<path d="M24 46c6-6 18-4 21 6 2 7-6 10-13 8-7-2-12-8-8-14zM76 46c-6-6-18-4-21 6-2 7 6 10 13 8 7-2 12-8 8-14z" fill="#0a0f14"/>
+<ellipse cx="31" cy="50" rx="3" ry="2" fill="#9fffc0" opacity=".8"/><ellipse cx="69" cy="50" rx="3" ry="2" fill="#9fffc0" opacity=".8"/>
+<path d="M44 72q6 4 12 0" stroke="#1a5a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M38 16l-8-10M62 16l8-10" stroke="#3ab84a" stroke-width="3"/><circle cx="30" cy="6" r="4" fill="#8aff3a"/><circle cx="70" cy="6" r="4" fill="#8aff3a"/></svg>`;
 window.cdpCssCadreHtml=function(C,small){
   const cs=small?12:Math.max(16,Math.round((C.bw||6)*3));
   const st=`--bw:${small?Math.max(3,Math.round(C.bw*.6)):Math.round(C.bw*1.4)}px;--ring:${C.ring};${C.size?`--sz:${C.size};`:''}${C.glow?`--glow:${C.glow};`:''}${C.anim?`--an:${C.anim};`:''}${C.cc?`--cc:${C.cc};`:''}--cs:${cs}px`;
