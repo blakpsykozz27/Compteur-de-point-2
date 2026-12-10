@@ -473,6 +473,7 @@ const ANIMS=[
   {id:'rebond',n:'Rebond'},{id:'secousse',n:'Secousse'},{id:'onde',n:'Onde'},{id:'eclats',n:'Éclats'},{id:'coeurs',n:'Cœurs'},
   {id:'flash',n:'Flash'},{id:'etoiles',n:'Étoiles'},{id:'pixels',n:'Pixels'},{id:'fumee',n:'Fumée & lumière'},{id:'confettis',n:'Confettis'}
 ];
+window.CDP_ANIMS=ANIMS;
 const AN_T=[
   {an:'rebond',id:'an1',ic:'🏀',n:'Premier geste',d:'Jouer une partie.',p:s=>[s.played,1]},
   {an:'onde',id:'an2',ic:'🌊',n:'Vagues',d:'Jouer 5 parties.',p:s=>[s.played,5]},
@@ -491,6 +492,7 @@ const NUMS=[
   {id:'contour',n:'Contour'},{id:'neon',n:'Néon'},{id:'relief',n:'3D'},{id:'retro',n:'Rétro'},{id:'manuscrit',n:'Manuscrit'},
   {id:'glace',n:'Glace'},{id:'feu',n:'Feu'},{id:'gothique',n:'Gothique'},{id:'or',n:'Doré'},{id:'arc',n:'Arc-en-ciel'}
 ];
+window.CDP_NUMS=NUMS;
 const NB_T=[
   {nb:'contour',id:'nb1',ic:'✏️',n:'Premier trait',d:'Jouer 3 parties.',p:s=>[s.played,3]},
   {nb:'neon',id:'nb2',ic:'🔆',n:'Lumineux',d:'Gagner 4 parties.',p:s=>[s.wins,4]},
@@ -1035,7 +1037,7 @@ function nmModal(name,back){
   $('#nmNo').onclick=closeModal;
 }
 const NKEY='cdp_nums';
-function nbUnlocked(id,name){const t=NB_T.find(x=>x.nb===id);if(!t)return true;const s=stats()[key(name)];return !!(s&&done(t,s))}
+function nbUnlocked(id,name){const x=window.cdpLock&&window.cdpLock('nb',id,name);if(x)return x.ok;const t=NB_T.find(x=>x.nb===id);if(!t)return true;const s=stats()[key(name)];return !!(s&&done(t,s))}
 const nbOf=name=>{const id=load(NKEY,{})[key(name)];return id&&nbUnlocked(id,name)?id:null};
 function nbModal(name,back){
   const cur=nbOf(name);
@@ -1046,13 +1048,13 @@ function nbModal(name,back){
   bindTabs(name,back);
   document.querySelectorAll('#modal [data-nb]').forEach(b=>b.onclick=()=>{
     const id=b.dataset.nb;if(!name){toast('Entre d\'abord le nom du joueur.',2200);return}
-    if(id&&!nbUnlocked(id,name)){const t=NB_T.find(x=>x.nb===id);toast(`🔒 ${esc(t.n)} : ${esc(t.d)}`,3000);return}
+    if(id&&!nbUnlocked(id,name)){const t=NB_T.find(x=>x.nb===id)||window.cdpLock('nb',id,name);toast(`🔒 ${esc(t.n)} : ${esc(t.d)}`,3000);return}
     const m=load(NKEY,{});if(id)m[key(name)]=id;else delete m[key(name)];store(NKEY,m);vibrate(6);nbModal(name,back);
   });
   $('#nbNo').onclick=closeModal;
 }
 const AKEY='cdp_anim';
-function anUnlocked(id,name){const t=AN_T.find(x=>x.an===id);if(!t)return true;const s=stats()[key(name)];return !!(s&&done(t,s))}
+function anUnlocked(id,name){const x=window.cdpLock&&window.cdpLock('an',id,name);if(x)return x.ok;const t=AN_T.find(x=>x.an===id);if(!t)return true;const s=stats()[key(name)];return !!(s&&done(t,s))}
 const anOf=name=>{const id=load(AKEY,{})[key(name)];return id&&anUnlocked(id,name)?id:null};
 function anModal(name,back){
   const cur=anOf(name);
@@ -1066,7 +1068,7 @@ function anModal(name,back){
   stage.querySelectorAll('.anbtn').forEach(b=>b.onclick=()=>{const d=b.classList.contains('pl')?1:-1;v+=d;stage.querySelector('.annum').textContent=v;if(sel)playAnim(sel,stage,b,stage.querySelector('.annum'),d)});
   document.querySelectorAll('#modal [data-an]').forEach(b=>b.onclick=()=>{
     const id=b.dataset.an;if(!name){toast('Entre d\'abord le nom du joueur.',2200);return}
-    if(id&&!anUnlocked(id,name)){const t=AN_T.find(x=>x.an===id);toast(`🔒 ${esc(t.n)} : ${esc(t.d)}`,3000);sel=id;const pb=stage.querySelector(Math.random()<.5?'.mi':'.pl');playAnim(id,stage,pb,stage.querySelector('.annum'),pb.classList.contains('pl')?1:-1);return}
+    if(id&&!anUnlocked(id,name)){const t=AN_T.find(x=>x.an===id)||window.cdpLock('an',id,name);toast(`🔒 ${esc(t.n)} : ${esc(t.d)}`,3000);sel=id;const pb=stage.querySelector(Math.random()<.5?'.mi':'.pl');playAnim(id,stage,pb,stage.querySelector('.annum'),pb.classList.contains('pl')?1:-1);return}
     const m=load(AKEY,{});if(id)m[key(name)]=id;else delete m[key(name)];store(AKEY,m);vibrate(6);anModal(name,back);
   });
   $('#anNo').onclick=closeModal;
@@ -1087,7 +1089,8 @@ function playAnim(id,host,btn,num,d){
   if(id==='onde'){const r=document.createElement('i');r.className='an-ring '+cls;box.appendChild(r);return}
   if(id==='fumee'){for(let k=0;k<6;k++){const p=document.createElement('i');p.className='an-puff '+cls;p.style.setProperty('--dx',(rnd(80)-40)+'px');p.style.setProperty('--dy',(up?-1:1)*(30+rnd(40))+'px');p.style.animationDelay=(k*40)+'ms';box.appendChild(p)}return}
   const sets={eclats:{n:10,txt:null,col:up?['#7ee29a','#b9ffc4','#fff']:['#ff5a5a','#ffb3b3','#fff']},
-    coeurs:{n:6,txt:up?['❤️','💖','💗']:['💔','🖤']},etoiles:{n:8,txt:up?['⭐','✨','🌟']:['💫','✦']},
+    coeurs:{n:6,txt:up?['❤️','💖','💗']:['💔','🖤']},
+    ...Object.fromEntries(Object.entries(window.CDP_PACK_ANIMS||{}).map(([k,a])=>[k,{n:9,txt:up?a.up:a.down}])),etoiles:{n:8,txt:up?['⭐','✨','🌟']:['💫','✦']},
     pixels:{n:12,txt:null,col:up?['#7cff8a','#2ff5ff','#fff']:['#ff2fd0','#ff5a5a','#ffd34d'],sq:1},
     confettis:{n:16,txt:null,col:['#ff4fd8','#4f9dff','#38f5a8','#ffd34d','#ff7a1a'],conf:1}}[id];
   if(!sets)return;

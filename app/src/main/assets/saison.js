@@ -43,7 +43,7 @@ const SHOP=[
   {kind:'tb',id:'mignon',n:'Boîte à musique',what:'Table de sons',ic:'🧚',src:'sons/mignon.mp3',grad:'linear-gradient(160deg,#ffb3d9,#8a6aff)',price:100}];
 /* Un son de la table est débloqué dès qu'un joueur l'a acheté (la table est commune) */
 window.cdpTbOwned=id=>Object.values(load('cdp_shop',{})).some(l=>(l||[]).includes('tb:'+id));
-(window.CDP_PACKS||[]).forEach(P=>SHOP.push({kind:'bd',id:P.id,n:P.n,what:'Cadre + fond + avatar',price:P.price,ic:'',bundle:P.id,pic:P.ic,bg:P.fond.bg,av:P.av.svg,gives:[['cd','cf_'+P.id],['fd','fd_'+P.id],['av','av_'+P.id]]}));
+(window.CDP_PACKS||[]).forEach(P=>SHOP.push({kind:'bd',id:P.id,n:P.n,what:'Cadre, fond, avatar, police, animation, sons',price:P.price,ic:'',bundle:P.id,pic:P.ic,bg:P.fond.bg,av:P.av.svg,gives:[['cd','cf_'+P.id],['fd','fd_'+P.id],['av','av_'+P.id],['nb','pk_'+P.id],['an','pk_'+P.id],['sn','sw:pk_'+P.id],['sn','sl:pk_'+P.id]]}));
 SHOP.push({kind:'bd',id:'galaxy',n:'Pack Galaxie lointaine',what:'Cadre + fond + effet de victoire + son',price:450,ic:'',bundle:'galaxy',pic:'🌠',gives:[['cd','cf_galaxy'],['fd','fd_galaxy'],['ew','warp'],['sn','sw:galaxie']]});
 SHOP.push({kind:'bd',id:'alien',n:'Pack Alien',what:'Cadre + fond + avatar',price:350,ic:'',bundle:'alien',gives:[['cd','cf_alien'],['fd','fd_alien'],['av','av_alien']]});
 SHOP.push({kind:'bd',id:'craie',n:'Pack Tableau à craie',what:'Cadre + fond',price:250,ic:'',bundle:'craie',pic:'🧽',gives:[['cd','cf_craie'],['fd','fd_craie']]});
