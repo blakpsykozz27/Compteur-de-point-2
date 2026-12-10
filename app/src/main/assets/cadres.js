@@ -21,6 +21,7 @@ window.CDP_CSS_CADRES=[
   {id:'cf_dragon',n:'Écailles de dragon',src:'shop',price:250,ic:'🐉',corner:'🔥',bw:9,ring:'radial-gradient(circle at 50% 0,#d0362a 40%,#7a1210 41% 50%,transparent 51%) 0 0/14px 10px,linear-gradient(#a81a18,#5a0a08)',glow:'0 0 12px #ff3d1a77'},
   {id:'cf_craie',n:'Tableau à craie',src:'bundle',ic:'🧽',bw:10,corner:'✎',cc:'#f4f1e6',ring:'repeating-linear-gradient(90deg,#6b4224 0 3px,#7a4e2a 3px 7px,#5c381e 7px 9px,#86582f 9px 14px)',glow:'inset 0 0 0 2px #3a2412,inset 0 0 10px #000a,0 2px 8px #0008'},
   {id:'cf_alien',n:'Signal alien',src:'bundle',ic:'👽',bw:8,corner:'🛸',ring:'repeating-linear-gradient(90deg,#39ff6a 0 4px,#0a3a1a 4px 9px,#8aff3a 9px 11px,#0a3a1a 11px 16px)',size:'200% 100%',glow:'0 0 14px #39ff6aaa,inset 0 0 14px #39ff6a66',anim:'cfSlide 12s linear infinite'},
+  {id:'cf_galaxy',n:'Galaxie lointaine',src:'bundle',ic:'🌠',bw:8,corner:'✦',cc:'#cfe0ff',hud:1,ring:'linear-gradient(135deg,#2a3a8a,#8a5aff 25%,#1a1a3a 45%,#4ad8ff 65%,#2a1a6a 85%,#8a5aff)',size:'300% 300%',glow:'0 0 14px #6a8aff99,inset 0 0 14px #4ad8ff55',anim:'cfSlide 14s linear infinite'},
   {id:'cf_royal',n:'Royal',src:'shop',price:300,ic:'👑',corner:'👑',bw:10,ring:'repeating-linear-gradient(45deg,#4a0a2a 0 8px,#7a1a4a 8px 16px)',cc:'#ffd54a',glow:'inset 0 0 0 2px #ffd54a,0 0 12px #ffd54a66'}
 ];
 const css=document.createElement('style');css.textContent=`
@@ -43,6 +44,9 @@ const css=document.createElement('style');css.textContent=`
 @keyframes cfStars{from{background-position:0 0,0 0,0 0,0 0}to{background-position:40px 40px,-60px 60px,50px -50px,0 0}}
 @keyframes cfFall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(118cqh) rotate(320deg)}}
 #board .inner:has(.cfr){container-type:size}
+.cfr .hud{position:absolute;left:12%;right:12%;bottom:calc(var(--bw) - 1px);height:clamp(14px,6%,26px);border-radius:10px 10px 0 0;background:linear-gradient(#0a1030e6,#1a1050e6);border:1px solid #6a8aff;border-bottom:0;box-shadow:0 0 12px #4ad8ff88;display:flex;align-items:center;justify-content:center;gap:8px;font:700 9px/1 monospace;letter-spacing:2px;color:#9fe8ff;text-shadow:0 0 6px #4ad8ff;overflow:hidden}
+.cfr .hud::before,.cfr .hud::after{content:'';flex:1;height:2px;margin:0 8px;background:repeating-linear-gradient(90deg,#4ad8ff 0 6px,transparent 6px 10px);animation:cfSlide 6s linear infinite;background-size:200% 100%}
+.cfr .hud span{animation:cfPulse 2.4s ease-in-out infinite}
 .cfprev{position:relative;height:62px;margin-top:6px;border-radius:12px;background:#ffffff10;overflow:hidden}
 `;document.head.appendChild(css);
 /* Fond « tableau à craie » : ardoise verte, traces d'effaceur, gribouillis à la craie */
@@ -65,11 +69,18 @@ window.CDP_ALIEN_AV=`<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/sv
 <path d="M24 46c6-6 18-4 21 6 2 7-6 10-13 8-7-2-12-8-8-14zM76 46c-6-6-18-4-21 6-2 7 6 10 13 8 7-2 12-8 8-14z" fill="#0a0f14"/>
 <ellipse cx="31" cy="50" rx="3" ry="2" fill="#9fffc0" opacity=".8"/><ellipse cx="69" cy="50" rx="3" ry="2" fill="#9fffc0" opacity=".8"/>
 <path d="M44 72q6 4 12 0" stroke="#1a5a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M38 16l-8-10M62 16l8-10" stroke="#3ab84a" stroke-width="3"/><circle cx="30" cy="6" r="4" fill="#8aff3a"/><circle cx="70" cy="6" r="4" fill="#8aff3a"/></svg>`;
+/* Fond « galaxie lointaine » : nébuleuse, galaxie spirale, étoiles */
+const galSvg='data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+<g fill="#fff">${Array.from({length:80},(_,i)=>`<circle cx="${(i*83)%400}" cy="${(i*157)%400}" r="${i%9?0.8:1.7}" opacity="${0.35+((i*7)%6)/10}"/>`).join('')}</g>
+<g transform="translate(270 140) rotate(-25)" opacity=".85">${Array.from({length:4},(_,k)=>`<path d="M0 0 C40 -10 70 20 60 60" fill="none" stroke="${['#c8b8ff','#8ad8ff','#ffd8f8','#b8c8ff'][k]}" stroke-width="${6-k}" stroke-linecap="round" opacity=".55" transform="rotate(${k*90})"/>`).join('')}
+<circle r="14" fill="#fff6e0" opacity=".9"/><circle r="26" fill="#ffe8c8" opacity=".25"/></g>
+<g fill="#fff"><path d="M90 300l2 7 7 2-7 2-2 7-2-7-7-2 7-2z" opacity=".9"/><path d="M340 320l1.5 5 5 1.5-5 1.5-1.5 5-1.5-5-5-1.5 5-1.5z" opacity=".8"/></g></svg>`);
+window.CDP_GALAXY_BG=`url('${galSvg}') center/cover no-repeat,radial-gradient(ellipse 70% 45% at 30% 70%,#7a2a9a66,transparent 70%),radial-gradient(ellipse 60% 40% at 70% 30%,#1a5aaa66,transparent 70%),radial-gradient(ellipse 40% 30% at 55% 55%,#d84a8a33,transparent 70%),linear-gradient(160deg,#05051a,#0a0a2a 50%,#03030c)`;
 window.cdpCssCadreHtml=function(C,small){
   const cs=small?12:Math.max(16,Math.round((C.bw||6)*3));
   const st=`--bw:${small?Math.max(3,Math.round(C.bw*.6)):Math.round(C.bw*1.4)}px;--ring:${C.ring};${C.size?`--sz:${C.size};`:''}${C.glow?`--glow:${C.glow};`:''}${C.anim?`--an:${C.anim};`:''}${C.cc?`--cc:${C.cc};`:''}--cs:${cs}px`;
   const corners=C.corner?Array(4).fill(`<i>${C.corner}</i>`).join(''):'';
   const petals=C.petals?Array.from({length:small?3:7},(_,k)=>`<b class="pt" style="left:${8+k*13}%;animation-duration:${5+(k%3)*1.7}s;animation-delay:${-k*1.1}s">🌸</b>`).join(''):'';
-  return `<div class="cfr ${C.pixel?'pixel':''}" style="${st}"><div class="gl"></div><div class="ring"${C.size?` style="background-size:${C.size}"`:''}></div>${corners}${petals}</div>`;
+  return `<div class="cfr ${C.pixel?'pixel':''}" style="${st}"><div class="gl"></div><div class="ring"${C.size?` style="background-size:${C.size}"`:''}></div>${corners}${petals}${C.hud?`<div class="hud">${small?'':'<span>◈ SECTEUR 7 ◈</span>'}</div>`:''}</div>`;
 };
 })();

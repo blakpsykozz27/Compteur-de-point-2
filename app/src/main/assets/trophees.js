@@ -523,7 +523,7 @@ const NM_T=[
 ];
 TROPHIES.push(...NM_T);
 /* ---------- Animations de fin de partie (gagnant / perdant) ---------- */
-const ENDW=[{id:'feux',n:'Feu d\'artifice'},{id:'pieces',n:'Pluie de pièces'},{id:'rayons',n:'Rayons de gloire'},{id:'couronne',n:'Couronnement'},{id:'trophee',n:'Trophée géant'},{id:'aurore',n:'Aurore'}];
+const ENDW=[{id:'warp',n:'Distorsion stellaire'},{id:'feux',n:'Feu d\'artifice'},{id:'pieces',n:'Pluie de pièces'},{id:'rayons',n:'Rayons de gloire'},{id:'couronne',n:'Couronnement'},{id:'trophee',n:'Trophée géant'},{id:'aurore',n:'Aurore'}];
 const ENDL=[{id:'nuage',n:'Nuage de pluie'},{id:'drapeau',n:'Drapeau blanc'},{id:'fantome',n:'Fantôme'},{id:'fissure',n:'Écran fissuré'},{id:'tombe',n:'Pierre tombale'},{id:'fondu',n:'Fondu au gris'}];
 const EW_T=[
   {ew:'feux',id:'ew1',ic:'🎆',n:'Bouquet final',d:'Gagner 2 parties.',p:s=>[s.wins,2]},
@@ -626,6 +626,11 @@ css.textContent=`
 @keyframes ewSpark{0%{transform:translate(0,0) scale(.3);opacity:1}80%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1);opacity:0}}
 .ew-fall{top:-12%;animation:ewFall 2.2s ease-in forwards}
 @keyframes ewFall{0%{transform:translateY(0) rotate(0);opacity:1}100%{transform:translateY(140cqh) rotate(540deg);opacity:1}}
+.ew-warpbg{inset:0!important;background:radial-gradient(circle at 50% 50%,#1a2a6a 0,#05051a 70%);animation:ewWbg 4.6s ease-in-out forwards}
+@keyframes ewWbg{0%{opacity:0}15%{opacity:.85}80%{opacity:.85}100%{opacity:0}}
+.ew-streak{left:50%;top:50%;height:2px;border-radius:2px;transform-origin:0 50%;opacity:0;box-shadow:0 0 6px currentColor;animation:ewStreak 1.1s ease-in infinite}
+@keyframes ewStreak{0%{transform:rotate(var(--a)) translateX(4px) scaleX(.1);opacity:0}20%{opacity:1}100%{transform:rotate(var(--a)) translateX(70cqmax) scaleX(1.6);opacity:0}}
+.ew-warpstar{left:50%;top:50%;font-size:min(30cqmin,70px);color:#e0f0ff;text-shadow:0 0 20px #9fe8ff,0 0 40px #6a8aff;animation:ewPop 1.2s cubic-bezier(.3,1.6,.5,1) forwards;transform:translate(-50%,-50%)}
 .ew-rays{inset:-50%!important;background:repeating-conic-gradient(from 0deg at 50% 50%,#ffe08a55 0 10deg,transparent 10deg 30deg);animation:ewSpin 4.5s linear forwards}
 @keyframes ewSpin{0%{transform:rotate(0);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:rotate(120deg);opacity:0}}
 .ew-big{left:50%;top:50%;font-size:min(30cqmin,70px);transform:translate(-50%,-50%);animation:ewPop 1.2s ease-out}
@@ -949,7 +954,7 @@ function soundFor(i,d){
   const kind=d>0?'su':'sd',id=snOf(kind,game.players[i].name);if(id)playSnd(kind,id);
 }
 const EKEY='cdp_endanim';
-function ewUnlocked(kind,id,name){const t=EW_T.find(x=>x[kind]===id);if(!t)return true;const s=stats()[key(name)];return !!(s&&done(t,s))}
+function ewUnlocked(kind,id,name){const x=window.cdpLock&&window.cdpLock(kind,id,name);if(x)return x.ok;const t=EW_T.find(x=>x[kind]===id);if(!t)return true;const s=stats()[key(name)];return !!(s&&done(t,s))}
 const ewOf=(kind,name)=>{const v=(load(EKEY,{})[key(name)]||{})[kind];return v&&ewUnlocked(kind,v,name)?v:null};
 function ewModal(name,back){
   const cw=ewOf('ew',name),cl=ewOf('el',name);
@@ -965,7 +970,7 @@ function ewModal(name,back){
   const choose=(kind,id)=>{
     if(id)playEnd(kind,id,stage);
     if(!name){toast('Entre d\'abord le nom du joueur.',2200);return}
-    if(id&&!ewUnlocked(kind,id,name)){const t=EW_T.find(x=>x[kind]===id);toast(`🔒 ${esc(t.n)} : ${esc(t.d)}`,3000);return}
+    if(id&&!ewUnlocked(kind,id,name)){const t=EW_T.find(x=>x[kind]===id)||window.cdpLock(kind,id,name);toast(`🔒 ${esc(t.n)} : ${esc(t.d)}`,3000);return}
     const m=load(EKEY,{}),k=key(name);m[k]=m[k]||{};if(id)m[k][kind]=id;else delete m[k][kind];store(EKEY,m);vibrate(6);
     document.querySelectorAll(`#modal [data-${kind}]`).forEach(b=>b.classList.toggle('on',b.dataset[kind]===(id||'')));
   };
@@ -977,10 +982,11 @@ function ewModal(name,back){
 function playEnd(kind,id,host,ms=4800){
   host.querySelectorAll('.ew-layer').forEach(x=>x.remove());host.classList.remove('ew-fondu');
   const L=document.createElement('i');L.className='ew-layer ew-'+id;host.appendChild(L);
-  const add=(cls,txt,css)=>{const e=document.createElement('i');e.className=cls;if(txt)e.textContent=txt;if(css)Object.assign(e.style,css);L.appendChild(e);return e};
+  const add=(cls,txt,css)=>{const e=document.createElement('i');e.className=cls;if(txt)e.textContent=txt;if(css)Object.entries(css).forEach(([k,v])=>k.startsWith('--')?e.style.setProperty(k,v):e.style[k]=v);L.appendChild(e);return e};
   const R=(a,b)=>a+Math.random()*(b-a);
   if(id==='feux'){for(let b=0;b<5;b++){const cx=R(15,85),cy=R(15,60),col=['#ff4fd8','#4f9dff','#38f5a8','#ffd34d','#ff7a1a'][b];
       for(let k=0;k<14;k++){const a=Math.PI*2*k/14,d=R(40,80);add('ew-spark',null,{left:cx+'%',top:cy+'%',background:col,animationDelay:(b*450)+'ms','--dx':Math.cos(a)*d+'px','--dy':Math.sin(a)*d+'px'})}}}
+  else if(id==='warp'){add('ew-warpbg');for(let k=0;k<46;k++){const a=R(0,360);add('ew-streak',null,{'--a':a+'deg',animationDelay:R(0,1400)+'ms',width:R(40,110)+'px',background:['#ffffff','#9fe8ff','#c8b8ff'][k%3]})}add('ew-warpstar','✦')}
   else if(id==='pieces'){for(let k=0;k<22;k++)add('ew-fall','🪙',{left:R(2,92)+'%',animationDelay:R(0,1800)+'ms',fontSize:R(16,28)+'px'})}
   else if(id==='rayons'){add('ew-rays');add('ew-big','✨')}
   else if(id==='couronne'){add('ew-crown','👑')}

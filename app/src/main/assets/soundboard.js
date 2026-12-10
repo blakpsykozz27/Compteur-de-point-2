@@ -12,6 +12,9 @@ const FILES=[
   {id:'rouge',n:'Le rouge sur le plateau',ic:'♥️',src:'sons/le_rouge_sur_le_plateau.mp3',img:'sons/le_rouge_sur_le_plateau.jpg'},
   {id:'epique',shop:1,n:'Épopée',ic:'⚔️',src:'sons/epique.mp3',grad:'linear-gradient(160deg,#5a1a1a,#1a0a2a 60%,#000)'},
   {id:'noel',shop:1,n:'Clochettes de Noël',ic:'🎄',src:'sons/noel.mp3',grad:'linear-gradient(160deg,#1a5a2a,#7a1a1a)'},
+  {id:'bataille',shop:1,n:'Bataille galactique',ic:'🚀',src:'sons/bataille.mp3',grad:'linear-gradient(160deg,#0a1a5a,#5a1a6a 60%,#000)'},
+  {id:'suspens',shop:1,n:'Suspens',ic:'🕯️',src:'sons/suspens.mp3',grad:'linear-gradient(160deg,#1a1a1a,#3a2a1a 60%,#000)'},
+  {id:'guerre',shop:1,n:'Guerre oppressante',ic:'🪖',src:'sons/guerre.mp3',grad:'linear-gradient(160deg,#3a0a0a,#1a1a1a 60%,#000)'},
   {id:'mignon',shop:1,n:'Boîte à musique',ic:'🧚',src:'sons/mignon.mp3',grad:'linear-gradient(160deg,#ffb3d9,#8a6aff)'}
 ];
 let cur=null,curId=null;

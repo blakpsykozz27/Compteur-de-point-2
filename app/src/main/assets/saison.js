@@ -37,9 +37,13 @@ const SHOP=[
   {kind:'cp',id:'dragon',n:'Dragon rouge',what:'Compagnon',img:'cmp_dragon_shop.png',price:500},
   {kind:'tb',id:'epique',n:'Épopée',what:'Table de sons',ic:'⚔️',src:'sons/epique.mp3',grad:'linear-gradient(160deg,#5a1a1a,#1a0a2a 60%,#000)',price:100},
   {kind:'tb',id:'noel',n:'Clochettes de Noël',what:'Table de sons',ic:'🎄',src:'sons/noel.mp3',grad:'linear-gradient(160deg,#1a5a2a,#7a1a1a)',price:100},
+  {kind:'tb',id:'bataille',n:'Bataille galactique',what:'Table de sons',ic:'🚀',src:'sons/bataille.mp3',grad:'linear-gradient(160deg,#0a1a5a,#5a1a6a 60%,#000)',price:100},
+  {kind:'tb',id:'suspens',n:'Suspens',what:'Table de sons',ic:'🕯️',src:'sons/suspens.mp3',grad:'linear-gradient(160deg,#1a1a1a,#3a2a1a 60%,#000)',price:100},
+  {kind:'tb',id:'guerre',n:'Guerre oppressante',what:'Table de sons',ic:'🪖',src:'sons/guerre.mp3',grad:'linear-gradient(160deg,#3a0a0a,#1a1a1a 60%,#000)',price:100},
   {kind:'tb',id:'mignon',n:'Boîte à musique',what:'Table de sons',ic:'🧚',src:'sons/mignon.mp3',grad:'linear-gradient(160deg,#ffb3d9,#8a6aff)',price:100}];
 /* Un son de la table est débloqué dès qu'un joueur l'a acheté (la table est commune) */
 window.cdpTbOwned=id=>Object.values(load('cdp_shop',{})).some(l=>(l||[]).includes('tb:'+id));
+SHOP.push({kind:'bd',id:'galaxy',n:'Pack Galaxie lointaine',what:'Cadre + fond + effet de victoire + son',price:450,ic:'',bundle:'galaxy',gives:[['cd','cf_galaxy'],['fd','fd_galaxy'],['ew','warp'],['sn','sw:galaxie']]});
 SHOP.push({kind:'bd',id:'alien',n:'Pack Alien',what:'Cadre + fond + avatar',price:350,ic:'',bundle:'alien',gives:[['cd','cf_alien'],['fd','fd_alien'],['av','av_alien']]});
 SHOP.push({kind:'bd',id:'craie',n:'Pack Tableau à craie',what:'Cadre + fond',price:250,ic:'',bundle:'craie',gives:[['cd','cf_craie'],['fd','fd_craie']]});
 (window.CDP_CSS_CADRES||[]).filter(c=>c.src==='shop').forEach(c=>SHOP.push({kind:'cd',id:c.id,n:c.n,what:'Cadre',css:c,ic:'',price:c.price}));
@@ -119,6 +123,7 @@ const AV=window.AVATARS||(window.AVATARS=[]);
 if(!AV.some(a=>a.id===AV_ID))AV.push({id:AV_ID,name:'Creeper givré',svg:'<img class="spimg" src="saison_av.jpg" alt="">'});
 const FD=window.CDP_FONDS;
 if(FD&&!FD.some(f=>f.id===FD_ID))FD.push({id:FD_ID,n:'Village enneigé',bg:'url(saison_fond.jpg) center/cover no-repeat #0a1430'});
+if(FD&&!FD.some(f=>f.id==='fd_galaxy'))FD.push({id:'fd_galaxy',n:'Galaxie lointaine',bg:window.CDP_GALAXY_BG||'#05051a'});
 if(FD&&!FD.some(f=>f.id==='fd_alien'))FD.push({id:'fd_alien',n:'Invasion alien',bg:window.CDP_ALIEN_BG||'#0a0a24'});
 if(!AV.some(a=>a.id==='av_alien'))AV.push({id:'av_alien',name:'Zorglax',svg:window.CDP_ALIEN_AV||'👽'});
 if(FD&&!FD.some(f=>f.id==='fd_craie'))FD.push({id:'fd_craie',n:'Tableau à craie',bg:window.CDP_CHALK_BG||'#24392c'});
@@ -276,10 +281,17 @@ function zombieS(){const c=ctx();if(!c)return;const t=c.currentTime;
     swoosh(c,at,d,'bandpass',600,400,1.5,.25,.2)};
   r(t,1.15,112);r(t+1.35,1.3,98)}
 window.cdpCreeperBoom=creeper;
-const SNDF={'sl:creeper':creeper,'sw:vache':moo,'sw:cochon':oink,'sw:blaze':blazeS,'sl:ender':enderS,'sl:zombie':zombieS};
+/* Son de victoire « galaxie » : balayage qui monte puis accord stellaire */
+function galaxieS(){const c=ctx();if(!c)return;const t=c.currentTime;
+  const sw=c.createOscillator(),sg=c.createGain(),sf=c.createBiquadFilter();sw.type='sawtooth';sw.frequency.setValueAtTime(110,t);sw.frequency.exponentialRampToValueAtTime(1760,t+.9);
+  sf.type='lowpass';sf.frequency.setValueAtTime(400,t);sf.frequency.exponentialRampToValueAtTime(6000,t+.9);sg.gain.setValueAtTime(.0001,t);sg.gain.exponentialRampToValueAtTime(.25,t+.6);sg.gain.exponentialRampToValueAtTime(.0001,t+1);
+  sw.connect(sf).connect(sg).connect(c.destination);sw.start(t);sw.stop(t+1.05);
+  [[523,0],[659,.08],[784,.16],[1047,.24],[1319,.32]].forEach(([f,d])=>{voice(c,t+1+d,1.8-d,'triangle',f,f,.2,f,1,5,4);voice(c,t+1+d,1.8-d,'sine',f*2,f*2,.07,f*2,1,5,4)});
+  for(let k=0;k<10;k++)voice(c,t+1.1+k*.09,.25,'sine',2000+k*180,2400+k*180,.05,3000,1,0,0)}
+const SNDF={'sl:creeper':creeper,'sw:galaxie':galaxieS,'sw:vache':moo,'sw:cochon':oink,'sw:blaze':blazeS,'sl:ender':enderS,'sl:zombie':zombieS};
 window.cdpSeasonSnd=SNDF;
 const SND=window.CDP_SND;
-if(SND){[['sl','creeper','Creeper 💥'],['sw','vache','Meuh 🐮'],['sw','cochon','Groin 🐷'],['sw','blaze','Blaze 🔥'],['sl','ender','Enderman 🟣'],['sl','zombie','Zombie 🧟']].forEach(([k,id,n])=>{
+if(SND){[['sw','galaxie','Galaxie 🌠'],['sl','creeper','Creeper 💥'],['sw','vache','Meuh 🐮'],['sw','cochon','Groin 🐷'],['sw','blaze','Blaze 🔥'],['sl','ender','Enderman 🟣'],['sl','zombie','Zombie 🧟']].forEach(([k,id,n])=>{
   if(SND[k]&&!SND[k].some(x=>x.id===id))SND[k].push({id,n,f:SNDF[k+':'+id]})})}
 /* Répliques des avatars de la saison */
 const BV=window.CDP_BAVARD;
@@ -359,7 +371,7 @@ function shopModal(){
     <div class="fzbal">🪙 <b>${W}</b> Flowzz <small>pour ${esc(SEL)}</small><button class="spplay" id="shPass">${SEASON.ic} Season pass</button></div>
     ${SHOP.length?'':'<div class="note" style="text-align:center;padding:24px 8px;font-size:15px">🛒 La boutique est vide pour l\'instant.<br><small>De nouveaux objets arriveront bientôt. Garde tes Flowzz !</small></div>'}
     ${grp.filter(([k])=>SHOP.some(x=>x.kind===k)).map(([k,t])=>`<h2 style="margin:12px 0 6px">${t}</h2><div class="shgrid">${SHOP.filter(x=>x.kind===k).map(x=>{const own=B.includes(x.key);
-      return `<div class="shit k-${x.kind} ${own?'own':''}"><div class="im" style="${x.img?`background-image:url(${x.img})`:x.grad?`background:${x.grad}`:''};position:relative">${x.bundle?`<span style="position:absolute;inset:0;border-radius:9px;background:${x.bundle==='alien'?window.CDP_ALIEN_BG:window.CDP_CHALK_BG}"></span>`+window.cdpCssCadreHtml((window.CDP_CSS_CADRES||[]).find(c=>c.id==='cf_'+x.bundle),1)+(x.bundle==='alien'?`<span style="position:relative;width:52px;height:52px;display:block;border-radius:50%;overflow:hidden">${window.CDP_ALIEN_AV}</span>`:`<span style="position:relative;font-size:26px">🧽</span>`):x.css?window.cdpCssCadreHtml(x.css,1)+`<span style="font-size:26px">${x.css.ic}</span>`:x.ic||''}</div><b>${esc(x.n)}</b><small>${x.what}</small>${x.kind==='sn'?`<button class="spplay" data-play="${x.id}" style="margin:0 0 6px">▶ Écouter</button>`:x.kind==='tb'?`<button class="spplay" data-prev="${x.src}" style="margin:0 0 6px">▶ Extrait</button>`:''}
+      return `<div class="shit k-${x.kind} ${own?'own':''}"><div class="im" style="${x.img?`background-image:url(${x.img})`:x.grad?`background:${x.grad}`:''};position:relative">${x.bundle?`<span style="position:absolute;inset:0;border-radius:9px;background:${x.bundle==='alien'?window.CDP_ALIEN_BG:x.bundle==='galaxy'?window.CDP_GALAXY_BG:window.CDP_CHALK_BG}"></span>`+window.cdpCssCadreHtml((window.CDP_CSS_CADRES||[]).find(c=>c.id==='cf_'+x.bundle),1)+(x.bundle==='alien'?`<span style="position:relative;width:52px;height:52px;display:block;border-radius:50%;overflow:hidden">${window.CDP_ALIEN_AV}</span>`:`<span style="position:relative;font-size:26px">${x.bundle==='galaxy'?'🌠':'🧽'}</span>`):x.css?window.cdpCssCadreHtml(x.css,1)+`<span style="font-size:26px">${x.css.ic}</span>`:x.ic||''}</div><b>${esc(x.n)}</b><small>${x.what}</small>${x.kind==='sn'?`<button class="spplay" data-play="${x.id}" style="margin:0 0 6px">▶ Écouter</button>`:x.kind==='tb'?`<button class="spplay" data-prev="${x.src}" style="margin:0 0 6px">▶ Extrait</button>`:''}
         <button class="shbuy ${own?'own':W<x.price?'off':''}" data-buy="${x.key}">${own?'✓ Possédé':`🪙 ${x.price}`}</button></div>`}).join('')}</div>`).join('')}
     <p class="m" style="margin-top:10px">Pour équiper un achat : touche l'avatar de ${esc(SEL)} dans la configuration d'une partie, puis l'onglet qui va bien. Les sons de la table, eux, sont pour tout le monde dès qu'un joueur les achète.</p>
     <button class="btn ghost" id="shX">Fermer</button>`);
