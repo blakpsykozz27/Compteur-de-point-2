@@ -37,6 +37,7 @@ const css=document.createElement('style');css.textContent=`
 .cfr i:nth-of-type(2){left:calc(100% - var(--bw)/2 - 2px);top:calc(var(--bw)/2 + 2px)}
 .cfr i:nth-of-type(3){left:calc(var(--bw)/2 + 2px);top:calc(100% - var(--bw)/2 - 2px)}
 .cfr i:nth-of-type(4){left:calc(100% - var(--bw)/2 - 2px);top:calc(100% - var(--bw)/2 - 2px)}
+.cfr .pts{position:absolute;inset:0;overflow:hidden;border-radius:inherit;container-type:size}
 .cfr .pt{position:absolute;top:-6%;font-size:14px;animation:cfFall linear infinite;opacity:.85}
 @keyframes cfPulse{0%,100%{opacity:1}50%{opacity:.55}}
 @keyframes cfSlide{from{background-position:0 0}to{background-position:300% 0}}
@@ -80,7 +81,7 @@ window.cdpCssCadreHtml=function(C,small){
   const cs=small?12:Math.max(16,Math.round((C.bw||6)*3));
   const st=`--bw:${small?Math.max(3,Math.round(C.bw*.6)):Math.round(C.bw*1.4)}px;--ring:${C.ring};${C.size?`--sz:${C.size};`:''}${C.glow?`--glow:${C.glow};`:''}${C.anim?`--an:${C.anim};`:''}${C.cc?`--cc:${C.cc};`:''}--cs:${cs}px`;
   const corners=C.corner?Array(4).fill(`<i>${C.corner}</i>`).join(''):'';
-  const petals=C.petals?Array.from({length:small?3:7},(_,k)=>`<b class="pt" style="left:${8+k*13}%;animation-duration:${5+(k%3)*1.7}s;animation-delay:${-k*1.1}s">🌸</b>`).join(''):'';
+  const petals=C.petals?'<div class="pts">'+Array.from({length:small?3:7},(_,k)=>`<b class="pt" style="left:${8+k*13}%;animation-duration:${5+(k%3)*1.7}s;animation-delay:${-k*1.1}s">🌸</b>`).join('')+'</div>':'';
   return `<div class="cfr ${C.pixel?'pixel':''}" style="${st}"><div class="gl"></div><div class="ring"${C.size?` style="background-size:${C.size}"`:''}></div>${corners}${petals}${C.hud?`<div class="hud">${small?'':'<span>◈ SECTEUR 7 ◈</span>'}</div>`:''}</div>`;
 };
 })();
