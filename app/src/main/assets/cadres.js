@@ -20,7 +20,7 @@ window.CDP_CSS_CADRES=[
   {id:'cf_circuit',n:'Circuit',src:'shop',price:150,ic:'🔌',bw:6,ring:'repeating-linear-gradient(90deg,#0a2a2a 0 10px,#19e3a0 10px 12px,#0a2a2a 12px 22px,#19e3f0 22px 23px)',glow:'0 0 10px #19e3a088,inset 0 0 10px #19e3a044',anim:'cfSlide 5s linear infinite',size:'200% 100%'},
   {id:'cf_dragon',n:'Écailles de dragon',src:'shop',price:250,ic:'🐉',corner:'🔥',bw:9,ring:'radial-gradient(circle at 50% 0,#d0362a 40%,#7a1210 41% 50%,transparent 51%) 0 0/14px 10px,linear-gradient(#a81a18,#5a0a08)',glow:'0 0 12px #ff3d1a77'},
   {id:'cf_craie',n:'Tableau à craie',src:'bundle',ic:'🧽',bw:10,corner:'✎',cc:'#f4f1e6',ring:'repeating-linear-gradient(90deg,#6b4224 0 3px,#7a4e2a 3px 7px,#5c381e 7px 9px,#86582f 9px 14px)',glow:'inset 0 0 0 2px #3a2412,inset 0 0 10px #000a,0 2px 8px #0008'},
-  {id:'cf_alien',n:'Signal alien',src:'bundle',ic:'👽',bw:8,corner:'🛸',ring:'repeating-linear-gradient(90deg,#39ff6a 0 4px,#0a3a1a 4px 9px,#8aff3a 9px 11px,#0a3a1a 11px 16px)',size:'200% 100%',glow:'0 0 14px #39ff6aaa,inset 0 0 14px #39ff6a66',anim:'cfSlide 4s linear infinite'},
+  {id:'cf_alien',n:'Signal alien',src:'bundle',ic:'👽',bw:8,corner:'🛸',ring:'repeating-linear-gradient(90deg,#39ff6a 0 4px,#0a3a1a 4px 9px,#8aff3a 9px 11px,#0a3a1a 11px 16px)',size:'200% 100%',glow:'0 0 14px #39ff6aaa,inset 0 0 14px #39ff6a66',anim:'cfSlide 12s linear infinite'},
   {id:'cf_royal',n:'Royal',src:'shop',price:300,ic:'👑',corner:'👑',bw:10,ring:'repeating-linear-gradient(45deg,#4a0a2a 0 8px,#7a1a4a 8px 16px)',cc:'#ffd54a',glow:'inset 0 0 0 2px #ffd54a,0 0 12px #ffd54a66'}
 ];
 const css=document.createElement('style');css.textContent=`
