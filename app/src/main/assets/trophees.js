@@ -457,6 +457,17 @@ const BT_T=[
   {bt:'cosmique',id:'bt12',ic:'🌌',n:'Au-delà des étoiles',d:'Ouvrir la série New Game +.',p:s=>[ngOpen(s)?1:0,1]}
 ];
 TROPHIES.push(...BT_T);
+/* Cadres dessinés gagnés avec les trophées */
+const CD_T=[
+  {cdx:'cf_pixel',id:'cdx1',ic:'👾',n:'Cadre 8-bit',d:'Jouer 3 parties.',p:s=>[s.played,3]},
+  {cdx:'cf_neon',id:'cdx2',ic:'💡',n:'Cadre néon',d:'Gagner 3 parties.',p:s=>[s.wins,3]},
+  {cdx:'cf_givre',id:'cdx3',ic:'❄️',n:'Cadre givre',d:'Jouer sur 4 jours différents.',p:s=>[s.days.size,4]},
+  {cdx:'cf_runes',id:'cdx4',ic:'🔮',n:'Cadre runes',d:'Jouer à 3 jeux différents.',p:s=>[s.tcgs.size,3]},
+  {cdx:'cf_braises',id:'cdx5',ic:'🔥',n:'Cadre braises',d:'Gagner 3 parties d\'affilée.',p:s=>[s.best,3]},
+  {cdx:'cf_or',id:'cdx6',ic:'🥇',n:'Liseré d\'or',d:'Gagner 20 parties.',p:s=>[s.wins,20]}
+];
+TROPHIES.push(...CD_T);
+window.cdpCdTrophy=(id,name)=>{const t=CD_T.find(x=>x.cdx===id);if(!t)return null;const s=name&&stats()[key(name)];return {ok:!!(s&&done(t,s)),n:t.n,d:'Trophée : '+t.d.replace(/\.$/,'')}};
 /* ---------- Animations au toucher des boutons + et − ---------- */
 const ANIMS=[
   {id:'rebond',n:'Rebond'},{id:'secousse',n:'Secousse'},{id:'onde',n:'Onde'},{id:'eclats',n:'Éclats'},{id:'coeurs',n:'Cœurs'},
@@ -586,9 +597,9 @@ const SN_T=[
 TROPHIES.push(...SN_T);
 window.CDP_SND=SND;
 const NG_NEED=8;
-const ORDER=[...TROPHIES.filter(t=>!t.ng&&!t.fd&&!t.gm&&!t.dz&&!t.bt&&!t.an&&!t.nb&&!t.nm&&!t.ew&&!t.el&&!t.sn),...TROPHIES.filter(t=>t.fd&&!t.ngf),...TROPHIES.filter(t=>t.ng),...TROPHIES.filter(t=>t.ngf)];
+const ORDER=[...TROPHIES.filter(t=>!t.ng&&!t.fd&&!t.gm&&!t.dz&&!t.bt&&!t.cdx&&!t.an&&!t.nb&&!t.nm&&!t.ew&&!t.el&&!t.sn),...TROPHIES.filter(t=>t.fd&&!t.ngf),...TROPHIES.filter(t=>t.ng),...TROPHIES.filter(t=>t.ngf)];
 const FLOCK={};TROPHIES.forEach(t=>{if(t.fond)FLOCK[t.fond]=t});
-const ngOpen=s=>TROPHIES.filter(t=>!t.ng&&!t.fd&&!t.gm&&!t.dz&&!t.bt&&!t.an&&!t.nb&&!t.nm&&!t.ew&&!t.el&&!t.sn&&baseDone(t,s)).length>=NG_NEED;
+const ngOpen=s=>TROPHIES.filter(t=>!t.ng&&!t.fd&&!t.gm&&!t.dz&&!t.bt&&!t.cdx&&!t.an&&!t.nb&&!t.nm&&!t.ew&&!t.el&&!t.sn&&baseDone(t,s)).length>=NG_NEED;
 function baseDone(t,s){const [v,g]=prog(t,s);return v>=g}
 const done=(t,s)=>baseDone(t,s)&&(!(t.ng||t.ngf)||ngOpen(s));
 function unlockedFor(name){const s=stats()[key(name)];return s?TROPHIES.filter(t=>done(t,s)).map(t=>t.id):[]}
@@ -830,6 +841,7 @@ function playerModal(s){
       return head+(()=>{
       return `<div class="trp ${ok?'':'off'}" data-tid="${t.id}"><span class="ic">${t.ic}</span><span class="tx"><b>${t.n}${ok?' ✓':''}</b><small>${t.d}${t.av?` · débloque l'avatar ${esc((AV.find(a=>a.id===t.av)||{}).name||'')}`:''}</small>${ok?'':`<span class="bar"><i style="width:${Math.min(100,v/g*100)}%"></i></span><small>${Math.min(v,g)} / ${g}${t.id==='ngrate'?' %':''}</small>`}</span>${t.av?avT(t.av):''}${t.fond?fdT(t.fond):''}</div>`})()}).join('')}
       <div class="trp-ng trp-bth"><b>🔘 Boutons + et −</b><small>Chaque trophée débloque un style de boutons pour ton compteur.</small></div>
+      <details class="trp-gd" style="--g1:#2a1a4a;--g2:#1a4a5a"><summary><span>🖼️ Cadres</span><b>${CD_T.filter(t=>done(t,s)).length}/${CD_T.length}</b></summary>${CD_T.map(t=>gmRow(t,s,avT)).join('')}</details>
       <details class="trp-gd" style="--g1:#1a2a4a;--g2:#4a2a7a"><summary><span>🔘 Boutons</span><b>${BT_T.filter(t=>done(t,s)).length}/${BT_T.length}</b></summary>${BT_T.map(t=>gmRow(t,s,avT)).join('')}</details>
       <div class="trp-ng trp-snh"><b>🎵 Sons</b><small>Des sons pour ton compteur : points perdus, points gagnés, victoire et défaite.</small></div>
       <details class="trp-gd" style="--g1:#0a3a3a;--g2:#3a0a5a"><summary><span>🎵 Sons</span><b>${SN_T.filter(t=>done(t,s)).length}/${SN_T.length}</b></summary>${SN_T.map(t=>gmRow(t,s,avT)).join('')}</details>

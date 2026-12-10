@@ -40,6 +40,8 @@ const SHOP=[
   {kind:'tb',id:'mignon',n:'Boîte à musique',what:'Table de sons',ic:'🧚',src:'sons/mignon.mp3',grad:'linear-gradient(160deg,#ffb3d9,#8a6aff)',price:100}];
 /* Un son de la table est débloqué dès qu'un joueur l'a acheté (la table est commune) */
 window.cdpTbOwned=id=>Object.values(load('cdp_shop',{})).some(l=>(l||[]).includes('tb:'+id));
+SHOP.push({kind:'bd',id:'craie',n:'Pack Tableau à craie',what:'Cadre + fond',price:250,ic:'',bundle:1,gives:[['cd','cf_craie'],['fd','fd_craie']]});
+(window.CDP_CSS_CADRES||[]).filter(c=>c.src==='shop').forEach(c=>SHOP.push({kind:'cd',id:c.id,n:c.n,what:'Cadre',css:c,ic:'',price:c.price}));
 SHOP.forEach(x=>x.key=x.kind+':'+x.id);
 const PALIERS=[
   [{ic:'🎲',n:'Premiers pas',d:'Jouer 1 partie',f:s=>[s.played,1]},
@@ -106,6 +108,9 @@ window.cdpLock=function(kind,id,name){
   if(r)return {ok:!!name&&tiers(name)>r.p,n:r.n,d:`Season pass ${SEASON.ic} ${SEASON.n}, palier ${r.p+1}`+(name?'':' (entre d\'abord le nom du joueur)')};
   const x=SHOP.find(x=>x.kind===kind&&x.id===id);
   if(x)return {ok:!!name&&bought(name).includes(x.key),n:x.n,d:`Boutique 🛒 : ${x.price} Flowzz 🪙`+(name?'':' (entre d\'abord le nom du joueur)')};
+  const bd=SHOP.find(b=>b.gives&&b.gives.some(([k,i])=>k===kind&&i===id));
+  if(bd)return {ok:!!name&&bought(name).includes(bd.key),n:bd.n,d:`Boutique 🛒 : ${bd.n} (${bd.price} Flowzz 🪙)`+(name?'':' (entre d\'abord le nom du joueur)')};
+  if(kind==='cd'&&window.cdpCdTrophy){const t=window.cdpCdTrophy(id,name);if(t)return t}
   return null;
 };
 /* ---------- Récompenses ---------- */
@@ -113,6 +118,7 @@ const AV=window.AVATARS||(window.AVATARS=[]);
 if(!AV.some(a=>a.id===AV_ID))AV.push({id:AV_ID,name:'Creeper givré',svg:'<img class="spimg" src="saison_av.jpg" alt="">'});
 const FD=window.CDP_FONDS;
 if(FD&&!FD.some(f=>f.id===FD_ID))FD.push({id:FD_ID,n:'Village enneigé',bg:'url(saison_fond.jpg) center/cover no-repeat #0a1430'});
+if(FD&&!FD.some(f=>f.id==='fd_craie'))FD.push({id:'fd_craie',n:'Tableau à craie',bg:window.CDP_CHALK_BG||'#24392c'});
 MC.forEach(([id,n])=>{const f=FIMG[id];
   if(!AV.some(a=>a.id===id))AV.push({id,name:n,svg:`<img class="spimg" src="mc_av_${f}.jpg" alt="">`});
   if(FD&&!FD.some(x=>x.id===id))FD.push({id,n,bg:`linear-gradient(#0000002e,#00000047),url(mc_fond_${f}.jpg) center/cover no-repeat #0a1430`});
@@ -124,6 +130,7 @@ const CADRES=[{id:CD_ID,n:'Cadre givré',img:'saison_cadre.png',bar:1},
   {id:'mccochon',n:'Cochon lutin',img:'mc_cadre_cochon.jpg',sl:[38,21,21,21]},
   {id:'mcblaze',n:'Blaze givré',img:'mc_cadre_blaze.jpg',sl:[33,14,24,14]},
   {id:'mcender',n:'Enderman Noël',img:'mc_cadre_ender.jpg',sl:[30,14,22,24]}];
+const CSSC=window.CDP_CSS_CADRES||[];CSSC.forEach(c=>CADRES.push(Object.assign({css:1},c)));
 const cadreOf=name=>{const k=key(name);if(!k)return null;const id=load(CD_KEY,{})[k],L=id&&window.cdpLock('cd',id,name);return L&&L.ok?id:null};
 function setCadre(name,id){const m=load(CD_KEY,{});if(id)m[key(name)]=id;else delete m[key(name)];store(CD_KEY,m)}
 
@@ -343,13 +350,13 @@ if(_rbH)window.renderBoard=function(){const r=_rbH.apply(this,arguments);try{mou
 function shopModal(){
   const L=players();if(!SEL||!L.some(n=>key(n)===key(SEL)))SEL=L[0]||null;
   if(!SEL){openModal(`<h3>🛒 Boutique</h3><p class="m">Ajoute d'abord un joueur (dans une partie ou dans 🏆 Trophées).</p><button class="btn ghost" id="shX">Fermer</button>`);$('#shX').onclick=closeModal;return}
-  const W=wallet(SEL),B=bought(SEL),grp=[['cp','🐾 Compagnons'],['tb','🎶 Table de sons'],['av','🧑 Avatars'],['fd','🖼️ Fonds du compteur'],['cd','🖼️ Cadres'],['sn','🎵 Sons']];
+  const W=wallet(SEL),B=bought(SEL),grp=[['bd','🎁 Packs'],['cp','🐾 Compagnons'],['cd','🖼️ Cadres'],['tb','🎶 Table de sons'],['av','🧑 Avatars'],['fd','🖼️ Fonds du compteur'],['sn','🎵 Sons']];
   openModal(`<h3>🛒 Boutique · ${SEASON.ic} ${SEASON.n}</h3><p class="m">Dépense tes Flowzz 🪙, gagnés dans le Season pass. Chaque joueur a son porte-monnaie.</p>
     <div class="sp-pl">${L.map(n=>`<button data-pl="${esc(n)}" class="${key(n)===key(SEL)?'on':''}">${esc(n)}</button>`).join('')}</div>
     <div class="fzbal">🪙 <b>${W}</b> Flowzz <small>pour ${esc(SEL)}</small><button class="spplay" id="shPass">${SEASON.ic} Season pass</button></div>
     ${SHOP.length?'':'<div class="note" style="text-align:center;padding:24px 8px;font-size:15px">🛒 La boutique est vide pour l\'instant.<br><small>De nouveaux objets arriveront bientôt. Garde tes Flowzz !</small></div>'}
     ${grp.filter(([k])=>SHOP.some(x=>x.kind===k)).map(([k,t])=>`<h2 style="margin:12px 0 6px">${t}</h2><div class="shgrid">${SHOP.filter(x=>x.kind===k).map(x=>{const own=B.includes(x.key);
-      return `<div class="shit k-${x.kind} ${own?'own':''}"><div class="im" style="${x.img?`background-image:url(${x.img})`:x.grad?`background:${x.grad}`:''}">${x.ic||''}</div><b>${esc(x.n)}</b><small>${x.what}</small>${x.kind==='sn'?`<button class="spplay" data-play="${x.id}" style="margin:0 0 6px">▶ Écouter</button>`:x.kind==='tb'?`<button class="spplay" data-prev="${x.src}" style="margin:0 0 6px">▶ Extrait</button>`:''}
+      return `<div class="shit k-${x.kind} ${own?'own':''}"><div class="im" style="${x.img?`background-image:url(${x.img})`:x.grad?`background:${x.grad}`:''};position:relative">${x.bundle?`<span style="position:absolute;inset:0;border-radius:9px;background:${window.CDP_CHALK_BG}"></span>`+window.cdpCssCadreHtml((window.CDP_CSS_CADRES||[]).find(c=>c.id==='cf_craie'),1)+`<span style="position:relative;font-size:26px">🧽</span>`:x.css?window.cdpCssCadreHtml(x.css,1)+`<span style="font-size:26px">${x.css.ic}</span>`:x.ic||''}</div><b>${esc(x.n)}</b><small>${x.what}</small>${x.kind==='sn'?`<button class="spplay" data-play="${x.id}" style="margin:0 0 6px">▶ Écouter</button>`:x.kind==='tb'?`<button class="spplay" data-prev="${x.src}" style="margin:0 0 6px">▶ Extrait</button>`:''}
         <button class="shbuy ${own?'own':W<x.price?'off':''}" data-buy="${x.key}">${own?'✓ Possédé':`🪙 ${x.price}`}</button></div>`}).join('')}</div>`).join('')}
     <p class="m" style="margin-top:10px">Pour équiper un achat : touche l'avatar de ${esc(SEL)} dans la configuration d'une partie, puis l'onglet qui va bien. Les sons de la table, eux, sont pour tout le monde dès qu'un joueur les achète.</p>
     <button class="btn ghost" id="shX">Fermer</button>`);
@@ -373,9 +380,9 @@ if(tb){tb.insertAdjacentHTML('afterend',`<button class="histbtn" id="spBtn">${SE
 window.cdpCadreModal=function(name,back){
   const cur=cadreOf(name);
   openModal(`<h3>Cadre${name?' de '+esc(name):''}</h3>${window.cdpTabs?window.cdpTabs('Cadre'):''}
-    <p class="m">Un cadre autour du compteur de points de vie. Les cadres 🔒 se débloquent avec le ${SEASON.ic} Season pass.</p>
+    <p class="m">Un cadre autour du compteur de points de vie. Les cadres 🔒 se débloquent avec le ${SEASON.ic} Season pass, les 🏆 trophées ou la 🛒 boutique.</p>
     <button class="cdpick ${cur?'':'on'}" data-cd="">Aucun cadre</button>
-    ${CADRES.map(c=>{const L=window.cdpLock('cd',c.id,name)||{ok:false,d:''};return `<button class="cdpick ${cur===c.id?'on':''} ${L.ok?'':'lock'}" data-cd="${c.id}">${L.ok?'':'🔒 '}${esc(c.n)}<small style="display:block;color:var(--muted)">${esc(L.d)}</small><img src="${c.img}" alt="" loading="lazy"></button>`}).join('')}
+    ${CADRES.map(c=>{const L=window.cdpLock('cd',c.id,name)||{ok:false,d:''};return `<button class="cdpick ${cur===c.id?'on':''} ${L.ok?'':'lock'}" data-cd="${c.id}">${L.ok?'':'🔒 '}${esc(c.n)}<small style="display:block;color:var(--muted)">${esc(L.d)}</small>${c.css?`<div class="cfprev">${window.cdpCssCadreHtml(c,1)}</div>`:`<img src="${c.img}" alt="" loading="lazy">`}</button>`}).join('')}
     <button class="btn ghost" id="cdNo">Fermer</button>`);
   if(window.cdpBindTabs&&name)window.cdpBindTabs(name,back);
   document.querySelectorAll('#modal [data-cd]').forEach(b=>b.onclick=()=>{
@@ -392,8 +399,9 @@ function applyCadres(){
   game.players.forEach((p,i)=>{const id=cadreOf(p.name),C=id&&CADRES.find(c=>c.id===id);
     document.querySelectorAll(`#board .cell[data-p="${i}"] .inner`).forEach(el=>{
       el.classList.toggle('spcadre',!!(C&&C.bar));el.classList.toggle('mccadre',!!(C&&C.sl));
-      el.querySelectorAll('.spframe,.spsnow,.mcframe').forEach(x=>x.remove());
+      el.querySelectorAll('.spframe,.spsnow,.mcframe,.cfr').forEach(x=>x.remove());
       if(!C)return;
+      if(C.css){el.insertAdjacentHTML('beforeend',window.cdpCssCadreHtml(C));return}
       if(C.bar){el.insertAdjacentHTML('beforeend','<div class="spsnow"></div><div class="spframe"></div>');
         const w=Math.round(Math.min(el.offsetWidth*.94,el.offsetHeight*1.25)),f=el.querySelector('.spframe');f.style.width=w+'px';f.style.height=Math.round(w*206/809)+'px';return}
       el.insertAdjacentHTML('beforeend','<div class="mcframe"></div>');
