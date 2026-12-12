@@ -897,10 +897,32 @@ if(_back)window.handleBack=function(){
   return _back.apply(this,arguments);
 };
 /* Choix d'avatar : les avatars à débloquer dépendent du nom du joueur */
+/* L'avatar suit le nom du joueur (comme le fond et le cadre), pas la place :
+   si « Paul » passe de joueur 1 à joueur 5, il garde son avatar. */
+const AVKEY='cdp_avnames';
+const avOfName=name=>{const k=key(name);if(!k)return null;const id=load(AVKEY,{})[k];return id&&AV.some(a=>a.id===id)&&avUnlocked(id,name)?id:null};
+function setAvName(name,id){const k=key(name);if(!k)return;const m=load(AVKEY,{});m[k]=id;store(AVKEY,m)}
 window.bindAv=function(box,S,save,rerender){
+  if(!Array.isArray(S.avatars))S.avatars=[];
+  const btnOf=i=>document.querySelector(box+' [data-av="'+i+'"]');
+  const sync=i=>{
+    const nm=((S.names||[])[i]||'').trim();if(!nm)return false;
+    const id=avOfName(nm);
+    if(!id){setAvName(nm,S.avatars[i]);return false}   // 1re fois : on retient l'avatar actuel
+    if(S.avatars[i]===id)return false;
+    S.avatars[i]=id;const b=btnOf(i);if(b)b.innerHTML=avatarSvg(id);return true;
+  };
+  let ch=false;
+  document.querySelectorAll(box+' [data-av]').forEach(b=>{if(sync(+b.dataset.av))ch=true});
+  if(ch)save();
+  document.querySelectorAll(box+' input[data-i]').forEach(inp=>inp.addEventListener('input',()=>{
+    const i=+inp.dataset.i;if(!S.names)S.names=[];S.names[i]=inp.value;
+    const nm=inp.value.trim(),id=nm&&avOfName(nm);
+    if(id&&S.avatars[i]!==id){S.avatars[i]=id;const b=btnOf(i);if(b)b.innerHTML=avatarSvg(id);save()}
+  }));
   document.querySelectorAll(box+' [data-av]').forEach(b=>b.onclick=()=>{
     const i=+b.dataset.av,nm=((S.names||[])[i]||'').trim();
-    avatarModal(S.avatars[i],id=>{S.avatars[i]=id;save();rerender()},nm);
+    avatarModal(S.avatars[i],id=>{S.avatars[i]=id;if(nm)setAvName(nm,id);save();rerender()},nm);
   });
 };
 const FKEY='cdp_fonds';
